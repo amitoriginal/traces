@@ -1,8 +1,8 @@
 # Where the project stands
 
-Last updated on 18 December 2026. Correct this file whenever something below changes.
+Last updated on 21 December 2026. Correct this file whenever something below changes.
 
-The app is live at https://amitoriginal.github.io/my-dashboard/, last published on 18 December 2026.
+The app is called Traces and lives at https://amitoriginal.github.io/traces/, last published on 21 December 2026.
 
 ## What works, and where it was checked
 
@@ -12,6 +12,7 @@ The app is live at https://amitoriginal.github.io/my-dashboard/, last published 
 | Opening the live app, and loading a folder with the made-up files | An iPhone |
 | The look of the glass design | An iPhone |
 | The update with the Cities view, and opening it | An iPhone |
+| Saving a backup of names and notes to the app's folder in iCloud Drive, through the share menu | An iPhone |
 | Day, Map, Trends and Data, light and dark | A laptop, at iPhone size |
 | Street map in 2D and 3D, also when it is slow, missing or altered | A laptop |
 | The glass, the gliding highlight and the map that bends below it | A laptop, and Safari's engine on Windows, which draws no blur |
@@ -32,14 +33,17 @@ The app is live at https://amitoriginal.github.io/my-dashboard/, last published 
 - Apple's screen reader VoiceOver, and the iPhone's own larger text setting.
 - The hour-by-hour version of the screen time shortcut.
 - A photo library with many thousands of places.
-- **Saving a backup** through the share menu with Save to Files, and loading it on the phone.
+- **Bringing names and notes back** from a backup on the phone, after deleting the loaded data or on a new phone.
+- **The move to Traces:** the new name and icon on the Home Screen, the renamed folder, and loading it at the new address.
 
 ## Next
 
-1. Build the **Save places** shortcut first, because missed places can't be filled in later. Screen time comes second,
+1. Move to Traces on the iPhone: save a backup in the old app, rename the iCloud folder to Traces, check the folder in
+   Save places, add the app again from its new address and load the folder.
+2. Build the **Save places** shortcut first, because missed places can't be filled in later. Screen time comes second,
    because the iPhone keeps only about four weeks of it.
-2. Load the first real files and correct the instructions where they were wrong.
-3. Build the other three shortcuts, and run the steps, photos and calendar ones once for past years.
+3. Load the first real files and correct the instructions where they were wrong.
+4. Build the other three shortcuts, and run the steps, photos and calendar ones once for past years.
 
 ## Ideas for later, best first
 

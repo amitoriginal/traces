@@ -1,4 +1,6 @@
-# My Dashboard
+# Traces
+
+*Where the days go.*
 
 My iPhone knows where I go, how far I walk and how long I stare at it on the way.
 It has never once brought this up, so I built a web page that does.
@@ -7,7 +9,7 @@ It has never once brought this up, so I built a web page that does.
 
 <sub>The person in the pictures is made up, and so is the long way home every Friday. Map by [OpenFreeMap](https://openfreemap.org) © [OpenMapTiles](https://www.openmaptiles.org/), data from [OpenStreetMap](https://www.openstreetmap.org/copyright).</sub>
 
-**[Open the app](https://amitoriginal.github.io/my-dashboard/).** It starts with the made-up person, so you can look around
+**[Open the app](https://amitoriginal.github.io/traces/).** It starts with the made-up person, so you can look around
 before telling it anything about yourself.
 
 ## What you get
@@ -47,7 +49,7 @@ npm install
 npm run dev
 ```
 
-No data yet? Load `test-data/Dashboard` in the **Data** tab, a few weeks in the life of someone who doesn't exist and
+No data yet? Load `test-data/Traces` in the **Data** tab, a few weeks in the life of someone who doesn't exist and
 still walks more than most of us. It even comes with their backup, so their flat already has a name.
 
 For an iPhone on the same Wi-Fi, run `npm run phone` and open the "Network" address it prints.

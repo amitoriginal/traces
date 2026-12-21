@@ -13,13 +13,19 @@ const ENTRIES: Entries = {
   tripNames: [{ day: '2026-11-13', name: 'Vienna, the conference' }],
 }
 
-const backupOf = (fields: object) => JSON.stringify({ backup: 'My Dashboard', version: 1, savedAt: '2026-12-18T12:00:00Z', ...fields })
+const backupOf = (fields: object) => JSON.stringify({ backup: 'Traces', version: 1, savedAt: '2026-12-18T12:00:00Z', ...fields })
 
 describe('a backup', () => {
   it('gives back exactly what was saved', () => {
     const { backup, problems } = parseBackup(toBackupText(ENTRIES, '2026-12-18T12:00:00.000Z'))
     expect(problems).toEqual([])
     expect(backup).toEqual({ ...ENTRIES, savedAt: '2026-12-18T12:00:00.000Z' })
+  })
+
+  it('still reads a backup from when the app was called My Dashboard', () => {
+    const { backup, problems } = parseBackup(JSON.stringify({ backup: 'My Dashboard', version: 1, savedAt: '2026-12-18T12:00:00Z', days: [{ day: '2026-12-10', mark: 'leave' }] }))
+    expect(problems).toEqual([])
+    expect(backup?.dayNotes).toEqual([{ day: '2026-12-10', mark: 'leave' }])
   })
 
   it('counts and names what it holds', () => {

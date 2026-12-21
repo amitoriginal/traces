@@ -2,7 +2,9 @@ import { isIsoDate } from './dates'
 import type { AreaName, Backup, DayMark, DayNote, Entries, PlaceKind, TripName } from './types'
 
 /** Written into every backup, so a file from another app is never taken for one. */
-const MARKER = 'My Dashboard'
+const MARKER = 'Traces'
+/** The app's name until 21 December 2026. Backups saved before then carry it, and still count. */
+const OLD_MARKERS = ['My Dashboard']
 const VERSION = 1
 export const NAME_LENGTH = 60
 export const NOTE_LENGTH = 500
@@ -86,7 +88,7 @@ export function parseBackup(text: string): { backup?: Backup; problems: string[]
   } catch {
     return { problems: ['This backup is damaged, so it was not used. Save a new one in the Data tab.'] }
   }
-  if (!isObject(raw) || raw.backup !== MARKER || typeof raw.savedAt !== 'string' || Number.isNaN(Date.parse(raw.savedAt))) {
+  if (!isObject(raw) || (raw.backup !== MARKER && !OLD_MARKERS.includes(raw.backup as string)) || typeof raw.savedAt !== 'string' || Number.isNaN(Date.parse(raw.savedAt))) {
     return { problems: ['This file is not a backup from this app, so it was not used.'] }
   }
   if (typeof raw.version !== 'number' || raw.version > VERSION) {

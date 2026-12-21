@@ -1,8 +1,8 @@
-# My Dashboard
+# Traces
 
-A web app for one person's iPhone. Apple's Shortcuts app saves files to a `Dashboard` folder in iCloud Drive.
-The person opens this page, taps **Load Dashboard folder** in the Data tab and picks that folder. The page turns the
-files into a day replay, a map and trends. There is no server and no account.
+*Where the days go.* A web app for one person's iPhone. Apple's Shortcuts app saves files to a `Traces` folder in
+iCloud Drive. The person opens this page, taps **Load Traces folder** in the Data tab and picks that folder. The page
+turns the files into a day replay, a map and trends. There is no server and no account.
 
 ## Where the context is
 
@@ -27,7 +27,7 @@ what was tried on an iPhone and what comes next, not only details of the code.
 | `npm run phone` | Build it and serve it to an iPhone on the same Wi-Fi |
 | `npm run lint`, `npm test`, `npm run build` | Run all three before a commit. `build` also checks types |
 
-A push to `main` publishes the app to https://amitoriginal.github.io/my-dashboard/ (`.github/workflows/publish.yml`).
+A push to `main` publishes the app to https://amitoriginal.github.io/traces/ (`.github/workflows/publish.yml`).
 
 ## Rules
 
@@ -36,7 +36,7 @@ A push to `main` publishes the app to https://amitoriginal.github.io/my-dashboar
   analytics, web fonts and looking up place names. Such a change also touches `POLICY` in `vite.config.ts`,
   `STREETS_NOTE` in `src/map/MapFrame.tsx` and the privacy text in `src/screens/DataScreen.tsx`.
 - **Nothing personal in this repository.** It is public. Tests, sample data, screenshots and docs use made-up
-  people and places. Never commit real files from a Dashboard folder.
+  people and places. Never commit real files from a Traces folder.
 - **Never guess.** A missing day is missing, not zero. Between two saves there is a straight line and no invented
   route. A value based on few days says so. A pattern is never called a cause.
 - **Plain words on screen.** Short sentences, no jargon. A *save* is one entry from a shortcut, a *place* is a
@@ -70,7 +70,7 @@ A push to `main` publishes the app to https://amitoriginal.github.io/my-dashboar
 - Check maps in a normal or headless browser such as Edge or Chrome. The Browser pane in the Claude app draws no
   map while it is hidden, and it can't store files for offline use.
 - To test touch on charts, let the test browser use an iPhone's user agent. In Edge, ECharts ignores a moving finger.
-- `test-data/Dashboard` holds made-up files to load.
+- `test-data/Traces` holds made-up files to load.
 
 ## Traps
 
@@ -81,3 +81,7 @@ A push to `main` publishes the app to https://amitoriginal.github.io/my-dashboar
 - After publishing, an open app keeps running the old version, even after a reload. The new one starts once the
   app was closed completely.
 - A page opened over plain Wi-Fi (`http://192.168…`) has no offline use, because that needs HTTPS.
+- The app was called My Dashboard until 21 December 2026. Backups from then carry that name as their marker, so
+  `parseBackup` keeps accepting it.
+- The icon is drawn in `public/icon.svg`. The PNGs next to it are exported from it at 180, 192 and 512 px, and the
+  maskable one has the drawing at 78%, so Android can cut a circle out of it. Change them together.

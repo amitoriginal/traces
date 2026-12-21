@@ -55,7 +55,7 @@ it('remembers the home city, and forgets it together with the data', async () =>
 
 describe('names and notes', () => {
   const backup = (name: string, savedAt: string, note: string) => file(name, JSON.stringify({
-    backup: 'My Dashboard', version: 1, savedAt, home: { lat: 38.72, lon: -9.14 },
+    backup: 'Traces', version: 1, savedAt, home: { lat: 38.72, lon: -9.14 },
     places: [{ id: 'flat', lat: 38.72, lon: -9.14, name: 'Flat', kind: 'home' }], areas: [], days: [{ day: '2026-12-16', note }], trips: [],
   }))
 

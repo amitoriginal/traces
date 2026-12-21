@@ -37,11 +37,11 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       injectRegister: 'script-defer',
-      includeAssets: ['apple-touch-icon.png'],
+      includeAssets: ['apple-touch-icon.png', 'icon.svg'],
       manifest: {
-        name: 'My Dashboard',
-        short_name: 'Dashboard',
-        description: 'Your own iPhone data, kept on your iPhone.',
+        name: 'Traces',
+        short_name: 'Traces',
+        description: 'Where the days go. Your own iPhone data, kept on your iPhone.',
         display: 'standalone',
         start_url: '.',
         scope: '.',
@@ -50,11 +50,12 @@ export default defineConfig({
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },
-          { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          // Android may cut a circle out of this one, so its drawing is smaller.
+          { src: 'icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,png,json}'],
+        globPatterns: ['**/*.{js,css,html,png,svg,json}'],
         maximumFileSizeToCacheInBytes: 6_000_000,
       },
     }),

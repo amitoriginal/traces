@@ -9,7 +9,7 @@ import type { AreaName, Backup, CalendarEvent, DayMark, DayNote, DayRecord, Entr
 
 const MAX_FILE_BYTES = 40_000_000
 
-class DashboardDb extends Dexie {
+class TracesDb extends Dexie {
   days!: Table<DayRecord, string>
   points!: Table<PlacePoint, string>
   screen!: Table<ScreenRecord, [string, string]>
@@ -22,7 +22,8 @@ class DashboardDb extends Dexie {
   meta!: Table<{ key: string; value: string }, string>
 
   constructor() {
-    super('my-dashboard')
+    // The app was called My Dashboard until 21 December 2026. It moved to a new address then, so it starts afresh here.
+    super('traces')
     this.version(1).stores({
       days: 'date',
       points: 'key, day',
@@ -36,7 +37,7 @@ class DashboardDb extends Dexie {
   }
 }
 
-export const db = new DashboardDb()
+export const db = new TracesDb()
 
 export interface LoadResult {
   filesRead: number

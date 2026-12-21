@@ -38,7 +38,7 @@ function Coverage({ model }: { model: Model }) {
   )
 }
 
-/** Names, notes and marks live only in this browser. A backup in the Dashboard folder keeps them safe. */
+/** Names, notes and marks live only in this browser. A backup in the Traces folder keeps them safe. */
 function YourEntries({ model }: { model: Model }) {
   const times = useLiveQuery(async () => ({ changed: (await db.meta.get('entriesChangedAt'))?.value, saved: (await db.meta.get('backupSavedAt'))?.value }), [])
   const [state, setState] = useState<'idle' | 'saving' | 'downloaded' | 'failed'>('idle')
@@ -59,14 +59,14 @@ function YourEntries({ model }: { model: Model }) {
     }
   }
   return (
-    <Card title="Your names and notes" note="They are kept only in this app. When you load the Dashboard folder, a newer backup there brings them back, for example on a new phone.">
+    <Card title="Your names and notes" note="They are kept only in this app. When you load the Traces folder, a newer backup there brings them back, for example on a new phone.">
       <p className="small">{count ? `${what.charAt(0).toUpperCase()}${what.slice(1)}.` : 'Nothing yet. Name places in the Day or Map tab, and write notes about days in the Day tab.'}</p>
       {times?.saved && <p className="small">Last backup {formatMoment(times.saved)}.{changedSince && ' Something changed since.'}</p>}
       <div className="stack"><button className="button" onClick={save} disabled={!count || state === 'saving'}>Save a backup</button></div>
       <p className="small" role="status">
-        {state === 'downloaded' ? 'The backup is in Downloads. In the Files app, move it to the Dashboard folder.'
+        {state === 'downloaded' ? 'The backup is in Downloads. In the Files app, move it to the Traces folder.'
           : state === 'failed' ? 'The backup could not be made. Please try again.'
-          : 'In the menu that opens, choose Save to Files, then the Dashboard folder.'}
+          : 'In the menu that opens, choose Save to Files, then the Traces folder.'}
       </p>
     </Card>
   )
@@ -87,7 +87,7 @@ export function DataScreen({ model, loader, onSetup }: { model: Model; loader: F
     <>
       <Card title="Load your files" note="Files are read on this device and never uploaded. Loading again only adds what is new.">
         <div className="stack">
-          <button className="button main" onClick={loader.pickFolder} disabled={reading}>Load Dashboard folder</button>
+          <button className="button main" onClick={loader.pickFolder} disabled={reading}>Load Traces folder</button>
           <button className="button" onClick={loader.pickFiles} disabled={reading}>Choose files instead</button>
         </div>
       </Card>

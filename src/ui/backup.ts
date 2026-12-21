@@ -1,7 +1,7 @@
 export const BACKUP_FILE = 'backup.json'
 
 /**
- * Hands the backup to the iPhone's share menu, where Save to Files puts it in the Dashboard folder. A web page can't
+ * Hands the backup to the iPhone's share menu, where Save to Files puts it in the Traces folder. A web page can't
  * write there by itself. Where the menu can't take files, the browser downloads the file instead.
  */
 export async function shareBackup(text: string): Promise<'shared' | 'downloaded' | 'cancelled'> {

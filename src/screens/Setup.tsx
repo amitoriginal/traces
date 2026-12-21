@@ -8,7 +8,7 @@ const SAVE_FILE = (
   <li>
     <b>Save File</b>: the renamed item
     <ul>
-      <li>Folder: Dashboard, in iCloud Drive</li>
+      <li>Folder: Traces, in iCloud Drive</li>
       <li>Ask Where To Save: off</li>
       <li>Overwrite If File Exists: on</li>
     </ul>
@@ -41,7 +41,7 @@ const GUIDES: Guide[] = [
         <li>
           <b>Append to Text File</b>: the text
           <ul>
-            <li>Folder: Dashboard, File Path: places-<V>Current Date</V>.txt</li>
+            <li>Folder: Traces, File Path: places-<V>Current Date</V>.txt</li>
             <li>Tap that date. Date Format: Custom, Format String: <code>yyyy-MM</code>, with a capital MM. Each month then gets its own file.</li>
             <li>Make New Line: on</li>
           </ul>
@@ -199,7 +199,7 @@ export function Setup({ guides, onGuides, onBack }: { guides: string[]; onGuides
       <section className="card guide">
         <h2>Before you start</h2>
         <ol className="steps">
-          <li>In the <b>Files</b> app, open iCloud Drive and make a folder named <b>Dashboard</b>.</li>
+          <li>In the <b>Files</b> app, open iCloud Drive and make a folder named <b>Traces</b>.</li>
           <li>Touch and hold that folder and choose <b>Keep Downloaded</b>, so this app can always read it.</li>
           <li>Check that <b>Settings › Screen Time › App &amp; Website Activity</b> is on.</li>
         </ol>

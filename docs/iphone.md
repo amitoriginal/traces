@@ -12,7 +12,7 @@ means other people wrote about it. **Tested** means it was tried with this app o
 | The page gets a copy from the moment of picking | Newer files need a new pick | [Safari's source code](https://raw.githubusercontent.com/WebKit/WebKit/main/Source/WebKit/UIProcess/ios/forms/WKFileUploadPanel.mm) |
 | Safari deletes a site's data after 7 days without a visit. Apps on the Home Screen are exempt | Add the app to the Home Screen | [Apple](https://webkit.org/tracking-prevention/) |
 | An app on the Home Screen has its own storage, separate from Safari | Load the folder again after adding it | [Apple](https://webkit.org/tracking-prevention/) |
-| A web page can hand a file to the share menu, where Save to Files puts it in iCloud Drive | The backup of names and notes | [Documented](https://web.dev/articles/web-share) for Safari, from iOS 15 by [reports](https://bugs.webkit.org/show_bug.cgi?id=198606). Not tried with this app on an iPhone yet |
+| A web page can hand a file to the share menu, where Save to Files puts it in iCloud Drive | The backup of names and notes | **Tested** on 21 December 2026. [Documented](https://web.dev/articles/web-share) for Safari, from iOS 15 by [reports](https://bugs.webkit.org/show_bug.cgi?id=198606) |
 | Files can still be in the cloud and not on the phone | The setup steps ask for **Keep Downloaded** | Not documented. The app also recognizes the older stand-ins named `.name.icloud` |
 
 ## Shortcuts

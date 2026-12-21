@@ -2,7 +2,7 @@
 
 The shortcuts write these files and the app reads them. The **Data** tab in the app has the steps for each shortcut.
 A file is recognized by how its name starts, and it must be a text file or `.geojson`. Everything else is ignored.
-Folders inside the chosen one are read too, so choose the Dashboard folder itself and not one around it.
+Folders inside the chosen one are read too, so choose the Traces folder itself and not one around it.
 
 The examples below are part of the tests, so they always match what the app can read.
 
@@ -137,13 +137,13 @@ time and space are thinned out.
 ## Names and notes: `backup…`
 
 Written by the app itself, not by a shortcut. **Save a backup** in the Data tab hands it to the share menu, and Save to
-Files puts it in the Dashboard folder. It holds everything the person entered: the home city, names and kinds of places
+Files puts it in the Traces folder. It holds everything the person entered: the home city, names and kinds of places
 (`home`, `work`, `family`, `friends` or `sport`), names of areas, notes and marks of days (`holiday`, `leave` or `sick`),
 and trip names, each kept with one day of its trip.
 
 ```json backup.json
 {
- "backup": "My Dashboard",
+ "backup": "Traces",
  "version": 1,
  "savedAt": "2026-12-16T21:00:00.000Z",
  "home": { "lat": 52.3672, "lon": 4.9046 },
@@ -159,3 +159,4 @@ and trip names, each kept with one day of its trip.
 - Keep Both instead of Replace does no harm, such as `backup 2.json`: the newest one counts.
 - An entry that can't be read is counted and reported, and the rest is still used. A backup from a newer version of the
   app is not used at all.
+- Backups saved before 21 December 2026 say `"backup": "My Dashboard"`, the app's old name. They still load.

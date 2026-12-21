@@ -36,8 +36,8 @@ export function useFileLoader() {
 
   const inputs = (
     <div className="hidden">
-      <input ref={node => { folder.current = node; node?.setAttribute('webkitdirectory', '') }} type="file" onChange={onPick} aria-label="Dashboard folder" />
-      <input ref={files} type="file" multiple onChange={onPick} aria-label="Dashboard files" />
+      <input ref={node => { folder.current = node; node?.setAttribute('webkitdirectory', '') }} type="file" onChange={onPick} aria-label="Traces folder" />
+      <input ref={files} type="file" multiple onChange={onPick} aria-label="Traces files" />
     </div>
   )
 
@@ -60,7 +60,7 @@ function summary(r: LoadResult): ReactNode {
     r.eventsFound && plural(r.eventsFound, 'calendar event'),
   ].filter(Boolean)
   if (!r.filesRead && !r.notDownloaded && !r.problems.length) {
-    return <p>No dashboard files found there. Pick the folder your shortcuts save to, usually named Dashboard.</p>
+    return <p>No files for Traces found there. Pick the folder your shortcuts save to, usually named Traces.</p>
   }
   return <p>Read {plural(r.filesRead, 'file')}: {found.length ? found.join(', ') : r.backup ? 'your backup' : 'nothing new'}.</p>
 }
@@ -87,7 +87,7 @@ export function LoadNotice({ loader }: { loader: FileLoader }) {
             {state.result.notDownloaded > 0 && (
               <p>
                 {plural(state.result.notDownloaded, 'file is', 'files are')} still in iCloud and not on this iPhone. In the Files app, touch and hold the
-                Dashboard folder, choose Keep Downloaded, then load again.
+                Traces folder, choose Keep Downloaded, then load again.
               </p>
             )}
             {state.result.problems.length > 0 && <p>{plural(new Set(state.result.problems.map(p => p.name)).size, 'file')} had a problem. The Data tab shows which.</p>}

@@ -154,7 +154,7 @@ starting with `location` are read too, so earlier saves still count.
 
 Everything the person enters is stored only in this browser: names and kinds of places, notes, marked days, trip names
 and the home city. A web page can't write into iCloud Drive, so **Save a backup** hands `backup.json` to the share menu,
-and Save to Files puts it in the Dashboard folder. Loading the folder reads it like any other file.
+and Save to Files puts it in the Traces folder. Loading the folder reads it like any other file.
 
 - **A backup replaces the entries only when they are older,** compared as moments. A change made since is never undone,
   not even one that removed everything.
@@ -173,3 +173,14 @@ Totals, the day replay and the weeks keep them, because those days did happen.
 A trip ends at a day without saves, because nobody knows where that day was spent. A second city with fewer than a tenth
 of the days of the last year is no main city, so someone with one home city has trips too. A trip's name is kept with
 one of its days, and the trip is found again from the saves. So it can grow when more files arrive, and keep its name.
+
+## Called Traces
+
+Until 21 December 2026 the app was called My Dashboard. Now it is **Traces**, with the line *Where the days go*: saves,
+steps and the line on the map are traces of the days, and the app follows them back. The icon is a grid of days in the
+color the app uses for places, with a line that traces a path through them.
+
+The name came with a new address, `amitoriginal.github.io/traces/`, and a folder in iCloud Drive named after it. Both
+were cheap to change while only one shortcut existed, and would have been expensive later. The app's storage started
+empty at the new address and was filled again from the folder, and backups that carry the old name still load. GitHub
+forwards the old repository page, but not the old web address.

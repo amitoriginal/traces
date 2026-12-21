@@ -21,7 +21,7 @@ it('reads every example in docs/files.md', () => {
 })
 
 it('reads every made-up file in test-data', () => {
-  const folder = 'test-data/Dashboard'
+  const folder = 'test-data/Traces'
   const names = readdirSync(join(root, folder))
   expect(names.length).toBeGreaterThan(0)
   names.forEach(name => expectReadable(name, read(`${folder}/${name}`)))
