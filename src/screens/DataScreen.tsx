@@ -7,6 +7,7 @@ import { setSetting, useSetting } from '../data/settings'
 import { STREETS_NOTE } from '../map/MapFrame'
 import type { Model } from '../model'
 import { shareBackup } from '../ui/backup'
+import { BUILT } from '../built'
 import { formatMoment } from '../ui/format'
 import type { FileLoader } from '../ui/loader'
 import { Card, Switch } from '../ui/parts'
@@ -126,7 +127,7 @@ export function DataScreen({ model, loader, onSetup }: { model: Model; loader: F
       {!model.data.isSample && <YourEntries model={model} />}
 
       <Card title="Street map">
-        <Switch label="Show streets on maps" checked={streets ?? false} onChange={on => setSetting('streets', on)} />
+        <Switch label="Show streets on maps" checked={streets ?? true} onChange={on => setSetting('streets', on)} />
         <p className="card-note">{STREETS_NOTE} While this is off, nothing is sent.</p>
       </Card>
 
@@ -138,6 +139,12 @@ export function DataScreen({ model, loader, onSetup }: { model: Model; loader: F
         <p className="small">Your data is stored only in this browser. The published app also carries a rule that blocks connections to every other website except the street map, which is only used while its switch is on.</p>
         {!model.data.isSample && <div className="stack"><button className="button danger" onClick={remove}>Delete all loaded data</button></div>}
       </Card>
+
+      <footer className="about">
+        <img src="./icon.svg" alt="" width={44} height={44} />
+        <p><b>Traces</b>, where the days go.</p>
+        <p>This version is from {formatMoment(BUILT)}.</p>
+      </footer>
     </>
   )
 }

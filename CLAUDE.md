@@ -32,7 +32,7 @@ A push to `main` publishes the app to https://amitoriginal.github.io/traces/ (`.
 ## Rules
 
 - **Data stays on the device.** The only outside address is `https://tiles.openfreemap.org`, and only while the
-  street map is switched on. It starts switched off. Ask the owner before adding any other address. That includes
+  street map is switched on. It is on unless the person turns it off, as the owner chose. Ask the owner before adding any other address. That includes
   analytics, web fonts and looking up place names. Such a change also touches `POLICY` in `vite.config.ts`,
   `STREETS_NOTE` in `src/map/MapFrame.tsx` and the privacy text in `src/screens/DataScreen.tsx`.
 - **Nothing personal in this repository.** It is public. Tests, sample data, screenshots and docs use made-up
@@ -79,7 +79,7 @@ A push to `main` publishes the app to https://amitoriginal.github.io/traces/ (`.
 - City names can be long. Try one with 18 letters, also at double text size.
 - The newest day is usually unfinished. Averages end at `lastDay`, and places run on to `lastPlaceDay`.
 - After publishing, an open app keeps running the old version, even after a reload. The new one starts once the
-  app was closed completely.
+  app was closed completely. The end of the Data tab says when the running copy was built.
 - A page opened over plain Wi-Fi (`http://192.168…`) has no offline use, because that needs HTTPS.
 - The app was called My Dashboard until 21 December 2026. Backups from then carry that name as their marker, so
   `parseBackup` keeps accepting it.

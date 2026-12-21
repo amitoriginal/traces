@@ -19,6 +19,7 @@ The app is called Traces and lives at https://amitoriginal.github.io/traces/, la
 | Opening the published app without internet, with its data, maps and charts | A laptop |
 | Reading made-up files in every format | Automatic tests |
 | Cities: weeks in colors, two main cities and a third, journeys and stops, and choosing the home city | Automatic tests, and a laptop at iPhone size with made-up files |
+| The welcome with name and icon, and the end of the Data tab with the time of the build | A laptop at iPhone size, light and dark and with double text |
 | Names and notes: kinds of places, notes, marked days, trip names, and the backup that brings them back | Automatic tests, and a laptop at iPhone size with made-up files, light and dark and with double text, with the share menu stood in for |
 
 ## Not tried on an iPhone yet
@@ -65,6 +66,10 @@ Chosen because they need no daily effort and Apple doesn't offer them.
 - Times in Cities are only as exact as the saves. Without one when leaving and arriving, a journey looks longer than it was.
 - Glass bends only what is on a map. Over cards and charts it is frosted.
 - Where cities lie close together on the map, the name of a smaller one can be missing. Zooming in shows it.
+- The map credits fold one second after they appear, which is shorter than the five seconds OpenStreetMap's attribution
+  rules name. The owner chose this on 21 December 2026.
+- On a day with a journey, the day's map shows both cities, so the stops within one of them lie on top of each other,
+  names included. Zooming in separates them.
 - Names and notes live only in the app until a backup is saved. A web page can't write into iCloud Drive by itself,
   so the backup goes through the share menu, and it is saved only when the person taps the button.
 - Hours at a kind of place count only between two saves there. A place with one save a day shows no hours.

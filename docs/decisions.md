@@ -33,7 +33,7 @@ and the step charts sit under Trends. Before adding a chart, check whether Healt
 - **ECharts** for charts, **MapLibre** for maps, and **Dexie** to store data in the browser's own database. None of
   them needs an account or a server.
 
-## The street map is online, and off until someone wants it
+## The street map is online, and on unless someone turns it off
 
 It uses [OpenFreeMap](https://openfreemap.org) with the colorful Liberty style, tilted into 3D close up.
 
@@ -42,8 +42,15 @@ It uses [OpenFreeMap](https://openfreemap.org) with the colorful Liberty style, 
 - **OpenFreeMap,** because it needs no key or account, so requests aren't tied to a person. It stores no IP addresses
   by default ([privacy policy](https://openfreemap.org/privacy/)). It is run on donations and could disappear. The app
   then falls back to its own country outlines.
-- **Off at first,** because the service sees which areas are viewed, in squares of about 2 km, with the time, the
-  browser type and this app's web address. The app says so before it asks for the first street.
+- **On from the start,** as the owner chose on 21 December 2026. Until then it was off at first, because the service
+  sees which areas are viewed, in squares of about 2 km, with the time, the browser type and this app's web address.
+  The Data tab says so next to the switch, and switching it off stops every request to it.
+- **The credits show first** and fold at the first touch of the map or after one second. OpenStreetMap's
+  [attribution rules](https://osmfoundation.org/wiki/Licence/Attribution_Guidelines) don't allow them to start
+  folded: "The attribution format should not require individuals to interact with the map … to see the attribution."
+  The rules name five seconds for folding by itself. The owner chose one second on 21 December 2026, knowing that.
+- **The credits are short:** `© OpenMapTiles © OpenStreetMap`. OpenFreeMap calls its own name optional, and the Data
+  tab names it next to the street map switch.
 
 Turned down: MapTiler, Protomaps' own service and Mapbox, which all need an account or a key.
 
@@ -184,3 +191,6 @@ The name came with a new address, `amitoriginal.github.io/traces/`, and a folder
 were cheap to change while only one shortcut existed, and would have been expensive later. The app's storage started
 empty at the new address and was filled again from the folder, and backups that carry the old name still load. GitHub
 forwards the old repository page, but not the old web address.
+
+The name and icon appear only in the welcome of the made-up data and at the end of the Data tab, which also says when the
+running copy was built. Screen headers keep the name of the screen, as in Apple's own apps.

@@ -23,16 +23,17 @@ beforeEach(async () => {
   await db.meta.clear()
 })
 
-it('keeps the street map off until someone turns it on, and keeps that choice when data is deleted', async () => {
-  expect(await readSetting('streets')).toBe(false)
+it('shows streets until someone turns them off, and keeps that choice when data is deleted', async () => {
+  expect(await readSetting('streets')).toBe(true)
+  expect([await readSetting('flat'), await readSetting('solid')]).toEqual([false, false])
   await loadFiles([new File([`${yesterday}T08:00:00Z | 47.38 | 8.54 | Zurich`], 'location.txt')])
-  expect(await readSetting('streets')).toBe(false)
-  await setSetting('streets', true)
-  await deleteEverything()
-  expect(await db.points.count()).toBe(0)
   expect(await readSetting('streets')).toBe(true)
   await setSetting('streets', false)
+  await deleteEverything()
+  expect(await db.points.count()).toBe(0)
   expect(await readSetting('streets')).toBe(false)
+  await setSetting('streets', true)
+  expect(await readSetting('streets')).toBe(true)
 })
 
 it('ignores files that only start with the same word', async () => {

@@ -19,8 +19,11 @@ const STREETS_URL = `${STREETS_HOST}styles/liberty`
 const STREETS_TIMEOUT = 8000
 /** Free space around the places, when the map moves to show them. */
 const EDGE = 44
-/** The credits must be readable at first. After this time they fold into a small button. */
-const CREDITS_TIME = 5000
+/**
+ * The credits show at first and fold into a small button after this time, or at the first touch, click or scroll on the
+ * map. OpenStreetMap's rules name five seconds. The owner chose one second on 21 December 2026, knowing that.
+ */
+const CREDITS_TIME = 1000
 
 /**
  * The map library loads tiles in a background worker, which the page's security rule does not cover. With an
@@ -61,11 +64,20 @@ const outlineStyle = (theme: Theme, countries: FeatureCollection): StyleSpecific
   ],
 })
 
+/**
+ * The credits on the map: only the two its data needs. OpenFreeMap calls its own name optional, and it is named in the
+ * Data tab, next to the street map switch.
+ */
+const CREDITS = '<a href="https://www.openmaptiles.org/" target="_blank">© OpenMapTiles</a> <a href="https://www.openstreetmap.org/copyright" target="_blank">© OpenStreetMap</a>'
+
 async function streetStyle(): Promise<StyleSpecification> {
   // Always asks the server. A remembered copy would hide that there is no connection, and leave the map empty.
   const response = await fetch(STREETS_URL, { cache: 'no-cache', signal: AbortSignal.timeout(STREETS_TIMEOUT) })
   if (!response.ok) throw new Error(`Street map answered ${response.status}`)
-  return response.json()
+  const style: StyleSpecification = await response.json()
+  // Credits written into the style win over the longer ones the tiles bring along.
+  for (const source of Object.values(style.sources)) if (source.type === 'vector') source.attribution = CREDITS
+  return style
 }
 
 export const boundsOf = (places: Position[]) => places.reduce((box, p) => box.extend([p.lon, p.lat]), new LngLatBounds())
@@ -133,6 +145,7 @@ export function useBaseMap(places: Position[], { closest, scrollable = false }: 
     let map: MapView | undefined
     let ready = false
     let credits: ReturnType<typeof setTimeout> | undefined
+    let unlisten: (() => void) | undefined
     const open = async () => {
       const streets = wanted ? await streetStyle().catch(error => {
         console.warn('The street map did not answer, so outlines are shown', error)
@@ -165,9 +178,24 @@ export function useBaseMap(places: Position[], { closest, scrollable = false }: 
         setState(streets ? 'streets' : wanted ? 'unavailable' : 'outlines')
         setView(opened)
       })
-      map.once('load', () => {
-        credits = setTimeout(() => opened.getContainer().querySelector('.maplibregl-compact-show')?.classList.remove('maplibregl-compact-show'), CREDITS_TIME)
+      const container = opened.getContainer()
+      const fold = () => container.querySelector('.maplibregl-compact-show')?.classList.remove('maplibregl-compact-show')
+      // A tap on the credits' own button opens and closes them, so it is left to that button.
+      const touched = (event: Event) => { if (!(event.target as Element | null)?.closest?.('.maplibregl-ctrl-attrib')) fold() }
+      container.addEventListener('pointerdown', touched)
+      container.addEventListener('wheel', touched, { passive: true })
+      // The time counts from when the credits appear, which is when the map's data has said who made it.
+      const appear = new MutationObserver(() => {
+        if (!container.querySelector('.maplibregl-compact-show')) return
+        appear.disconnect()
+        credits = setTimeout(fold, CREDITS_TIME)
       })
+      appear.observe(container, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] })
+      unlisten = () => {
+        appear.disconnect()
+        container.removeEventListener('pointerdown', touched)
+        container.removeEventListener('wheel', touched)
+      }
     }
     open().catch(error => {
       console.error('The map could not start', error)
@@ -176,6 +204,7 @@ export function useBaseMap(places: Position[], { closest, scrollable = false }: 
     return () => {
       closed = true
       clearTimeout(credits)
+      unlisten?.()
       if (map && ready) camera.current = { center: map.getCenter(), zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch() }
       setView(undefined)
       map?.remove()

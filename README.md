@@ -38,9 +38,9 @@ Why isn't it a real app? Keeping your own app on your own phone costs $99 a year
 
 ## Who sees your data
 
-You do. There is no server, no account and no newsletter. The page can't contact anyone except one free map service,
-and only after you switch the street map on. That service sees which areas you look at, but never your steps, photos
-or calendar.
+You do. There is no server, no account and no newsletter. The page can't contact anyone except one free map service
+for the streets, which you can switch off in the **Data** tab. That service sees which areas you look at, but never
+your steps, photos or calendar.
 
 ## Try it
 

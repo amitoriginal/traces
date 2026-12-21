@@ -31,6 +31,8 @@ function localOnly(): Plugin {
 export default defineConfig({
   // Relative paths, so the app works at any address, including a GitHub Pages project page.
   base: './',
+  // The moment of building, shown at the end of the Data tab.
+  define: { __BUILT__: JSON.stringify(new Date().toISOString()) },
   plugins: [
     react(),
     localOnly(),

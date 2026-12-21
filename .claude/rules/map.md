@@ -9,7 +9,7 @@ paths:
 # Maps
 
 There are two base maps. Country outlines ship with the app. The street map comes from OpenFreeMap (Liberty style)
-and is loaded only while its switch is on.
+and is loaded only while its switch is on. It is on unless the person turns it off.
 
 ## Keep these, they each fixed a real problem
 
@@ -32,8 +32,12 @@ and is loaded only while its switch is on.
 
 ## Also
 
-- The credits must be readable without a tap. They may fold away after five seconds or on a drag
-  ([OpenStreetMap's rules](https://osmfoundation.org/wiki/Licence/Attribution_Guidelines)).
+- The credits must be readable without a tap, so they can't start folded
+  ([OpenStreetMap's rules](https://osmfoundation.org/wiki/Licence/Attribution_Guidelines), which OpenFreeMap's terms
+  rest on). They fold one second after they appear, or at the first touch, click or scroll on the map, and their own
+  button opens them again. The rules name five seconds. One second is the owner's choice, made knowingly.
+- The credits say only `© OpenMapTiles © OpenStreetMap`, the two parts the data requires. `CREDITS` in
+  `useBaseMap.ts` is written into the style, which wins over the longer text the tiles bring along.
 - Liberty has no dark version, so text placed directly on it needs fixed dark colors (`.map.streets`).
 - Outlines fade out close up. They are rough enough to put a coastal city in the sea.
 - The street map writes city names itself. Names the person chose are shown there too, unless

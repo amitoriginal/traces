@@ -93,7 +93,13 @@ export function App() {
     <>
       <LoadNotice loader={loader} />
       {isSample && loader.state.status !== 'reading' && (
-        <p className="notice">This is made-up data. Load your own files{shown === 'data' ? '' : ' in the Data tab'} and it disappears.</p>
+        <div className="notice welcome">
+          <img src="./icon.svg" alt="" width={44} height={44} />
+          <div>
+            <p><b>Traces</b>, where the days go.</p>
+            <p>This is made-up data. Load your own files{shown === 'data' ? '' : ' in the Data tab'} and it disappears.</p>
+          </div>
+        </div>
       )}
     </>
   )
