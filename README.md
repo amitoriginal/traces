@@ -9,8 +9,8 @@ It has never once brought this up, so I built a web page that does.
 
 <sub>The person in the pictures is made up, and so is the long way home every Friday. Map by [OpenFreeMap](https://openfreemap.org) © [OpenMapTiles](https://www.openmaptiles.org/), data from [OpenStreetMap](https://www.openstreetmap.org/copyright).</sub>
 
-**[Open the app](https://amitoriginal.github.io/traces/).** It starts with the made-up person, so you can look around
-before telling it anything about yourself.
+**[Open the app](https://amitoriginal.github.io/traces/).** It says hello once, then starts with the made-up person, so
+you can look around before telling it anything about yourself.
 
 ## What you get
 
@@ -38,9 +38,11 @@ Why isn't it a real app? Keeping your own app on your own phone costs $99 a year
 
 ## Who sees your data
 
-You do. There is no server, no account and no newsletter. The page can't contact anyone except one free map service
-for the streets, which you can switch off in the **Data** tab. That service sees which areas you look at, but never
-your steps, photos or calendar.
+You do. There is no account, no newsletter and no server that could receive your data. The page can't contact anyone
+except one free map service for the streets, which you can switch off in the **Data** tab. That service sees which
+areas you look at, but never your steps, photos or exact places. GitHub, which delivers the page, sees when it is
+opened, like any website. The app says all of this itself, in **About Traces** at the end of the Data tab, and its
+welcome screen starts with the main promises.
 
 ## Try it
 

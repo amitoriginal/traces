@@ -129,6 +129,21 @@ export const TAB_NAMES: Record<Tab, string> = { day: 'Day', map: 'Map', trends: 
 export const TRENDS_PARTS = { overview: 'Overview', cities: 'Cities', movement: 'Movement', screen: 'Screen time' }
 export type TrendsPart = keyof typeof TRENDS_PARTS
 
+/** A few more pictures in the style of the tab bar, for what the app promises about privacy. */
+const GLYPHS = {
+  ...ICONS,
+  phone: 'M8.7 1h6.6a3.2 3.2 0 0 1 3.2 3.2v15.6a3.2 3.2 0 0 1-3.2 3.2H8.7a3.2 3.2 0 0 1-3.2-3.2V4.2A3.2 3.2 0 0 1 8.7 1zm.6 2a1.8 1.8 0 0 0-1.8 1.8v14.4a1.8 1.8 0 0 0 1.8 1.8h5.4a1.8 1.8 0 0 0 1.8-1.8V4.8A1.8 1.8 0 0 0 14.7 3zm1.7 1.2a.7.7 0 0 0 0 1.4h2a.7.7 0 0 0 0-1.4z',
+  lock: 'M7.5 10V7.5a4.5 4.5 0 0 1 9 0V10h.5a2.5 2.5 0 0 1 2.5 2.5v7A2.5 2.5 0 0 1 17 22H7a2.5 2.5 0 0 1-2.5-2.5v-7A2.5 2.5 0 0 1 7 10zm2.2 0h4.6V7.5a2.3 2.3 0 0 0-4.6 0zM12 13.4a1.6 1.6 0 0 0-.8 3v2.1h1.6v-2.1a1.6 1.6 0 0 0-.8-3z',
+  shield: 'M12 1.6l8.2 3.1v6.1c0 5.3-3.5 9.9-8.2 11.6-4.7-1.7-8.2-6.3-8.2-11.6V4.7zm-4.6 10.3l1.4-1.4 1.9 1.9 4.5-4.5 1.4 1.4-5.9 5.9z',
+} as const
+
+export type GlyphName = keyof typeof GLYPHS
+
+/** A small picture: a screen as in the tab bar, or one of the few others. */
+export function Glyph({ name }: { name: GlyphName }) {
+  return <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" fillRule="evenodd" aria-hidden="true"><path d={GLYPHS[name]} /></svg>
+}
+
 export function TabBar({ tab, onChange }: { tab: Tab; onChange: (t: Tab) => void }) {
   return (
     <LensRow
@@ -141,7 +156,7 @@ export function TabBar({ tab, onChange }: { tab: Tab; onChange: (t: Tab) => void
         key,
         content: (
           <>
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" fillRule="evenodd" aria-hidden="true"><path d={ICONS[key]} /></svg>
+            <Glyph name={key} />
             {TAB_NAMES[key]}
           </>
         ),

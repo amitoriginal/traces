@@ -1,3 +1,5 @@
+import { toDayKey } from '../data/dates'
+
 export const formatCount = (n: number) => Math.round(n).toLocaleString()
 
 export function formatDuration(seconds: number) {
@@ -15,6 +17,16 @@ export const formatPercent = (share: number) => `${Math.abs(Math.round(share * 1
 
 /** Axis labels for steps: 0, 5K, 10K. */
 export const formatThousands = (value: number) => (value === 0 ? '0' : `${value / 1000}K`)
+
+/**
+ * The time of a build as one number, year.month.day.hours-minutes, such as 2026.12.22.1012. It is in the phone's own
+ * time, so it reads like the clock, and the code names no time zone.
+ */
+export function formatVersion(at: string) {
+  const built = new Date(at)
+  const clock = [built.getHours(), built.getMinutes()].map(n => String(n).padStart(2, '0')).join('')
+  return `${toDayKey(built).replaceAll('-', '.')}.${clock}`
+}
 
 /** A moment as the phone shows it, such as 18 December, 8:15 pm. */
 export const formatMoment = (at: string) => new Date(at).toLocaleString(undefined, { day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' })

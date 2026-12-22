@@ -1,8 +1,8 @@
 # Where the project stands
 
-Last updated on 21 December 2026. Correct this file whenever something below changes.
+Last updated on 22 December 2026. Correct this file whenever something below changes.
 
-The app is called Traces and lives at https://amitoriginal.github.io/traces/, last published on 21 December 2026.
+The app is called Traces and lives at https://amitoriginal.github.io/traces/, last published on 22 December 2026.
 
 ## What works, and where it was checked
 
@@ -19,7 +19,8 @@ The app is called Traces and lives at https://amitoriginal.github.io/traces/, la
 | Opening the published app without internet, with its data, maps and charts | A laptop |
 | Reading made-up files in every format | Automatic tests |
 | Cities: weeks in colors, two main cities and a third, journeys and stops, and choosing the home city | Automatic tests, and a laptop at iPhone size with made-up files |
-| The welcome with name and icon, and the end of the Data tab with the time of the build | A laptop at iPhone size, light and dark and with double text |
+| The welcome screen of a first visit with the privacy promises, the welcome above the made-up data, and About Traces at the end of the Data tab: the version, which is the time of the build, and the privacy card | A laptop at iPhone size, light and dark and with double text |
+| The day's map on a day with a journey: stops that would cover each other show as one, with how many more, and a tap zooms in | Automatic tests, and a laptop at iPhone size, light and dark and with double text, by touch and keyboard |
 | Names and notes: kinds of places, notes, marked days, trip names, and the backup that brings them back | Automatic tests, and a laptop at iPhone size with made-up files, light and dark and with double text, with the share menu stood in for |
 
 ## Not tried on an iPhone yet
@@ -41,10 +42,12 @@ The app is called Traces and lives at https://amitoriginal.github.io/traces/, la
 
 1. Move to Traces on the iPhone: save a backup in the old app, rename the iCloud folder to Traces, check the folder in
    Save places, add the app again from its new address and load the folder.
-2. Build the **Save places** shortcut first, because missed places can't be filled in later. Screen time comes second,
-   because the iPhone keeps only about four weeks of it.
-3. Load the first real files and correct the instructions where they were wrong.
-4. Build the other three shortcuts, and run the steps, photos and calendar ones once for past years.
+2. Build **Save screen time** next, from a description for Siri as Save places was, because the iPhone keeps only
+   about four weeks of screen time. It starts when an everyday app is opened and saves the day before, once a day.
+   The setup guide in the app still runs it at 6:00, so change the guide to whatever works on the iPhone.
+3. Build **Save steps** the same way, and run a one-time copy of it for the last five years.
+4. Load the first real files and correct the instructions where they were wrong.
+5. Build the photos and calendar shortcuts, and run them once for past years.
 
 ## Ideas for later, best first
 
@@ -68,8 +71,6 @@ Chosen because they need no daily effort and Apple doesn't offer them.
 - Where cities lie close together on the map, the name of a smaller one can be missing. Zooming in shows it.
 - The map credits fold one second after they appear, which is shorter than the five seconds OpenStreetMap's attribution
   rules name. The owner chose this on 21 December 2026.
-- On a day with a journey, the day's map shows both cities, so the stops within one of them lie on top of each other,
-  names included. Zooming in separates them.
 - Names and notes live only in the app until a backup is saved. A web page can't write into iCloud Drive by itself,
   so the backup goes through the share menu, and it is saved only when the person taps the button.
 - Hours at a kind of place count only between two saves there. A place with one save a day shows no hours.

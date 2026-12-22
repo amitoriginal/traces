@@ -62,6 +62,20 @@ The published page carries a rule that blocks every outside address except the s
 in a background worker that this rule doesn't reach, so tiles are fetched by the page instead. This was tested with a
 map service that pointed to another server: before the change the requests arrived there, and after it none did.
 
+## Privacy is what it says first
+
+Privacy is why Traces exists, so the app says so before anything else. Four promises are written once, in
+`src/ui/Privacy.tsx`: the files stay on the iPhone, they stay in the person's own folder, nothing tracks them, and the
+street map is the one exception. All four are in **About Traces** at the end of the Data tab, in the only card tinted
+in the app's green. The welcome of a first visit leads with the first three: the owner chose on 22 December 2026 to
+mention the street map only in the Data tab. Without that exception next to it, the welcome's line about tracking
+doesn't claim that every other website is blocked, because the street map is on from the start. The card in the Data
+tab also names what the promises leave out: GitHub Pages, which delivers the page, sees when it is opened, like any
+website. It links to the public code, so
+anyone can check. `tests/privacy.test.ts` holds the security rule to the promise that every other website is blocked.
+
+The link on the green card keeps the color of the text and is underlined, because blue falls below 4.5:1 contrast there.
+
 ## Names of places come from the person
 
 City names arrive with the shortcut. A single place such as home has no name until the person gives it one. An online
@@ -145,7 +159,8 @@ weeks, because neighboring days resemble each other.
 ## Published with GitHub Pages
 
 The code is public and the data isn't part of it. Pages is free for public code and has the HTTPS that offline use
-needs.
+needs. On 21 December 2026 the owner looked at making the repository private and kept it public: a private one needs
+GitHub Pro for Pages, and the website would stay public anyway.
 
 Everything under one `github.io` account shares a single storage area in the browser. Another page published by the
 same account could read what this app stored. Publish nothing there that you don't trust, or give the app its own
@@ -192,5 +207,8 @@ were cheap to change while only one shortcut existed, and would have been expens
 empty at the new address and was filled again from the folder, and backups that carry the old name still load. GitHub
 forwards the old repository page, but not the old web address.
 
-The name and icon appear only in the welcome of the made-up data and at the end of the Data tab, which also says when the
-running copy was built. Screen headers keep the name of the screen, as in Apple's own apps.
+The name and icon appear only where someone meets the app, and at the end of the Data tab, whose version is the time
+the running copy was built. A first visit opens with a welcome screen, once, the way Apple's own apps greet: the icon,
+one line on what the app does, its privacy promises, and two buttons, *Look around* and *Use my own data*. A small welcome above the
+made-up data came first, but on a phone it sat below the map, against the tab bar, and wasn't seen. It stays as a
+reminder that the data is made up. Screen headers keep the name of the screen, as in Apple's own apps.

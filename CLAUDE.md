@@ -34,7 +34,8 @@ A push to `main` publishes the app to https://amitoriginal.github.io/traces/ (`.
 - **Data stays on the device.** The only outside address is `https://tiles.openfreemap.org`, and only while the
   street map is switched on. It is on unless the person turns it off, as the owner chose. Ask the owner before adding any other address. That includes
   analytics, web fonts and looking up place names. Such a change also touches `POLICY` in `vite.config.ts`,
-  `STREETS_NOTE` in `src/map/MapFrame.tsx` and the privacy text in `src/screens/DataScreen.tsx`.
+  `STREETS_NOTE` in `src/map/MapFrame.tsx` and the privacy promises in `src/ui/Privacy.tsx`, which the welcome and
+  the Data tab show. Every promise there must stay true.
 - **Nothing personal in this repository.** It is public. Tests, sample data, screenshots and docs use made-up
   people and places. Never commit real files from a Traces folder.
 - **Never guess.** A missing day is missing, not zero. Between two saves there is a straight line and no invented
@@ -71,6 +72,8 @@ A push to `main` publishes the app to https://amitoriginal.github.io/traces/ (`.
   map while it is hidden, and it can't store files for offline use.
 - To test touch on charts, let the test browser use an iPhone's user agent. In Edge, ECharts ignores a moving finger.
 - `test-data/Traces` holds made-up files to load.
+- A first visit opens with a welcome screen over everything. Close it, or set `welcomed` to `yes` in `localStorage`
+  before the page loads, to test anything else.
 
 ## Traps
 
@@ -79,7 +82,10 @@ A push to `main` publishes the app to https://amitoriginal.github.io/traces/ (`.
 - City names can be long. Try one with 18 letters, also at double text size.
 - The newest day is usually unfinished. Averages end at `lastDay`, and places run on to `lastPlaceDay`.
 - After publishing, an open app keeps running the old version, even after a reload. The new one starts once the
-  app was closed completely. The end of the Data tab says when the running copy was built.
+  app was closed completely. The version at the end of the Data tab is the time the running copy was built, such as
+  `2026.12.22.1012`.
+- Each build carries its own time, so a local build never has the same file names as the published one. To check
+  what is live, compare the version at the end of the Data tab, not the file names.
 - A page opened over plain Wi-Fi (`http://192.168…`) has no offline use, because that needs HTTPS.
 - The app was called My Dashboard until 21 December 2026. Backups from then carry that name as their marker, so
   `parseBackup` keeps accepting it.

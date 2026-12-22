@@ -47,6 +47,25 @@ export function recallPlace(now = Date.now()): Place {
   }
 }
 
+const WELCOMED = 'welcomed'
+
+/** Whether the welcome of a first visit was closed once. If storage is blocked it greets again, which does no harm. */
+export function wasWelcomed() {
+  try {
+    return localStorage.getItem(WELCOMED) === 'yes'
+  } catch {
+    return false
+  }
+}
+
+export function rememberWelcomed() {
+  try {
+    localStorage.setItem(WELCOMED, 'yes')
+  } catch {
+    // Then it greets again next time.
+  }
+}
+
 export function rememberPlace(place: Place, now = Date.now()) {
   try {
     localStorage.setItem(KEY, JSON.stringify({ ...place, at: now }))

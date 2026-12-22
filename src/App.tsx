@@ -10,8 +10,9 @@ import { Trends } from './screens/Trends'
 import type { Range } from './stats/daily'
 import { LoadNotice, useFileLoader } from './ui/loader'
 import { RangePicker, TAB_NAMES, TabBar, type Tab, type TrendsPart } from './ui/parts'
-import { recallPlace, rememberPlace } from './ui/place'
+import { recallPlace, rememberPlace, rememberWelcomed, wasWelcomed } from './ui/place'
 import { useToday } from './ui/useToday'
+import { Welcome } from './ui/Welcome'
 
 export function App() {
   const data = useDataset()
@@ -28,6 +29,7 @@ export function App() {
   // Kept here, so coming back from a day returns to the same part of Trends.
   const [part, setPart] = useState<TrendsPart>(last.part)
   const loader = useFileLoader()
+  const [welcome, setWelcome] = useState(() => !wasWelcomed())
   const today = useToday()
   const solid = useSetting('solid')
   const streets = useSetting('streets')
@@ -81,6 +83,11 @@ export function App() {
     setDay(chosen)
     go('day')
   }
+  const welcomed = (next?: Tab) => {
+    rememberWelcomed()
+    setWelcome(false)
+    if (next) go(next)
+  }
 
   // Opens on the newest finished day. A chosen day is dropped when newly loaded files do not cover it.
   const days = model.daysWithData
@@ -131,6 +138,8 @@ export function App() {
         )}
       </main>
       <TabBar tab={tab} onChange={go} />
+      {/* Only a first visit sees it: stored data of one's own never shows the made-up person. */}
+      {welcome && isSample && !inSetup && <Welcome onLookAround={() => welcomed()} onOwnData={() => welcomed('data')} />}
     </>
   )
 }

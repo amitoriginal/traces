@@ -8,9 +8,10 @@ import { STREETS_NOTE } from '../map/MapFrame'
 import type { Model } from '../model'
 import { shareBackup } from '../ui/backup'
 import { BUILT } from '../built'
-import { formatMoment } from '../ui/format'
+import { formatMoment, formatVersion } from '../ui/format'
 import type { FileLoader } from '../ui/loader'
-import { Card, Switch } from '../ui/parts'
+import { Card, Glyph, Switch } from '../ui/parts'
+import { CODE, Promises } from '../ui/Privacy'
 
 const DAYS = 30
 
@@ -135,16 +136,24 @@ export function DataScreen({ model, loader, onSetup }: { model: Model; loader: F
         <Switch label="Solid bars instead of glass" checked={solid ?? false} onChange={on => setSetting('solid', on)} />
       </Card>
 
-      <Card title="Privacy" note="Country outlines: Natural Earth.">
-        <p className="small">Your data is stored only in this browser. The published app also carries a rule that blocks connections to every other website except the street map, which is only used while its switch is on.</p>
-        {!model.data.isSample && <div className="stack"><button className="button danger" onClick={remove}>Delete all loaded data</button></div>}
-      </Card>
+      <section className="about" aria-labelledby="about-title">
+        <img src="./icon.svg" alt="" width={64} height={64} />
+        <h2 id="about-title">About Traces</h2>
+        <p>Where the days go.</p>
+        <p className="small">Version {formatVersion(BUILT)}</p>
+      </section>
 
-      <footer className="about">
-        <img src="./icon.svg" alt="" width={44} height={44} />
-        <p><b>Traces</b>, where the days go.</p>
-        <p>This version is from {formatMoment(BUILT)}.</p>
-      </footer>
+      {/* Privacy stands out here, in the app's own green, because it is why Traces exists. */}
+      <section className="card privacy" aria-labelledby="privacy-title">
+        <div className="privacy-title">
+          <Glyph name="shield" />
+          <h2 id="privacy-title">Private by design</h2>
+        </div>
+        <p>Traces shows your days to you, and to nobody else.</p>
+        <Promises inDataTab />
+        <p className="card-note">The code is public, so anyone can check all of this: <a href={CODE}>the code on GitHub</a>. The page itself comes from GitHub Pages, which sees when it is opened, like any website. Country outlines: Natural Earth.</p>
+        {!model.data.isSample && <div className="stack"><button className="button danger" onClick={remove}>Delete all loaded data</button></div>}
+      </section>
     </>
   )
 }

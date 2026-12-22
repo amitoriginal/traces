@@ -8,7 +8,7 @@ import type { AreaName, Dataset } from '../src/data/types'
 import { buildModel } from '../src/model'
 import { tellDay } from '../src/stats/day'
 import { mapBubbles } from '../src/stats/mapData'
-import { recallPlace, rememberPlace, START } from '../src/ui/place'
+import { recallPlace, rememberPlace, rememberWelcomed, START, wasWelcomed } from '../src/ui/place'
 
 const today = toDayKey(new Date())
 const yesterday = addDays(today, -1)
@@ -74,6 +74,12 @@ describe('opening the app again', () => {
     vi.stubGlobal('localStorage', { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => store.set(k, v) })
   })
   afterEach(() => vi.unstubAllGlobals())
+
+  it('greets a first visit once', () => {
+    expect(wasWelcomed()).toBe(false)
+    rememberWelcomed()
+    expect(wasWelcomed()).toBe(true)
+  })
 
   it('continues exactly where it was after a short break', () => {
     rememberPlace({ ...place, guides: [...place.guides] }, 1000)
