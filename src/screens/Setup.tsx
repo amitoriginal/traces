@@ -22,7 +22,7 @@ const FORMAT_TODAY = (
   </li>
 )
 
-interface Guide { title: string; actions: ReactNode; run: ReactNode; history?: ReactNode; extra?: ReactNode; check: ReactNode }
+interface Guide { title: string; actions: ReactNode; run: ReactNode; history?: ReactNode; historyTitle?: string; extra?: ReactNode; check: ReactNode }
 
 const GUIDES: Guide[] = [
   {
@@ -83,10 +83,11 @@ const GUIDES: Guide[] = [
       </>
     ),
     run: <p>By hand. When your steps are behind, the Data tab says so, with a button that runs it by name, so name it exactly “Save steps”. Each run saves the last 60 days into a new file, so nothing is replaced. Do not give it a fixed time: an iPhone blocks Health while it is locked.</p>,
+    historyTitle: 'Past years, and after a long break',
     history: (
       <>
-        <p>Duplicate it, and name the copy exactly “Save steps history”. In the copy, change “60 days” to “1 year” in all three searches, and the name to health-history-<V>Formatted Date</V>. Run it once now. When no steps are saved yet, or after a break of more than two months, the Data tab runs it instead of Save steps.</p>
-        <p>For older years, duplicate it once more. In all three searches, set Start Date is between 1 January 2025 and 1 January 2026, and set the name to health-2025, with no date. Run it, then change the years in both dates and in the name, and run it again, until a file comes out empty. Then delete this copy. A name that is only the year tells Traces that the file starts at midnight on 1 January.</p>
+        <p>Duplicate it, and name the copy exactly “Save steps year”. At the top, add <b>Ask for Input</b>: Text, “Which year?”. Then a <b>Text</b>: <V>Provided Input</V>-01-01, <b>Get Dates from Input</b>, and <b>Set Variable</b>: year start. Then <b>Adjust Date</b>: add 1 year to <V>year start</V>, and <b>Set Variable</b>: year end. In all three searches, set Start Date is between <V>year start</V> and <V>year end</V>, and set the name to health-<V>Provided Input</V> instead of the date.</p>
+        <p>Type the year in four digits, such as 2025. Run it for this year, then for each earlier year, newest first, until a file comes out empty. A name that is only the year tells Traces that the file starts at midnight on 1 January. Keep this shortcut: after a break of more than two months, the Data tab asks you to run it again, and names the years in the order to run them.</p>
         <p>If a run stops because of the amount of data, turn on Settings › Apps › Shortcuts › Advanced › Allow Sharing Large Amounts of Data, and run it again.</p>
       </>
     ),
@@ -224,7 +225,7 @@ export function Setup({ guides, onGuides, onBack }: { guides: string[]; onGuides
             <ol className="steps">{guide.actions}</ol>
             <h3>When it runs</h3>
             {guide.run}
-            {guide.history && <><h3>First time only</h3>{guide.history}</>}
+            {guide.history && <><h3>{guide.historyTitle ?? 'First time only'}</h3>{guide.history}</>}
             {guide.extra && <div className="extra"><h3>More detail (optional)</h3>{guide.extra}</div>}
             <h3>Check it</h3>
             {guide.check}

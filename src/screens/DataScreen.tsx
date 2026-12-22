@@ -1,12 +1,12 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { memo, useState } from 'react'
-import { catchUp } from '../data/catchUp'
+import { catchUp, type CatchUp } from '../data/catchUp'
 import { addDays, formatDay } from '../data/dates'
 import { backupSaved, db, deleteEverything } from '../data/db'
 import { countEntries, describeEntries, toBackupText } from '../data/entries'
 import { setSetting, useSetting } from '../data/settings'
 import { STREETS_NOTE } from '../map/MapFrame'
-import type { FileNote } from '../data/types'
+import type { DayKey, FileNote } from '../data/types'
 import type { Model } from '../model'
 import { shareBackup } from '../ui/backup'
 import { BUILT } from '../built'
@@ -14,7 +14,7 @@ import { formatMoment, formatVersion } from '../ui/format'
 import type { FileLoader } from '../ui/loader'
 import { Card, Glyph, Switch } from '../ui/parts'
 import { Promises } from '../ui/Privacy'
-import { runShortcut, SAVE_SCREEN_TIME, SAVE_STEPS, SAVE_STEPS_HISTORY } from '../ui/shortcuts'
+import { runShortcut, SAVE_SCREEN_TIME, SAVE_STEPS, SAVE_STEPS_YEAR } from '../ui/shortcuts'
 import { useToday } from '../ui/useToday'
 
 const DAYS = 30
@@ -104,8 +104,20 @@ function YourEntries({ model, backup }: { model: Model; backup: BackupSaving }) 
 }
 
 /**
+ * What the steps row says. Save steps year asks which year to save, so a long gap names the years to give it, in the
+ * order to run them: this tab only knows the newest saved day, so a newer year run first would hide an older gap.
+ */
+function stepsBehind({ ends, years }: NonNullable<CatchUp['steps']>, today: DayKey) {
+  const run = years ? ` Run ${SAVE_STEPS_YEAR} for ${years.join(', then for ')}${years.length > 1 ? ', in this order' : ''}` : ''
+  if (!ends) return years ? `No steps yet.${run}, and for earlier years if you like.` : 'No steps yet.'
+  // A day from another year shows its year, or it reads as this year.
+  const day = formatDay(ends, ends.slice(0, 4) === today.slice(0, 4) ? undefined : { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
+  return `Steps are missing after ${day}${years ? `, more than Save steps reaches back.${run}.` : '.'}`
+}
+
+/**
  * What the shortcuts could still add, above the button that loads it, and whether names and notes need a backup.
- * Steps are saved by hand, and the button runs Save steps, or Save steps history for a gap longer than 60 days. Screen
+ * Steps are saved by hand, and the button runs Save steps, or Save steps year for a gap longer than 60 days. Screen
  * time saves itself at 11:00, so a missing day of it means a save went wrong, and its button hands over that day.
  */
 function CatchUpLines({ model, backup }: { model: Model; backup: BackupSaving }) {
@@ -117,8 +129,8 @@ function CatchUpLines({ model, backup }: { model: Model; backup: BackupSaving })
     <div className="catch-up">
       {steps && (
         <div className="catch-up-row">
-          <p>{steps.ends ? `Steps are missing after ${formatDay(steps.ends)}.${steps.history ? ' That is more than Save steps reaches back.' : ''}` : 'No steps yet.'}</p>
-          <a className="button" href={runShortcut(steps.history ? SAVE_STEPS_HISTORY : SAVE_STEPS)}>Run {steps.history ? SAVE_STEPS_HISTORY : SAVE_STEPS}</a>
+          <p>{stepsBehind(steps, today)}</p>
+          <a className="button" href={runShortcut(steps.years ? SAVE_STEPS_YEAR : SAVE_STEPS)}>Run {steps.years ? SAVE_STEPS_YEAR : SAVE_STEPS}</a>
         </div>
       )}
       {screen && (

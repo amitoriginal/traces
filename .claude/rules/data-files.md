@@ -14,11 +14,14 @@ paths:
   [docs/shortcuts.md](../../docs/shortcuts.md), the examples in `docs/files.md` and the files in `test-data/Traces`.
   `tests/docs.test.ts` reads the last two.
 - Keep reading older formats. Old files stay in the person's folder, and the Data tab's Read all files again reads them.
-- A steps file drops its oldest day as cut short, except a file named after its year alone, such as `health-2025.txt`
-  (`WHOLE_YEAR` in `parse.ts`), whose search starts at midnight on 1 January.
+- A steps file drops its oldest day in case it was cut short, except a file named after its year alone, such as
+  `health-2025.txt` (`WHOLE_YEAR` in `parse.ts`), whose search starts at midnight on 1 January. An empty year file
+  is a year without steps, not a problem.
 - Loading skips a file read before when its size, its last change and the reader are the same, and it had no problem.
   Raise `READER` in `parse.ts` with every change to what reading or storing a file gives, as the tidy app names did,
   or unchanged files keep the old result.
+- Loading a whole folder (`whole` in `loadFiles`) forgets the notes of files that are gone from it. What they added
+  stays, because loading only ever adds.
 - Store in bulk, in the one transaction of `loadFiles`. Screen time is replaced in two steps for all days, not two for
   each day, which made the first load of a large folder slow. `onProgress` tells the page how far it is, at most every
   tenth of a second, and only the loading notice listens.

@@ -52,6 +52,22 @@ describe('loading again', () => {
     expect(await loadFiles([timeless])).toMatchObject({ filesRead: 1, skipped: 0 })
   })
 
+  it('forgets the files that are gone from a whole folder, and keeps what they added', async () => {
+    const screen = saved('screentime-2026-12-15.txt', 'Safari (1h)', 1000)
+    const names = async () => (await db.files.toArray()).map(f => f.name).sort()
+    await loadFiles([places(1, 1000), screen], { whole: true })
+    // A file iCloud hasn't downloaded is still in the folder.
+    await loadFiles([places(1, 1000), new File([''], '.screentime-2026-12-15.txt.icloud')], { whole: true })
+    expect(await names()).toEqual(['places-2026-12.txt', 'screentime-2026-12-15.txt'])
+    await loadFiles([places(1, 1000)], { whole: true })
+    expect(await names()).toEqual(['places-2026-12.txt'])
+    expect(await db.screen.count()).toBe(1)
+    // Chosen files are not a whole folder, so nothing is forgotten.
+    await loadFiles([screen])
+    await loadFiles([places(1, 1000)])
+    expect(await names()).toEqual(['places-2026-12.txt', 'screentime-2026-12-15.txt'])
+  })
+
   it('tells how far it has come, and when it stores what it found', async () => {
     const told: string[] = []
     await loadFiles([places(1, 1000), saved('screentime-2026-12-15.txt', 'Safari (1h)', 1000)], { onProgress: p => told.push(`${p.done}/${p.total}${p.storing ? ' storing' : ''}`) })

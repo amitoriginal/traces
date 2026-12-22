@@ -3,8 +3,8 @@
  * on the iPhone, or here, breaks its button.
  */
 export const SAVE_STEPS = 'Save steps'
-/** A copy of Save steps that saves the last 12 months, for the first run and after a long break. */
-export const SAVE_STEPS_HISTORY = 'Save steps history'
+/** A copy of Save steps that asks for a year and saves all of it, for past years and after a long break. */
+export const SAVE_STEPS_YEAR = 'Save steps year'
 export const SAVE_SCREEN_TIME = 'Save screen time'
 
 /**

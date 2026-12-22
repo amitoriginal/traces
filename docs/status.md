@@ -21,8 +21,9 @@ The app is called Traces and lives at https://amitoriginal.github.io/traces/, la
 | Cities: weeks in colors, two main cities and a third, journeys and stops, and choosing the home city | Automatic tests, and a laptop at iPhone size with made-up files |
 | The welcome screen of a first visit with the privacy promises, the welcome above the sample data, and the end of the Data tab: About Traces with the version, which is the time of the build, and the Private by design card | A laptop at iPhone size, light and dark and with double text |
 | Progress while files load, with a bar, also for a made-up folder of 813 files | A laptop at iPhone size |
+| Loading a whole folder forgets files deleted from it, and an empty year file of steps is no problem | Automatic tests |
 | Loading skips files that haven't changed, Read all files again, and the backup reminder in the Data tab | Automatic tests, and a laptop at iPhone size, light and dark |
-| The blue box at the top of the Data tab: steps that are behind, with a button that runs Save steps, or Save steps history when no steps are saved or the gap is over two months, and a missing day of screen time, with a button that hands Save screen time that day | Automatic tests, and a laptop at iPhone size, light and dark and with double text |
+| The blue box at the top of the Data tab: steps that are behind, with a button that runs Save steps, or Save steps year, with the year to type, when no steps are saved or the gap is over two months, and a missing day of screen time, with a button that hands Save screen time that day | Automatic tests, and a laptop at iPhone size, light and dark and with double text |
 | Tidy screen time app names: invisible marks removed, User Authentication, CoreServicesUIAgent and Setup left out, InCallService counted as Phone | Automatic tests, and a real file from the iPhone |
 | The day's map on a day with a journey: stops that would cover each other show as one, with how many more, and a tap zooms in | Automatic tests, and a laptop at iPhone size, light and dark and with double text, by touch and keyboard |
 | Names and notes: kinds of places, notes, marked days, trip names, and the backup that brings them back | Automatic tests, and a laptop at iPhone size with made-up files, light and dark and with double text, with the share menu stood in for |
@@ -32,8 +33,8 @@ The app is called Traces and lives at https://amitoriginal.github.io/traces/, la
 - **Skipping unchanged files** depends on Safari giving the moment each file last changed. Without it, every file is
   read, as before.
 - **Loading a large folder** and its progress notice. The 813 made-up files were loaded on a laptop only.
-- **The buttons in the Data tab that run Save steps and Save screen time,** and the day the screen time button hands
-  over. The link follows Apple's guide, but Safari may ask before it opens Shortcuts.
+- **The buttons in the Data tab that run Save steps, Save steps year and Save screen time,** the day the screen time
+  button hands over, and Save steps year's question when a link starts it. The link follows Apple's guide, but Safari may ask before it opens Shortcuts.
 - **The shortcuts**, described in [shortcuts.md](shortcuts.md):
   - Save places was built with Siri, and on 18 December it wrote correct lines when run by hand. On the same day the
     monthly file, the Do Not Disturb trigger and a save without internet worked. Not confirmed yet: the fixed times,
@@ -43,8 +44,10 @@ The app is called Traces and lives at https://amitoriginal.github.io/traces/, la
   - Save steps: an earlier version found nothing. With a date handed over from an If, its Health searches came back
     empty, and so did searches without a unit. A fixed search "in the last 7 days" with the unit count found the steps.
     A version with three searches over the last 20 years ran for over 2 minutes on 22 December and then failed with
-    "A problem occurred". Save steps over 60 days, Save steps history and the year files aren't built yet, and a
-    fixed range such as "between 1 January 2025 and 1 January 2026" was never tried.
+    "A problem occurred". Save steps over the last 60 days was built with Siri the same day and wrote a correct file
+    when run by hand: steps, distance in km and floors for every day. A 12-month Save steps history, built from the
+    same description with "1 year", lost its dates under distance, and was dropped. Save steps year, which asks for
+    the year, wrote a correct file for 2025 the same day: all 365 days with steps, distance and floors, 1 January kept.
   - Save photo places and Save calendar aren't built yet. Their steps in the app come from Apple's guides and other
     people's reports, so expect to correct some of them.
 - The app on the Home Screen, including opening it without internet.
@@ -62,8 +65,8 @@ The app is called Traces and lives at https://amitoriginal.github.io/traces/, la
    its new address and load the folder.
 2. Check that **Save screen time** runs by itself at 11:00 and saves the day before. If a day goes missing, the Data
    tab offers to save it.
-3. Build **Save steps**, **Save steps history** and the year files from [shortcuts.md](shortcuts.md), run each once,
-   and check that steps, distance and floors all arrive, and that each year file keeps 1 January.
+3. Run **Save steps year** for 2026, which fills this year's distance, then for 2024 and earlier, until a file comes
+   out empty ([shortcuts.md](shortcuts.md)). Delete Save steps history and its file, `health-history-2026-12-22.txt`.
 4. Load the first real files and correct the instructions where they were wrong.
 5. Build the photos and calendar shortcuts, and run them once for past years.
 
@@ -98,4 +101,5 @@ Chosen because they need no daily effort and Apple doesn't offer them.
   gets no button.
 - A run of Save steps leaves its own day unfinished. After an evening run, the Data tab asks again only once a whole
   day is missing.
-- Save steps history reaches back 12 months. After a longer break, the rest needs a year file.
+- After a long break, Save steps year asks you to type the year. A break across New Year needs two runs, in the order
+  the Data tab names them: running this year first hides the gap at the end of last year.

@@ -70,8 +70,11 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString
  * A file read before is skipped when its size and the moment of its last change are the same, the reader is the same,
  * and it had no problem then. Every save changes one of the two, so an updated file is always read. A browser that
  * gives no moment of change gets every file read, and so does `again`, the Data tab's Read all files again.
+ *
+ * `whole` means the person picked a whole folder, so a file read before that isn't in it any more was deleted there. Its
+ * note goes, so the Data tab stops listing it. What it added stays, as with any file.
  */
-export async function loadFiles(files: ReadableFile[], { again = false, onProgress }: { again?: boolean; onProgress?: (progress: LoadProgress) => void } = {}): Promise<LoadResult> {
+export async function loadFiles(files: ReadableFile[], { again = false, whole = false, onProgress }: { again?: boolean; whole?: boolean; onProgress?: (progress: LoadProgress) => void } = {}): Promise<LoadResult> {
   // Tells the page how far it has come, a few times a second, so a long load is seen to move.
   let told = 0
   const tell = (done: number, storing = false) => {
@@ -165,6 +168,11 @@ export async function loadFiles(files: ReadableFile[], { again = false, onProgre
     }
 
     await db.files.bulkPut(notes)
+    if (whole) {
+      // iCloud's stand-in for a file that isn't downloaded is the file's name as .name.icloud, so that file is still there.
+      const inFolder = new Set(files.map(f => (isNotDownloaded(f.name) ? f.name.slice(1, -'.icloud'.length) : f.name)))
+      await db.files.filter(note => !inFolder.has(note.name)).delete()
+    }
     const previous = (await db.meta.get('savedAt'))?.value ?? ''
     if (savedAt && isLater(savedAt, previous)) await db.meta.put({ key: 'savedAt', value: savedAt })
     if (result.filesRead || result.skipped) await db.meta.put({ key: 'loadedAt', value: new Date().toISOString() })

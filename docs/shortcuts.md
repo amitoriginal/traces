@@ -9,14 +9,13 @@ The app's Data tab also has step-by-step guides under **Show me how**, for build
 |---|---|---|---|
 | Save places | One line per save in `places-yyyy-MM.txt` | 9:00, 15:00 and 21:00, charger on and off, Do Not Disturb on and off, Arrive and Leave, and when another shortcut hands it an event | Built with Siri. Correct lines by hand and from Do Not Disturb. The fixed times, the charger, Arrive and Leave and saving while locked aren't confirmed yet |
 | Save screen time | The day before, hour by hour, in `screentime-yyyy-MM-dd.txt` | 11:00 every day, or a day the Data tab hands it | Built with Siri. A correct file when run by hand. The 11:00 run isn't confirmed yet |
-| Save steps | The last 60 days in `health-yyyy-MM-dd.txt`, a new file on each run | By hand, from the Data tab's button or the Shortcuts app | Not built yet. A 20-year version ran for over 2 minutes on 22 December, then failed |
-| Save steps history | The last 12 months in `health-history-yyyy-MM-dd.txt` | Once at the start, then from the Data tab's button when no steps are saved or after a break of more than two months | Not built yet |
-| Save steps 2025, and so on | One calendar year in `health-2025.txt` | Once for each past year, then deleted | Not built yet. A fixed range like this was never tried |
+| Save steps | The last 60 days in `health-yyyy-MM-dd.txt`, a new file on each run | By hand, from the Data tab's button or the Shortcuts app | Built with Siri on 22 December. A correct file when run by hand. A 20-year version ran for over 2 minutes, then failed |
+| Save steps year | One calendar year, asked for when it runs, in `health-yyyy.txt` | Once for each year, and again for this year after a break of more than two months, when the Data tab asks | Built with Siri on 22 December. A correct file for 2025 |
 | Save photo places | `photos-yyyy-MM-dd.txt` | Once a week | Not built. Use the guide in the app |
 | Save calendar | `calendar-yyyy-MM-dd.txt` | Every evening | Not built. Use the guide in the app |
 
-The Data tab runs Save steps, Save steps history and Save screen time by their names, so they must be named exactly
-as above.
+The Data tab runs Save steps, Save steps year and Save screen time by their names, so they must be named exactly as
+above.
 
 ## Making one with Siri
 
@@ -35,10 +34,15 @@ These all happened on 22 December 2026, and the descriptions below are written t
 
 - **A Health search without a unit finds nothing.** Every Find Health Samples needs its unit: count for steps and
   stairs, km for distance.
-- **A date handed from an If into a Health search's date filter finds nothing.** The steps shortcuts therefore use
-  fixed ranges. "In the last 7 days" found the steps.
+- **A date handed from an If into a Health search's date filter finds nothing.** "In the last 7 days" found the
+  steps, and so did dates made from a year typed when Save steps year asks, so the trouble was the If.
 - **A search over 20 years ran for over 2 minutes and then failed** with "A problem occurred". The steps shortcuts
-  search 60 days, 12 months or one calendar year instead.
+  search 60 days or one calendar year instead.
+- **A search whose type didn't fit its unit.** Running Save steps asked to select a unit for the distance search and
+  offered only count. Check each search: Steps and Flights Climbed with count, Walking + Running Distance with km.
+- **The same description doesn't give the same shortcut.** A 12-month version of Save steps, since dropped, differed
+  only in its range and file name, yet Siri left its dates under distance km empty, so Traces skipped the distance.
+  Once one shortcut works, a copy of it is safer than a new description.
 - **Lines collected in a variable were never saved.** Twice the final Combine took an empty list instead. Combining the
   results of a repeat, or writing one text with everything in it, works.
 - **Hours numbered 1 to 24.** A repeat over the numbers 0 to 23 gives the right ones.
@@ -91,10 +95,10 @@ Run it by itself every day at 11:00, without asking and without a notification, 
 
 Check that the automation repeats every day, and that the file lists `hour 0` to `hour 23`.
 
-## Save steps, Save steps history and the years before
+## Save steps and Save steps year
 
-Three kinds of shortcut, because one search over 20 years ran for over 2 minutes and then failed. Each run writes a
-file of its own, so no run replaces days that only an older file holds.
+Two shortcuts, because one search over 20 years ran for over 2 minutes and then failed. Each run writes a file of
+its own, or replaces the file of the same year, so no run loses days that only an older file holds.
 
 **Save steps**, the last 60 days. Run it whenever the Data tab says your steps are behind.
 
@@ -110,36 +114,28 @@ Create a shortcut named "Save steps" with exactly these steps, in this order:
 Don't add any automation: I will run it myself. Do nothing else: no questions, no notifications, and don't show the result.
 ```
 
-**Save steps history**, the last 12 months. Run it once at the start. When no steps are saved yet, or after a
-break of more than two months, the Data tab runs it instead of Save steps.
+**Save steps year**, one calendar year at a time. It asks which year, then saves it from 1 January to 1 January of
+the next year as `health-2025.txt` and so on. Run it once for each year, newest first, until a file comes out empty.
+Keep it: after a break of more than two months, the Data tab runs it and names the years, oldest first. Run them in
+that order: the Data tab only knows the newest saved day, so running this year first would hide a gap at the end of
+last year.
+A file named after its year alone keeps its first day, because its search starts at midnight on 1 January. It asks
+for text rather than a number, so the name never becomes `health-2,025.txt`. Spaces around the year are fine.
 
 ```text
-Create a shortcut named "Save steps history" with exactly these steps, in this order:
-1. Find my Health samples of the type Steps with a start date in the last 1 year, grouped by day, without filling in missing days, with the unit set to count. Get the start dates of all these samples and format them as ISO 8601 with the time. Then get the values of all these samples.
-2. Do the same for Walking + Running Distance, with the unit set to km.
-3. Do the same for Flights Climbed, with the unit set to count.
-4. Format the current date as ISO 8601 with the time.
-5. Format the current date as yyyy-MM-dd.
-6. Make one text, without any loop, with these lines in this order: "saved " and the date from step 4; "steps"; the formatted start dates of the steps; the values of the steps; "distance km"; the formatted start dates of the distance; the values of the distance; "floors"; the formatted start dates of the flights climbed; the values of the flights climbed.
-7. Save the text as a file named "health-history-", then the date from step 5, then ".txt", in the folder "Traces" in iCloud Drive, without asking where to save, and replace the file if it already exists.
-Don't add any automation: I will run it myself. Do nothing else: no questions, no notifications, and don't show the result.
+Create a shortcut named "Save steps year" with exactly these steps, in this order:
+1. Ask for text with the question "Which year? Such as 2025".
+2. Get the date from the text made of the provided input followed by "-01-01", such as 2025-01-01, and set a variable named "year start" to it.
+3. Add 1 year to "year start", and set a variable named "year end" to it.
+4. Find my Health samples of the type Steps with a start date between "year start" and "year end", grouped by day, without filling in missing days, with the unit set to count. Get the start dates of all these samples and format them as ISO 8601 with the time. Then get the values of all these samples.
+5. Do the same for Walking + Running Distance, with the unit set to km.
+6. Do the same for Flights Climbed, with the unit set to count.
+7. Format the current date as ISO 8601 with the time.
+8. Make one text, without any loop, with these lines in this order: "saved " and the formatted current date; "steps"; the formatted start dates of the steps; the values of the steps; "distance km"; the formatted start dates of the distance; the values of the distance; "floors"; the formatted start dates of the flights climbed; the values of the flights climbed.
+9. Save the text as a file named "health-", then the provided input from step 1, then ".txt", in the folder "Traces" in iCloud Drive, without asking where to save, and replace the file if it already exists.
+Don't add any automation: I will run it myself. Do nothing else: no other questions, no notifications, and don't show the result.
 ```
 
-**One calendar year**, saved once. Run it, then make it again for the year before, with all four years changed,
-such as 2024 and 2025, until a file comes out empty. Delete each one after its run. A file named after its year alone
-keeps its first day, because its search starts at midnight on 1 January.
-
-```text
-Create a shortcut named "Save steps 2025" with exactly these steps, in this order:
-1. Find my Health samples of the type Steps with a start date between 1 January 2025 and 1 January 2026, grouped by day, without filling in missing days, with the unit set to count. Get the start dates of all these samples and format them as ISO 8601 with the time. Then get the values of all these samples.
-2. Do the same for Walking + Running Distance, with the unit set to km.
-3. Do the same for Flights Climbed, with the unit set to count.
-4. Format the current date as ISO 8601 with the time.
-5. Make one text, without any loop, with these lines in this order: "saved " and the formatted current date; "steps"; the formatted start dates of the steps; the values of the steps; "distance km"; the formatted start dates of the distance; the values of the distance; "floors"; the formatted start dates of the flights climbed; the values of the flights climbed.
-6. Save the text as a file named "health-2025.txt" in the folder "Traces" in iCloud Drive, without asking where to save, and replace the file if it already exists.
-Don't add any automation: I will run it myself. Do nothing else: no questions, no notifications, and don't show the result.
-```
-
-Check that each of the three searches shows its unit: count, km and count, and that the year version ends on
-1 January of the next year. If a run stops because of the amount of data, turn on **Settings › Apps › Shortcuts ›
+Check that each of the three searches shows its unit: count, km and count, and that Save steps year searches
+between year start and year end. If a run stops because of the amount of data, turn on **Settings › Apps › Shortcuts ›
 Advanced › Allow Sharing Large Amounts of Data**.

@@ -55,7 +55,9 @@ export function useFileLoader() {
     progress.set({ done: 0, total: picked.length, storing: false })
     setState({ status: 'reading' })
     try {
-      setState({ status: 'done', result: await loadFiles(picked, { again: again.current, onProgress: progress.set }) })
+      // The folder input gives the whole folder, so files that are gone from it were deleted there.
+      const whole = event.currentTarget === folder.current
+      setState({ status: 'done', result: await loadFiles(picked, { again: again.current, whole, onProgress: progress.set }) })
     } catch (error) {
       console.error('Loading failed', error)
       setState({ status: 'failed' })

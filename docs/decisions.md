@@ -181,12 +181,17 @@ from, but a date handed from an If into the Health search came out empty, and so
 other saved all 20 years into one file on every run, which ran for over 2 minutes and then failed. A fixed "in the
 last 7 days" with the unit count worked.
 
-Past days don't change, so they are saved once, as the owner suggested on 22 December 2026. Save steps history
-saves the last 12 months, and a copy for each earlier calendar year saves `health-2025.txt` and so on. A file named
-after its year keeps its first day, because its search starts at midnight on 1 January, while every other steps file
-drops it as cut short. Each run writes a file of its own, so no run replaces days that only an older file holds.
-When no steps are saved yet, or the newest is about two months old, the Data tab's button runs Save steps history
-instead of Save steps.
+Past days don't change, so they are saved once, as the owner suggested on 22 December 2026. Save steps year
+asks for a year and saves it as `health-2025.txt`, as the owner suggested too. A file named after its year keeps its
+first day, because its search starts at midnight on 1 January, while every other steps file drops it in case it was
+cut short. Each run of Save steps writes a file of its own, and Save steps year replaces only the file of its own
+year, with everything Health has for it, so no run loses days that only an older file holds.
+When no steps are saved yet, or the newest is about two months old, the Data tab's button runs Save steps year
+instead of Save steps, and names the years to type, oldest first. The Data tab only knows the newest saved day, so a
+break across New Year needs both years in that order, and an unfinished newest day counts as missing, so its year is
+saved again. A first run in early January also takes last year. A Save steps history over the last 12 months did this
+first, until the owner dropped it on 22 December 2026, because Save steps year already covers it with one shortcut
+fewer.
 
 Screen time is different, because the iPhone keeps only about four weeks of it. It saves itself every day at 11:00,
 when the phone is more likely to be in use than at 6:00. When the newest saved day is older than the day before yesterday, the
@@ -202,7 +207,8 @@ A year of shortcuts leaves about 850 small files in the folder, and every load r
 22 December 2026 a file read before is skipped when its size and the moment of its last change are the same, the reader
 is the same (`READER` in `src/data/parse.ts`), and it had no problem. Every save changes the size or that moment, so an
 updated file is always read. A browser that gives no moment of change gets every file read, and **Read all files
-again** in the Data tab reads them all anyway.
+again** in the Data tab reads them all anyway. Loading a whole folder also forgets the files deleted from it, so the
+Data tab stops listing them, while what they added stays.
 
 The blue box at the top of the Data tab also says when names and notes changed since the last backup, or have no backup yet, with the button
 that saves one, because the card that said so sits far down the tab.

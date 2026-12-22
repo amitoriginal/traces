@@ -16,13 +16,15 @@ The examples below are part of the tests, so they always match what the app can 
 - Loading skips a file it read before when its size and the moment of its last change are the same, the reader hasn't
   changed (`READER` in `src/data/parse.ts`) and the file had no problem. **Read all files again** in the Data tab reads
   every one.
+- Loading a whole folder forgets the files that are no longer in it, so the Data tab stops listing them. What they
+  added stays.
 
 ## Steps, distance and floors: `health…`
 
 `saved` with the time of saving. Then for each measure its name, a list of dates and a list of values. Save steps
-writes the last 60 days into a new file on each run, `health-<day>.txt`, and Save steps history the last 12 months
-into `health-history-<day>.txt`. A file for one calendar year, saved once, is named after the year alone, such as
-`health-2025.txt`.
+writes the last 60 days into a new file on each run, `health-<day>.txt`. Save steps year writes one calendar year into
+a file named after the year alone, such as `health-2025.txt`. Files with other names that start with `health` still
+load.
 
 ```text health-2026-12-16.txt
 saved 2026-12-16T21:30:00
@@ -51,7 +53,7 @@ floors
 3
 ```
 
-A year file is the same, from 1 January to 31 December:
+A year file is the same, from 1 January to 31 December, or up to the day of saving for this year:
 
 ```text health-2025.txt
 saved 2026-12-22T10:05:00
@@ -66,9 +68,10 @@ steps
 
 - Any measure can be missing. Distance can also be `distance mi` or `distance m`.
 - There must be one value per day. Repeated days mean the shortcut isn't grouping by day, and that measure is refused.
-- **The oldest day is dropped** when the file covers three days or more. A start such as "the last 60 days" begins at
-  the time of saving, so it cuts that day short. A file named after a year keeps it, because its search starts at
-  midnight on 1 January.
+- **The oldest day is dropped** when the file covers three days or more, in case the search began partway through it.
+  The file before has it in full. A file named after a year keeps it, because its search starts at midnight on
+  1 January. Spaces around the year in its name are fine.
+- A year file without steps, such as one for a year before the first iPhone, is no problem. Any other empty file is.
 - **The highest total wins** when files disagree. A day's total only grows, so the highest one is the most complete.
 - The day of saving counts as unfinished. It stays out of averages until a later save includes it.
 - Health leaves out days without stairs. They count as zero floors if the file has floors at all.

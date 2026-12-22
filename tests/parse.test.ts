@@ -52,6 +52,13 @@ floors
     expect(parseFile('health-history-2026-12-22.txt', text).days.map(d => d.date)).toEqual(['2025-01-02', '2025-12-31'])
   })
 
+  it('reads a year file with spaces around the typed year, and an empty one as a year without steps', () => {
+    const text = 'saved 2026-12-22T10:00:00+01:00\nsteps\n2026-01-01\n2026-01-02\n2026-01-03\n4100\n7000\n8000'
+    expect(parseFile('health-2026 .txt', text).days[0].date).toBe('2026-01-01')
+    expect(parseFile('health-2018.txt', 'saved 2026-12-22T10:00:00+01:00\nsteps\ndistance km\nfloors')).toMatchObject({ days: [], problems: [] })
+    expect(parseFile('health-2026-12-22.txt', 'saved 2026-12-22T10:00:00+01:00\nsteps\ndistance km\nfloors').problems[0]).toContain('locked')
+  })
+
   it('converts miles', () => expect(parseHealth('distance mi\n2026-12-15\n2').days[0].distanceKm).toBe(3.219))
 
   it('skips a block whose dates and values do not match, and says so', () => {

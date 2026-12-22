@@ -85,8 +85,8 @@ function problemWith({ name, dates, values }: Block): string | undefined {
   return undefined
 }
 
-/** A steps file for one calendar year, saved once, such as health-2025.txt. */
-const WHOLE_YEAR = /^health-\d{4}(?:\.[a-z]+)?$/i
+/** A steps file for one calendar year, such as health-2025.txt. Spaces around a typed year, as QuickType adds, are fine. */
+const WHOLE_YEAR = /^health-\s*\d{4}\s*(?:\.[a-z]+)?$/i
 
 /**
  * Health files hold one block per measure: its name, then a list of dates, then a list of values.
@@ -114,9 +114,9 @@ export function parseHealth(text: string, name = ''): ParsedFile {
     }
   }
 
-  // "The last 60 days" starts at the time of saving, so the oldest day in a file is usually cut off partway.
-  // It is left out, because the save before this one has it in full. A missing day beats a wrong one. A file for a
-  // whole year, such as health-2025.txt, starts at midnight on 1 January, so its first day is complete and stays.
+  // A search such as "the last 60 days" may start partway through its first day, so the oldest day in a file is left
+  // out: the save before this one has it in full, and a missing day beats a wrong one. A file for a whole year, such as
+  // health-2025.txt, starts at midnight on 1 January, so its first day is complete and stays.
   const daysInFile = [...new Set(blocks.flatMap(b => b.dates.map(d => d.slice(0, 10))))].sort()
   const cutOff = daysInFile.length >= 3 && !WHOLE_YEAR.test(name) ? daysInFile[0] : undefined
 
@@ -145,7 +145,8 @@ export function parseHealth(text: string, name = ''): ParsedFile {
 
   if (strayLines) out.problems.push(`${counted(strayLines, 'line')} could not be read. ${ISO_HINT}`)
   out.days = [...byDay.values()].sort((a, b) => a.date.localeCompare(b.date))
-  if (!out.days.length && !out.problems.length) out.problems.push('No Health data inside. The iPhone may have been locked when it was saved.')
+  // An empty year file means a year without steps, such as one before the first iPhone. Any other empty file is a problem.
+  if (!out.days.length && !out.problems.length && !WHOLE_YEAR.test(name)) out.problems.push('No Health data inside. The iPhone may have been locked when it was saved.')
   return out
 }
 
@@ -199,7 +200,7 @@ const UNIT_SECONDS: [RegExp, number][] = [
  * names and the year files of steps did, so the next load reads every file again instead of skipping the ones that
  * haven't changed.
  */
-export const READER = 2
+export const READER = 3
 
 /** Marks that set the direction of text. They can't be seen, and Apple puts one before some app names. */
 const INVISIBLE = /[\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g
