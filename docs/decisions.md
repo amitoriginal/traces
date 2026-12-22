@@ -110,8 +110,8 @@ loaded data deletes it too.
 
 ## Overlapping saves repair gaps
 
-An iPhone regularly skips a run, so saves overlap or can be repeated. Save steps saves the last 20 years on every run,
-and Save photo places and Save calendar save the last seven days, not only today. Save places adds one line per save,
+An iPhone regularly skips a run, so saves overlap or can be repeated. Save steps saves the last 60 days on every run,
+and Save photo places and Save calendar the last seven days, not only today. Save places adds one line per save,
 and a missing day of screen time gets a button in the Data tab. The rules for files that disagree are in
 [files.md](files.md).
 
@@ -175,12 +175,18 @@ owner chose on 22 December 2026 to save them by hand. Once yesterday is missing,
 that runs Save steps. The button is a `shortcuts://` link, which only opens the Shortcuts app on the same iPhone
 ([Apple](https://support.apple.com/guide/shortcuts/run-a-shortcut-from-a-url-apd624386f42/ios)).
 
-Save steps takes nothing in and always saves everything: three searches, each over the last 20 years with its unit
-set, into one file, `health-all.txt`, that each run replaces. So any run fills any gap, the first run brings the past
-years, and the folder holds one steps file instead of one for each run. A version that took the day to start from
-found nothing on the iPhone: a date handed from an If into the Health search came out empty, and so did searches
-without a unit. A run may take longer this way. Only a fixed "in the last 7 days" with the unit count was tried on
-the iPhone, and it found the steps. The 20-year version isn't confirmed yet.
+Save steps takes nothing in and searches a fixed window: the last 60 days, three searches each with its unit set,
+into a new file on each run, `health-<day>.txt`. Two other designs failed on the iPhone. One took the day to start
+from, but a date handed from an If into the Health search came out empty, and so did searches without a unit. The
+other saved all 20 years into one file on every run, which ran for over 2 minutes and then failed. A fixed "in the
+last 7 days" with the unit count worked.
+
+Past days don't change, so they are saved once, as the owner suggested on 22 December 2026. Save steps history
+saves the last 12 months, and a copy for each earlier calendar year saves `health-2025.txt` and so on. A file named
+after its year keeps its first day, because its search starts at midnight on 1 January, while every other steps file
+drops it as cut short. Each run writes a file of its own, so no run replaces days that only an older file holds.
+When no steps are saved yet, or the newest is about two months old, the Data tab's button runs Save steps history
+instead of Save steps.
 
 Screen time is different, because the iPhone keeps only about four weeks of it. It saves itself every day at 11:00,
 when the phone is more likely to be in use than at 6:00. When the newest saved day is older than the day before yesterday, the

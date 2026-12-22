@@ -16,7 +16,7 @@ function expectReadable(name: string, text: string) {
 
 it('reads every example in docs/files.md', () => {
   const examples = [...read('docs/files.md').matchAll(/```\w+ (\S+)\r?\n([\s\S]*?)```/g)]
-  expect(examples).toHaveLength(8)
+  expect(examples).toHaveLength(9)
   examples.forEach(([, name, text]) => expectReadable(name, text))
 })
 

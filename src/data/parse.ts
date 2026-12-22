@@ -85,11 +85,14 @@ function problemWith({ name, dates, values }: Block): string | undefined {
   return undefined
 }
 
+/** A steps file for one calendar year, saved once, such as health-2025.txt. */
+const WHOLE_YEAR = /^health-\d{4}(?:\.[a-z]+)?$/i
+
 /**
  * Health files hold one block per measure: its name, then a list of dates, then a list of values.
  *   steps / 2026-12-15 / 2026-12-16 / 8012 / 5321
  */
-export function parseHealth(text: string): ParsedFile {
+export function parseHealth(text: string, name = ''): ParsedFile {
   const out = empty('health')
   const blocks: Block[] = []
   let strayLines = 0
@@ -111,10 +114,11 @@ export function parseHealth(text: string): ParsedFile {
     }
   }
 
-  // "The last 7 days" starts at the time of saving, so the oldest day in a file is usually cut off partway.
-  // It is left out, because the save before this one has it in full. A missing day beats a wrong one.
+  // "The last 60 days" starts at the time of saving, so the oldest day in a file is usually cut off partway.
+  // It is left out, because the save before this one has it in full. A missing day beats a wrong one. A file for a
+  // whole year, such as health-2025.txt, starts at midnight on 1 January, so its first day is complete and stays.
   const daysInFile = [...new Set(blocks.flatMap(b => b.dates.map(d => d.slice(0, 10))))].sort()
-  const cutOff = daysInFile.length >= 3 ? daysInFile[0] : undefined
+  const cutOff = daysInFile.length >= 3 && !WHOLE_YEAR.test(name) ? daysInFile[0] : undefined
 
   const byDay = new Map<string, DayRecord>()
   let hasFloors = false
@@ -192,9 +196,10 @@ const UNIT_SECONDS: [RegExp, number][] = [
 
 /**
  * The version of the reader. Raise it whenever reading or storing a file gives something different, as the tidy app
- * names did, so the next load reads every file again instead of skipping the ones that haven't changed.
+ * names and the year files of steps did, so the next load reads every file again instead of skipping the ones that
+ * haven't changed.
  */
-export const READER = 1
+export const READER = 2
 
 /** Marks that set the direction of text. They can't be seen, and Apple puts one before some app names. */
 const INVISIBLE = /[\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g
@@ -323,7 +328,7 @@ export function parseTrack(text: string): ParsedFile {
 export function parseFile(name: string, text: string): ParsedFile {
   const kind = fileKind(name)
   switch (kind) {
-    case 'health': return parseHealth(text)
+    case 'health': return parseHealth(text, name)
     case 'location': return parsePlaces(text, 'log')
     case 'photos': return parsePlaces(text, 'photo')
     case 'screentime': return parseScreenTime(text, name)

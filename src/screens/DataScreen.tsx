@@ -14,7 +14,7 @@ import { formatMoment, formatVersion } from '../ui/format'
 import type { FileLoader } from '../ui/loader'
 import { Card, Glyph, Switch } from '../ui/parts'
 import { Promises } from '../ui/Privacy'
-import { runShortcut, SAVE_SCREEN_TIME, SAVE_STEPS } from '../ui/shortcuts'
+import { runShortcut, SAVE_SCREEN_TIME, SAVE_STEPS, SAVE_STEPS_HISTORY } from '../ui/shortcuts'
 import { useToday } from '../ui/useToday'
 
 const DAYS = 30
@@ -104,8 +104,9 @@ function YourEntries({ model, backup }: { model: Model; backup: BackupSaving }) 
 }
 
 /**
- * What the shortcuts could still add, above the button that loads it. Steps are saved by hand, and screen time saves
- * itself at 11:00, so a missing day of it means a save went wrong. Each button runs its shortcut from the right day.
+ * What the shortcuts could still add, above the button that loads it, and whether names and notes need a backup.
+ * Steps are saved by hand, and the button runs Save steps, or Save steps history for a gap longer than 60 days. Screen
+ * time saves itself at 11:00, so a missing day of it means a save went wrong, and its button hands over that day.
  */
 function CatchUpLines({ model, backup }: { model: Model; backup: BackupSaving }) {
   const today = useToday()
@@ -116,8 +117,8 @@ function CatchUpLines({ model, backup }: { model: Model; backup: BackupSaving })
     <div className="catch-up">
       {steps && (
         <div className="catch-up-row">
-          <p>{steps.ends ? `Steps are missing after ${formatDay(steps.ends)}.` : 'No steps yet.'}</p>
-          <a className="button" href={runShortcut(SAVE_STEPS)}>Run {SAVE_STEPS}</a>
+          <p>{steps.ends ? `Steps are missing after ${formatDay(steps.ends)}.${steps.history ? ' That is more than Save steps reaches back.' : ''}` : 'No steps yet.'}</p>
+          <a className="button" href={runShortcut(steps.history ? SAVE_STEPS_HISTORY : SAVE_STEPS)}>Run {steps.history ? SAVE_STEPS_HISTORY : SAVE_STEPS}</a>
         </div>
       )}
       {screen && (
@@ -161,7 +162,7 @@ export function DataScreen({ model, loader, onSetup }: { model: Model; loader: F
       </Card>
 
       <Card title="Save data from your iPhone">
-        <p className="small">Five shortcuts save your places, steps, screen time, photo locations and calendar to iCloud Drive. All except Save steps run by themselves.</p>
+        <p className="small">Shortcuts save your places, steps, screen time, photo locations and calendar to iCloud Drive. All except the ones for steps run by themselves.</p>
         <div className="stack"><button className="button" onClick={onSetup}>Show me how</button></div>
       </Card>
 

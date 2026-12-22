@@ -66,7 +66,7 @@ const GUIDES: Guide[] = [
           <b>Find Health Samples</b>
           <ul>
             <li>Type is Steps</li>
-            <li>Start Date is in the last 20 years</li>
+            <li>Start Date is in the last 60 days</li>
             <li>Unit: count. Group by: Day, Fill Missing: off</li>
           </ul>
         </li>
@@ -77,13 +77,20 @@ const GUIDES: Guide[] = [
           <pre>saved <V>Current Date</V>{'\n'}steps{'\n'}<V>Steps › Start Date</V>{'\n'}<V>Steps › Value</V>{'\n'}distance km{'\n'}<V>Distance › Start Date</V>{'\n'}<V>Distance › Value</V>{'\n'}floors{'\n'}<V>Floors › Start Date</V>{'\n'}<V>Floors › Value</V></pre>
           <ul><li>Tap each date. Date Format: ISO 8601</li></ul>
         </li>
-        <li><b>Set Name</b> of the Text: health-all</li>
+        {FORMAT_TODAY}
+        <li><b>Set Name</b> of the Text: health-<V>Formatted Date</V></li>
         {SAVE_FILE}
       </>
     ),
-    run: <p>By hand. When your steps are behind, the Data tab says so, with a button that runs it by name, so name it exactly “Save steps”. Every run saves every day since the Health app began, into the one file health-all.txt, so any gap is filled. Do not give it a fixed time: an iPhone blocks Health while it is locked.</p>,
-    history: <p>The first run can stop because of the amount of data. If it does, turn on Settings › Apps › Shortcuts › Advanced › Allow Sharing Large Amounts of Data, and run it again.</p>,
-    check: <p>Open health-all.txt. Under each word there should be a list of dates, then the same number of values.</p>,
+    run: <p>By hand. When your steps are behind, the Data tab says so, with a button that runs it by name, so name it exactly “Save steps”. Each run saves the last 60 days into a new file, so nothing is replaced. Do not give it a fixed time: an iPhone blocks Health while it is locked.</p>,
+    history: (
+      <>
+        <p>Duplicate it, and name the copy exactly “Save steps history”. In the copy, change “60 days” to “1 year” in all three searches, and the name to health-history-<V>Formatted Date</V>. Run it once now. When no steps are saved yet, or after a break of more than two months, the Data tab runs it instead of Save steps.</p>
+        <p>For older years, duplicate it once more. In all three searches, set Start Date is between 1 January 2025 and 1 January 2026, and set the name to health-2025, with no date. Run it, then change the years in both dates and in the name, and run it again, until a file comes out empty. Then delete this copy. A name that is only the year tells Traces that the file starts at midnight on 1 January.</p>
+        <p>If a run stops because of the amount of data, turn on Settings › Apps › Shortcuts › Advanced › Allow Sharing Large Amounts of Data, and run it again.</p>
+      </>
+    ),
+    check: <p>Open the newest health file, such as health-2026-12-22.txt. Under each word there should be a list of dates, then the same number of values.</p>,
   },
   {
     title: '3. Save screen time',
@@ -231,7 +238,7 @@ export function Setup({ guides, onGuides, onBack }: { guides: string[]; onGuides
           <li>Run each shortcut once by hand and choose <b>Always Allow</b>. A locked iPhone cannot show these questions later.</li>
           <li>On iOS 27, open the shortcut, tap <b>Edit</b>, then <b>Automation</b>, and choose when it runs. Then, under Info › Privacy, turn on <b>Allow Running When Locked</b>.</li>
           <li>On iOS 26, use the <b>Automation</b> tab instead: tap +, choose when it runs, then <b>Run Immediately</b>.</li>
-          <li>Save steps is the exception: it needs no automation, because the Data tab shows a button that runs it when your steps are behind.</li>
+          <li>The steps shortcuts are the exception: they need no automation, because the Data tab shows a button that runs the right one when your steps are behind.</li>
         </ol>
       </section>
     </>

@@ -1,8 +1,10 @@
 /**
- * The Data tab runs these two shortcuts by their names, so the setup guide gives them exactly these names. Renaming
- * one on the iPhone, or here, breaks its button.
+ * The Data tab runs these shortcuts by their names, so the setup guide gives them exactly these names. Renaming one
+ * on the iPhone, or here, breaks its button.
  */
 export const SAVE_STEPS = 'Save steps'
+/** A copy of Save steps that saves the last 12 months, for the first run and after a long break. */
+export const SAVE_STEPS_HISTORY = 'Save steps history'
 export const SAVE_SCREEN_TIME = 'Save screen time'
 
 /**

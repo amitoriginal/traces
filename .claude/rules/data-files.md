@@ -14,6 +14,8 @@ paths:
   [docs/shortcuts.md](../../docs/shortcuts.md), the examples in `docs/files.md` and the files in `test-data/Traces`.
   `tests/docs.test.ts` reads the last two.
 - Keep reading older formats. Old files stay in the person's folder, and the Data tab's Read all files again reads them.
+- A steps file drops its oldest day as cut short, except a file named after its year alone, such as `health-2025.txt`
+  (`WHOLE_YEAR` in `parse.ts`), whose search starts at midnight on 1 January.
 - Loading skips a file read before when its size, its last change and the reader are the same, and it had no problem.
   Raise `READER` in `parse.ts` with every change to what reading or storing a file gives, as the tidy app names did,
   or unchanged files keep the old result.

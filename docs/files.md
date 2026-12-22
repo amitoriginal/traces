@@ -20,10 +20,11 @@ The examples below are part of the tests, so they always match what the app can 
 ## Steps, distance and floors: `health…`
 
 `saved` with the time of saving. Then for each measure its name, a list of dates and a list of values. Save steps
-writes every day of the last 20 years into one file, `health-all.txt`, and replaces it on each run. Files named
-`health-<day>.txt` from before still load.
+writes the last 60 days into a new file on each run, `health-<day>.txt`, and Save steps history the last 12 months
+into `health-history-<day>.txt`. A file for one calendar year, saved once, is named after the year alone, such as
+`health-2025.txt`.
 
-```text health-all.txt
+```text health-2026-12-16.txt
 saved 2026-12-16T21:30:00
 steps
 2026-12-13T00:00:00
@@ -50,10 +51,24 @@ floors
 3
 ```
 
+A year file is the same, from 1 January to 31 December:
+
+```text health-2025.txt
+saved 2026-12-22T10:05:00
+steps
+2025-01-01T00:00:00
+2025-01-02T00:00:00
+2025-12-31T00:00:00
+6230
+8120
+4410
+```
+
 - Any measure can be missing. Distance can also be `distance mi` or `distance m`.
 - There must be one value per day. Repeated days mean the shortcut isn't grouping by day, and that measure is refused.
-- **The oldest day is dropped** when the file covers three days or more. A start such as "the last 20 years" begins at
-  the time of saving, so it cuts that day short.
+- **The oldest day is dropped** when the file covers three days or more. A start such as "the last 60 days" begins at
+  the time of saving, so it cuts that day short. A file named after a year keeps it, because its search starts at
+  midnight on 1 January.
 - **The highest total wins** when files disagree. A day's total only grows, so the highest one is the most complete.
 - The day of saving counts as unfinished. It stays out of averages until a later save includes it.
 - Health leaves out days without stairs. They count as zero floors if the file has floors at all.

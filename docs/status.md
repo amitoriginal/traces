@@ -22,7 +22,7 @@ The app is called Traces and lives at https://amitoriginal.github.io/traces/, la
 | The welcome screen of a first visit with the privacy promises, the welcome above the sample data, and the end of the Data tab: About Traces with the version, which is the time of the build, and the Private by design card | A laptop at iPhone size, light and dark and with double text |
 | Progress while files load, with a bar, also for a made-up folder of 813 files | A laptop at iPhone size |
 | Loading skips files that haven't changed, Read all files again, and the backup reminder in the Data tab | Automatic tests, and a laptop at iPhone size, light and dark |
-| The blue box at the top of the Data tab: steps that are behind, with a button that runs Save steps, and a missing day of screen time, with a button that hands Save screen time that day | Automatic tests, and a laptop at iPhone size, light and dark and with double text |
+| The blue box at the top of the Data tab: steps that are behind, with a button that runs Save steps, or Save steps history when no steps are saved or the gap is over two months, and a missing day of screen time, with a button that hands Save screen time that day | Automatic tests, and a laptop at iPhone size, light and dark and with double text |
 | Tidy screen time app names: invisible marks removed, User Authentication, CoreServicesUIAgent and Setup left out, InCallService counted as Phone | Automatic tests, and a real file from the iPhone |
 | The day's map on a day with a journey: stops that would cover each other show as one, with how many more, and a tap zooms in | Automatic tests, and a laptop at iPhone size, light and dark and with double text, by touch and keyboard |
 | Names and notes: kinds of places, notes, marked days, trip names, and the backup that brings them back | Automatic tests, and a laptop at iPhone size with made-up files, light and dark and with double text, with the share menu stood in for |
@@ -42,7 +42,9 @@ The app is called Traces and lives at https://amitoriginal.github.io/traces/, la
     confirmed yet: its 11:00 run while the phone is locked.
   - Save steps: an earlier version found nothing. With a date handed over from an If, its Health searches came back
     empty, and so did searches without a unit. A fixed search "in the last 7 days" with the unit count found the steps.
-    The new version, with three searches over 20 years, isn't built yet.
+    A version with three searches over the last 20 years ran for over 2 minutes on 22 December and then failed with
+    "A problem occurred". Save steps over 60 days, Save steps history and the year files aren't built yet, and a
+    fixed range such as "between 1 January 2025 and 1 January 2026" was never tried.
   - Save photo places and Save calendar aren't built yet. Their steps in the app come from Apple's guides and other
     people's reports, so expect to correct some of them.
 - The app on the Home Screen, including opening it without internet.
@@ -60,9 +62,8 @@ The app is called Traces and lives at https://amitoriginal.github.io/traces/, la
    its new address and load the folder.
 2. Check that **Save screen time** runs by itself at 11:00 and saves the day before. If a day goes missing, the Data
    tab offers to save it.
-3. Build **Save steps** again from its description in [shortcuts.md](shortcuts.md): three fixed searches over the last
-   20 years, each with its unit, into `health-all.txt`. Check that steps, distance and floors all arrive. It runs by
-   hand, from the Data tab's button, and every run saves everything.
+3. Build **Save steps**, **Save steps history** and the year files from [shortcuts.md](shortcuts.md), run each once,
+   and check that steps, distance and floors all arrive, and that each year file keeps 1 January.
 4. Load the first real files and correct the instructions where they were wrong.
 5. Build the photos and calendar shortcuts, and run them once for past years.
 
@@ -97,3 +98,4 @@ Chosen because they need no daily effort and Apple doesn't offer them.
   gets no button.
 - A run of Save steps leaves its own day unfinished. After an evening run, the Data tab asks again only once a whole
   day is missing.
+- Save steps history reaches back 12 months. After a longer break, the rest needs a year file.

@@ -9,8 +9,8 @@ const screen = (...dates: string[]): ScreenRecord[] => dates.map(date => ({ date
 
 describe('what the shortcuts could still add', () => {
   it('asks for steps once yesterday is missing', () => {
-    expect(catchUp({ days: steps('2026-12-19'), screen: [] }, today).steps).toEqual({ ends: '2026-12-19' })
-    expect(catchUp({ days: steps('2026-12-20'), screen: [] }, today).steps).toEqual({ ends: '2026-12-20' })
+    expect(catchUp({ days: steps('2026-12-19'), screen: [] }, today).steps).toEqual({ ends: '2026-12-19', history: false })
+    expect(catchUp({ days: steps('2026-12-20'), screen: [] }, today).steps).toEqual({ ends: '2026-12-20', history: false })
   })
 
   it('leaves steps alone while yesterday is there, also when it was saved before the day ended', () => {
@@ -18,8 +18,13 @@ describe('what the shortcuts could still add', () => {
     expect(catchUp({ days: [{ date: '2026-12-22', steps: 900, inProgress: true }], screen: [] }, today).steps).toBeUndefined()
   })
 
-  it('asks for steps when none were saved yet', () => {
-    expect(catchUp({ days: [{ date: '2026-12-20', distanceKm: 3 }], screen: [] }, today).steps).toEqual({ ends: undefined })
+  it('asks for the last 12 months when no steps were saved yet', () => {
+    expect(catchUp({ days: [{ date: '2026-12-20', distanceKm: 3 }], screen: [] }, today).steps).toEqual({ ends: undefined, history: true })
+  })
+
+  it('asks for the last 12 months once the gap is longer than the 60 days of Save steps, with a day to spare', () => {
+    expect(catchUp({ days: steps('2026-10-25'), screen: [] }, today).steps).toEqual({ ends: '2026-10-25', history: false })
+    expect(catchUp({ days: steps('2026-10-24'), screen: [] }, today).steps).toEqual({ ends: '2026-10-24', history: true })
   })
 
   it('finds the first missing day of screen time, but not before the 11:00 save could have run', () => {

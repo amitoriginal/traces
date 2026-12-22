@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { mergeDays } from '../src/data/merge'
-import { fileKind, isNotDownloaded, parseHealth, parseNumber, parsePlaces, parseScreenTime, parseTrack } from '../src/data/parse'
+import { fileKind, isNotDownloaded, parseFile, parseHealth, parseNumber, parsePlaces, parseScreenTime, parseTrack } from '../src/data/parse'
 
 describe('numbers written by different regions', () => {
   it.each([
@@ -43,6 +43,13 @@ floors
     const parsed = parseHealth('steps\n2026-12-09\n2026-12-10\n2026-12-11\n400\n7000\n8000')
     expect(parsed.days.map(d => d.date)).toEqual(['2026-12-10', '2026-12-11'])
     expect(parsed.problems).toEqual([])
+  })
+
+  it('keeps the first day of a file for a whole year, which starts at midnight on 1 January', () => {
+    const text = 'saved 2026-12-22T10:00:00+01:00\nsteps\n2025-01-01\n2025-01-02\n2025-12-31\n4100\n7000\n8000'
+    expect(parseFile('health-2025.txt', text).days.map(d => d.date)).toEqual(['2025-01-01', '2025-01-02', '2025-12-31'])
+    expect(parseFile('health-2026-12-22.txt', text).days.map(d => d.date)).toEqual(['2025-01-02', '2025-12-31'])
+    expect(parseFile('health-history-2026-12-22.txt', text).days.map(d => d.date)).toEqual(['2025-01-02', '2025-12-31'])
   })
 
   it('converts miles', () => expect(parseHealth('distance mi\n2026-12-15\n2').days[0].distanceKm).toBe(3.219))
