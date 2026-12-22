@@ -104,7 +104,7 @@ export function App() {
           <img src="./icon.svg" alt="" width={44} height={44} />
           <div>
             <p><b>Traces</b>, where the days go.</p>
-            <p>This is made-up data. Load your own files{shown === 'data' ? '' : ' in the Data tab'} and it disappears.</p>
+            <p>This is sample data. Load your own files{shown === 'data' ? '' : ' in the Data tab'} to replace it.</p>
           </div>
         </div>
       )}

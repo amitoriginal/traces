@@ -54,7 +54,7 @@ export function WeekDays({ week, parts, nameOf, onOpen, hasDay }: { week: DayKey
         const text = told.map(p => `${nameOf(p)} ${p.to - p.from === DAY_MINUTES ? 'all day' : `${formatClock(p.from)} to ${formatClock(p.to % DAY_MINUTES)}`}`).join(', ')
         const name = `${formatDay(day, { weekday: 'short' })} ${Number(day.slice(8))}`
         return (
-          <button key={day} onClick={() => onOpen(day)} disabled={!hasDay(day)} aria-label={`${name} ${formatDay(day, { month: 'long' })}: ${text || 'nothing known'}`}>
+          <button key={day} onClick={() => onOpen(day)} disabled={!hasDay(day)} aria-label={`${name} ${formatDay(day, { month: 'long' })}: ${text || 'no places saved'}`}>
             <span className={isWeekend(day) ? 'weekend' : undefined}>{name}</span>
             <Strip parts={told} />
           </button>

@@ -1,11 +1,12 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useState } from 'react'
+import { memo, useState } from 'react'
 import { catchUp } from '../data/catchUp'
 import { addDays, formatDay } from '../data/dates'
 import { backupSaved, db, deleteEverything } from '../data/db'
 import { countEntries, describeEntries, toBackupText } from '../data/entries'
 import { setSetting, useSetting } from '../data/settings'
 import { STREETS_NOTE } from '../map/MapFrame'
+import type { FileNote } from '../data/types'
 import type { Model } from '../model'
 import { shareBackup } from '../ui/backup'
 import { BUILT } from '../built'
@@ -43,13 +44,29 @@ function Coverage({ model }: { model: Model }) {
   )
 }
 
-/** Names, notes and marks live only in this browser. A backup in the Traces folder keeps them safe. */
-function YourEntries({ model }: { model: Model }) {
+/**
+ * The list of loaded files, which grows to hundreds of rows. It is drawn again only when the files change, and not each
+ * time the Data tab is, such as when a load starts.
+ */
+const FileTable = memo(function FileTable({ files }: { files: FileNote[] }) {
+  return (
+    <div className="table-wrap">
+      <table>
+        <thead><tr><th scope="col">File</th><th scope="col">Found</th></tr></thead>
+        <tbody>{files.map(f => <tr key={f.name}><td>{f.name}</td><td>{f.found}</td></tr>)}</tbody>
+      </table>
+    </div>
+  )
+})
+
+type BackupState = 'idle' | 'saving' | 'downloaded' | 'failed'
+
+/** Saving a backup of names and notes. The reminder at the top and the card further down share it, so both see one state. */
+function useBackup(model: Model) {
   const times = useLiveQuery(async () => ({ changed: (await db.meta.get('entriesChangedAt'))?.value, saved: (await db.meta.get('backupSavedAt'))?.value }), [])
-  const [state, setState] = useState<'idle' | 'saving' | 'downloaded' | 'failed'>('idle')
+  const [state, setState] = useState<BackupState>('idle')
   const count = countEntries(model.data)
-  const what = describeEntries(model.data)
-  const changedSince = times?.saved && times.changed && Date.parse(times.changed) > Date.parse(times.saved)
+  const changedSince = Boolean(times?.saved && times.changed && Date.parse(times.changed) > Date.parse(times.saved))
   // Safari opens the share menu only right after a tap, so the file is made from what is already loaded, without waiting.
   const save = async () => {
     setState('saving')
@@ -63,16 +80,25 @@ function YourEntries({ model }: { model: Model }) {
       setState('failed')
     }
   }
+  const note = state === 'downloaded' ? 'The backup is in Downloads. In the Files app, move it to the Traces folder.'
+    : state === 'failed' ? 'The backup could not be made. Please try again.' : undefined
+  /** Names and notes that no backup holds yet. */
+  const behind = !model.data.isSample && count > 0 && times !== undefined && (!times.saved || changedSince)
+  return { times, state, count, changedSince, behind, note, save }
+}
+
+type BackupSaving = ReturnType<typeof useBackup>
+
+/** Names, notes and marks live only in this browser. A backup in the Traces folder keeps them safe. */
+function YourEntries({ model, backup }: { model: Model; backup: BackupSaving }) {
+  const { times, state, count, changedSince, note, save } = backup
+  const what = describeEntries(model.data)
   return (
-    <Card title="Your names and notes" note="They are kept only in this app. When you load the Traces folder, a newer backup there brings them back, for example on a new phone.">
+    <Card title="Your names and notes" note="They are kept only in this app. When you load the Traces folder, a newer backup there restores them, for example on a new phone.">
       <p className="small">{count ? `${what.charAt(0).toUpperCase()}${what.slice(1)}.` : 'Nothing yet. Name places in the Day or Map tab, and write notes about days in the Day tab.'}</p>
-      {times?.saved && <p className="small">Last backup {formatMoment(times.saved)}.{changedSince && ' Something changed since.'}</p>}
+      {times?.saved && <p className="small">Last backup {formatMoment(times.saved)}.{changedSince && ' There are changes since then.'}</p>}
       <div className="stack"><button className="button" onClick={save} disabled={!count || state === 'saving'}>Save a backup</button></div>
-      <p className="small" role="status">
-        {state === 'downloaded' ? 'The backup is in Downloads. In the Files app, move it to the Traces folder.'
-          : state === 'failed' ? 'The backup could not be made. Please try again.'
-          : 'In the menu that opens, choose Save to Files, then the Traces folder.'}
-      </p>
+      <p className="small" role="status">{note ?? 'In the menu that opens, choose Save to Files, then the Traces folder.'}</p>
     </Card>
   )
 }
@@ -81,17 +107,17 @@ function YourEntries({ model }: { model: Model }) {
  * What the shortcuts could still add, above the button that loads it. Steps are saved by hand, and screen time saves
  * itself at 11:00, so a missing day of it means a save went wrong. Each button runs its shortcut from the right day.
  */
-function CatchUpLines({ model }: { model: Model }) {
+function CatchUpLines({ model, backup }: { model: Model; backup: BackupSaving }) {
   const today = useToday()
   if (model.data.isSample) return null
   const { steps, screen } = catchUp(model.data, today)
-  if (!steps && !screen) return null
+  if (!steps && !screen && !backup.behind && !backup.note) return null
   return (
     <div className="catch-up">
       {steps && (
         <div className="catch-up-row">
-          <p>{steps.ends ? `Your steps end on ${formatDay(steps.ends)}.` : 'No steps yet.'}</p>
-          <a className="button" href={runShortcut(SAVE_STEPS, steps.from)}>Run {SAVE_STEPS}</a>
+          <p>{steps.ends ? `Steps are missing after ${formatDay(steps.ends)}.` : 'No steps yet.'}</p>
+          <a className="button" href={runShortcut(SAVE_STEPS)}>Run {SAVE_STEPS}</a>
         </div>
       )}
       {screen && (
@@ -100,7 +126,14 @@ function CatchUpLines({ model }: { model: Model }) {
           <a className="button" href={runShortcut(SAVE_SCREEN_TIME, screen)}>Save {formatDay(screen)}</a>
         </div>
       )}
-      <p className="small">Run what is needed, then load your folder.</p>
+      {(steps || screen) && <p className="small">Run what is needed, then load the Traces folder.</p>}
+      {backup.behind && (
+        <div className="catch-up-row">
+          <p>{backup.times?.saved ? 'Your names and notes have changed since the last backup.' : 'Your names and notes have no backup yet.'}</p>
+          <button className="button" onClick={backup.save} disabled={backup.state === 'saving'}>Save a backup</button>
+        </div>
+      )}
+      {(backup.behind || backup.note) && <p className="small" role="status">{backup.note ?? 'In the menu that opens, choose Save to Files, then the Traces folder.'}</p>}
     </div>
   )
 }
@@ -111,15 +144,16 @@ export function DataScreen({ model, loader, onSetup }: { model: Model; loader: F
   const reading = loader.state.status === 'reading'
   const streets = useSetting('streets')
   const solid = useSetting('solid')
+  const backup = useBackup(model)
 
   const remove = async () => {
-    if (confirm('Delete all loaded data, and your names and notes, from this device? Your files in iCloud Drive stay as they are. If you saved a backup there, loading the folder brings your names and notes back.')) await deleteEverything()
+    if (confirm('Delete all loaded data, and your names and notes, from this device? Your files in iCloud Drive stay as they are. If you saved a backup there, loading the folder restores your names and notes.')) await deleteEverything()
   }
 
   return (
     <>
       <Card title="Load your files" note="Files are read on this device and never uploaded. Loading again only adds what is new.">
-        <CatchUpLines model={model} />
+        <CatchUpLines model={model} backup={backup} />
         <div className="stack">
           <button className="button main" onClick={loader.pickFolder} disabled={reading}>Load Traces folder</button>
           <button className="button" onClick={loader.pickFiles} disabled={reading}>Choose files instead</button>
@@ -127,7 +161,7 @@ export function DataScreen({ model, loader, onSetup }: { model: Model; loader: F
       </Card>
 
       <Card title="Save data from your iPhone">
-        <p className="small">Five shortcuts save your places, steps, screen time, photo locations and calendar to iCloud Drive. All but steps run by themselves.</p>
+        <p className="small">Five shortcuts save your places, steps, screen time, photo locations and calendar to iCloud Drive. All except Save steps run by themselves.</p>
         <div className="stack"><button className="button" onClick={onSetup}>Show me how</button></div>
       </Card>
 
@@ -147,24 +181,21 @@ export function DataScreen({ model, loader, onSetup }: { model: Model; loader: F
         <section className="card">
           <details>
             <summary>{files.length} loaded {files.length === 1 ? 'file' : 'files'}</summary>
-            <div className="table-wrap">
-              <table>
-                <thead><tr><th scope="col">File</th><th scope="col">Found</th></tr></thead>
-                <tbody>{files.map(f => <tr key={f.name}><td>{f.name}</td><td>{f.found}</td></tr>)}</tbody>
-              </table>
-            </div>
+            <FileTable files={files} />
+            <p className="small">Loading skips files that have not changed since they were read. To read every file again, choose the folder here.</p>
+            <div className="stack"><button className="button" onClick={loader.pickFolderAgain} disabled={reading}>Read all files again</button></div>
           </details>
         </section>
       )}
 
-      {!model.data.isSample && <YourEntries model={model} />}
+      {!model.data.isSample && <YourEntries model={model} backup={backup} />}
 
       <Card title="Street map">
         <Switch label="Show streets on maps" checked={streets ?? true} onChange={on => setSetting('streets', on)} />
         <p className="card-note">{STREETS_NOTE} While this is off, nothing is sent.</p>
       </Card>
 
-      <Card title="Look" note="For anyone who uses Reduce Transparency. Safari does not tell this app about that setting.">
+      <Card title="Appearance" note="For anyone who uses Reduce Transparency. Safari does not tell this app about that setting.">
         <Switch label="Solid bars instead of glass" checked={solid ?? false} onChange={on => setSetting('solid', on)} />
       </Card>
 
@@ -181,9 +212,8 @@ export function DataScreen({ model, loader, onSetup }: { model: Model; loader: F
           <Glyph name="shield" />
           <h2 id="privacy-title">Private by design</h2>
         </div>
-        <p>Traces shows your days to you, and to nobody else.</p>
-        <Promises inDataTab />
-        <p className="card-note">The page itself comes from GitHub Pages, which sees when it is opened, like any website.</p>
+        <p>Traces shows your days only to you.</p>
+        <Promises />
         {!model.data.isSample && <div className="stack"><button className="button danger" onClick={remove}>Delete all loaded data</button></div>}
       </section>
     </>

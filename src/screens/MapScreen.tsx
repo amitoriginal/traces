@@ -16,7 +16,7 @@ const MOST_CIRCLES = 40
 const MOST_ROWS = 12
 
 const LAYERS: Record<Layer, { name: string; title: string; color: string; note: string; empty: string }> = {
-  time: { name: 'Time', title: 'Where you spent days', color: 'var(--places)', note: 'Days with at least one save there.', empty: 'No places in this period.' },
+  time: { name: 'Time', title: 'Where you spent your days', color: 'var(--places)', note: 'Days with at least one save there.', empty: 'No places in this period.' },
   steps: { name: 'Steps', title: 'Where you walk most', color: 'var(--steps)', note: 'The middle value for days spent mostly there. Steps are known per day, so this always shows whole areas.', empty: 'No days with both steps and places in this period.' },
   screen: { name: 'Screen', title: 'Where you use your phone', color: 'var(--screen)', note: 'The average for days you were there.', empty: 'No screen time with places in this period. For single places, save screen time hour by hour.' },
   photos: { name: 'Photos', title: 'Where you took photos', color: 'var(--photos)', note: 'Photos that have a location.', empty: 'No photo locations in this period.' },
@@ -64,7 +64,7 @@ export function MapScreen({ model, onDay, notes }: { model: Model; onDay: (day: 
                 <h2>{chosen.name}</h2>
                 <p className="small">{shownKind}{chosen.shown}{layer !== 'time' && `, over ${dayCount(chosen)}`}{chosen.few && ', too few to rely on'}</p>
               </div>
-              {!model.data.isSample && !naming && <button className="text-button" onClick={() => setNaming(true)}>{chosen.named ? 'Rename' : 'Name it'}</button>}
+              {!model.data.isSample && !naming && <button className="text-button" onClick={() => setNaming(true)}>{chosen.named ? 'Rename' : chosen.kind === 'area' ? 'Name this area' : 'Name this place'}</button>}
             </div>
             {naming && (
               <NameForm
@@ -79,7 +79,7 @@ export function MapScreen({ model, onDay, notes }: { model: Model; onDay: (day: 
             <button className="button wide" onClick={() => onDay(chosen.lastDay)}>Replay {formatDay(chosen.lastDay, { day: 'numeric', month: 'long', year: 'numeric' })}</button>
           </div>
         ) : (
-          <p className="small">{bubbles.length ? `${close || layer === 'steps' ? 'Tap a circle for details.' : 'Tap a circle for details, or zoom in on a city for single places.'}` : all.length ? 'Nothing here. Move the map or zoom out.' : about.empty}</p>
+          <p className="small">{bubbles.length ? `${close || layer === 'steps' ? 'Tap a circle for details.' : 'Tap a circle for details, or zoom in to see single places.'}` : all.length ? 'Nothing here. Move the map or zoom out.' : about.empty}</p>
         )}
       </Stage>
       {notes}

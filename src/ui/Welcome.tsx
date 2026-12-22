@@ -21,9 +21,9 @@ export function Welcome({ onLookAround, onOwnData }: { onLookAround: () => void;
         <img src="./icon.svg" alt="" width={88} height={88} />
         <h2 id="welcome-title" ref={title} tabIndex={-1}>Welcome to Traces</h2>
         <p className="welcome-tagline">Where the days go.</p>
-        <p className="welcome-intro">Your days on a map, the places you go and the patterns in your weeks, for your eyes only.</p>
+        <p className="welcome-intro">Your days on a map, the places you go and the patterns in your weeks, shown only to you.</p>
         <Promises />
-        <p className="small welcome-note">Until you load your own files, you see a made-up person.</p>
+        <p className="small welcome-note">Until you load your own files, Traces shows sample data.</p>
       </div>
       <div className="welcome-buttons">
         <button className="button main" onClick={onLookAround}>Look around</button>

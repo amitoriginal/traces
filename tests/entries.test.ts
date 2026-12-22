@@ -30,7 +30,7 @@ describe('a backup', () => {
 
   it('counts and names what it holds', () => {
     expect(countEntries(ENTRIES)).toBe(8)
-    expect(describeEntries(ENTRIES)).toBe('2 place names, 1 city name, your home city, 1 note, 2 marked days and 1 trip name')
+    expect(describeEntries(ENTRIES)).toBe('2 place names, 1 area name, your home city, 1 note, 2 marked days and 1 trip name')
   })
 
   it('refuses a damaged file, a file from elsewhere and a newer version, and says why', () => {

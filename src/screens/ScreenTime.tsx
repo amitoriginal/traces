@@ -43,7 +43,7 @@ export function ScreenTime({ model, onDay }: { model: Model; onDay: (day: DayKey
         <Tile label="Weekends" value={averageOf(weekend)} note={`${weekend.length} days`} />
       </div>
 
-      <Card title="Where it goes" table={{ head: ['App', 'A day'], rows: apps.map(a => [a.app, formatDuration(a.daily)]) }} note="Average for each day in this period.">
+      <Card title="Most used apps" table={{ head: ['App', 'A day'], rows: apps.map(a => [a.app, formatDuration(a.daily)]) }} note="Average for each day in this period.">
         <NamedBars bars={top} color="var(--screen)" />
       </Card>
     </>

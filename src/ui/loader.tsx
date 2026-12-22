@@ -1,20 +1,47 @@
-import { useRef, useState, type ChangeEvent, type ReactNode } from 'react'
-import { loadFiles, type LoadResult } from '../data/db'
+import { useRef, useState, useSyncExternalStore, type ChangeEvent, type ReactNode } from 'react'
+import { loadFiles, type LoadProgress, type LoadResult } from '../data/db'
 import { formatMoment } from './format'
 
 type LoadState =
   | { status: 'idle' }
-  | { status: 'reading'; files: number }
+  | { status: 'reading' }
   | { status: 'done'; result: LoadResult }
   | { status: 'failed' }
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString()} ${n === 1 ? one : many}`
+/** "a, b and c". Numbers such as 1,008 keep their commas. */
+const listed = (texts: string[]) => (texts.length > 1 ? `${texts.slice(0, -1).join(', ')} and ${texts.at(-1)}` : texts.join(''))
+
+/**
+ * How far a load has come. It changes a few times a second, and only the notice listens, so the rest of the page, such
+ * as the list of loaded files, isn't drawn again each time.
+ */
+function progressOf() {
+  let value: LoadProgress = { done: 0, total: 0, storing: false }
+  const listeners = new Set<() => void>()
+  return {
+    get: () => value,
+    set: (next: LoadProgress) => {
+      value = next
+      listeners.forEach(listener => listener())
+    },
+    subscribe: (listener: () => void) => {
+      listeners.add(listener)
+      return () => {
+        listeners.delete(listener)
+      }
+    },
+  }
+}
 
 /** Opens the iPhone's own file picker. The page only ever sees the files the person chooses there. */
 export function useFileLoader() {
   const folder = useRef<HTMLInputElement>(null)
   const files = useRef<HTMLInputElement>(null)
+  // Read all files again: the next pick reads every file, also the ones that haven't changed.
+  const again = useRef(false)
   const [state, setState] = useState<LoadState>({ status: 'idle' })
+  const [progress] = useState(progressOf)
 
   const open = (input: HTMLInputElement | null) => {
     if (!input) return
@@ -25,9 +52,10 @@ export function useFileLoader() {
   const onPick = async (event: ChangeEvent<HTMLInputElement>) => {
     const picked = [...(event.currentTarget.files ?? [])]
     if (!picked.length) return
-    setState({ status: 'reading', files: picked.length })
+    progress.set({ done: 0, total: picked.length, storing: false })
+    setState({ status: 'reading' })
     try {
-      setState({ status: 'done', result: await loadFiles(picked) })
+      setState({ status: 'done', result: await loadFiles(picked, { again: again.current, onProgress: progress.set }) })
     } catch (error) {
       console.error('Loading failed', error)
       setState({ status: 'failed' })
@@ -43,9 +71,20 @@ export function useFileLoader() {
 
   return {
     state,
+    progress,
     inputs,
-    pickFolder: () => open(folder.current),
-    pickFiles: () => open(files.current),
+    pickFolder: () => {
+      again.current = false
+      open(folder.current)
+    },
+    pickFiles: () => {
+      again.current = false
+      open(files.current)
+    },
+    pickFolderAgain: () => {
+      again.current = true
+      open(folder.current)
+    },
     dismiss: () => setState({ status: 'idle' }),
   }
 }
@@ -55,20 +94,37 @@ export type FileLoader = ReturnType<typeof useFileLoader>
 function summary(r: LoadResult): ReactNode {
   const found = [
     r.daysFound && `${plural(r.daysFound, 'day')} of movement`,
-    r.placesAdded && plural(r.placesAdded, 'new place'),
+    r.placesAdded && plural(r.placesAdded, 'new save'),
     r.screenDays && `${plural(r.screenDays, 'day')} of screen time`,
     r.eventsFound && plural(r.eventsFound, 'calendar event'),
-  ].filter(Boolean)
-  if (!r.filesRead && !r.notDownloaded && !r.problems.length) {
-    return <p>No files for Traces found there. Pick the folder your shortcuts save to, usually named Traces.</p>
+  ].filter((text): text is string => typeof text === 'string')
+  if (!r.filesRead && !r.skipped && !r.notDownloaded && !r.problems.length) {
+    return <p>No Traces files were found there. Choose the folder your shortcuts save to, usually named Traces.</p>
   }
-  return <p>Read {plural(r.filesRead, 'file')}: {found.length ? found.join(', ') : r.backup ? 'your backup' : 'nothing new'}.</p>
+  const unchanged = r.skipped ? ` ${plural(r.skipped, 'file')} had not changed since the last load.` : ''
+  if (!r.filesRead) return <p>Nothing new.{unchanged}</p>
+  return <p>Read {plural(r.filesRead, 'file')}: {found.length ? listed(found) : r.backup ? 'your backup' : 'nothing new'}.{unchanged}</p>
+}
+
+/** The notice while files load: how many are read, then that what was found is stored. */
+function Reading({ loader }: { loader: FileLoader }) {
+  const { done, total, storing } = useSyncExternalStore(loader.progress.subscribe, loader.progress.get)
+  // The words change only between reading and storing, so VoiceOver isn't told every number. The bar has them.
+  return (
+    <div className="notice loading">
+      <div>
+        <p role="status">{storing ? 'Storing what was found…' : `Reading ${plural(total, 'file')}…`}</p>
+        <progress max={total} value={storing ? undefined : done} aria-label={storing ? 'Storing' : 'Files read'} />
+        {!storing && <p className="small" aria-hidden="true">{done.toLocaleString()} of {total.toLocaleString()}</p>}
+      </div>
+    </div>
+  )
 }
 
 export function LoadNotice({ loader }: { loader: FileLoader }) {
   const { state } = loader
   if (state.status === 'idle') return null
-  if (state.status === 'reading') return <div className="notice" role="status"><div>Reading {plural(state.files, 'file')}…</div></div>
+  if (state.status === 'reading') return <Reading loader={loader} />
   return (
     <div className="notice" role="status">
       <div>
@@ -80,7 +136,7 @@ export function LoadNotice({ loader }: { loader: FileLoader }) {
             {state.result.backup && (
               <p>
                 {state.result.backup.used
-                  ? `Your names and notes came back from the backup of ${formatMoment(state.result.backup.savedAt)}: ${state.result.backup.entries || 'it was empty'}.`
+                  ? `Your names and notes were restored from the backup of ${formatMoment(state.result.backup.savedAt)}: ${state.result.backup.entries || 'it was empty'}.`
                   : 'The backup there is older than the names and notes in this app, so it was not used.'}
               </p>
             )}

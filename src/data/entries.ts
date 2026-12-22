@@ -20,7 +20,7 @@ export const MARKS = Object.keys(MARK_NAMES) as DayMark[]
 export const noEntries = (): Entries => ({ areaNames: [], spotNames: [], dayNotes: [], tripNames: [] })
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString()} ${n === 1 ? one : many}`
-const listed = (texts: string[]) => texts.join(', ').replace(/, ([^,]*)$/, ' and $1')
+const listed = (texts: string[]) => (texts.length > 1 ? `${texts.slice(0, -1).join(', ')} and ${texts.at(-1)}` : texts.join(''))
 
 /** Each name, note, mark and trip counts once, and so does the home city. */
 export function countEntries(e: Entries) {
@@ -35,7 +35,7 @@ export function describeEntries(e: Entries) {
   const marks = e.dayNotes.filter(d => d.mark).length
   return listed([
     e.spotNames.length > 0 && plural(e.spotNames.length, 'place name'),
-    e.areaNames.length > 0 && plural(e.areaNames.length, 'city name'),
+    e.areaNames.length > 0 && plural(e.areaNames.length, 'area name'),
     e.home && 'your home city',
     notes > 0 && plural(notes, 'note'),
     marks > 0 && plural(marks, 'marked day'),

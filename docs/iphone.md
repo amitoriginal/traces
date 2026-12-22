@@ -21,7 +21,7 @@ means other people wrote about it. **Tested** means it was tried with this app o
 |---|---|---|
 | Most triggers can run without asking | Shortcuts can save by themselves | [Apple](https://support.apple.com/guide/shortcuts/add-automations-apdfbdbd7123/ios) |
 | **Health can't be read from 10 minutes after locking until the next unlock** | Steps are saved by hand, from the Data tab, never at a fixed time | [Apple](https://support.apple.com/guide/security/sec88be9900f/web) |
-| A link can run a shortcut by its name and hand it text: `shortcuts://run-shortcut` | The Data tab's buttons run Save steps and Save screen time from the right day | [Apple](https://support.apple.com/guide/shortcuts/run-a-shortcut-from-a-url-apd624386f42/ios), for iOS 27 |
+| A link can run a shortcut by its name and hand it text: `shortcuts://run-shortcut` | The Data tab's buttons run Save steps, and Save screen time for a missing day | [Apple](https://support.apple.com/guide/shortcuts/run-a-shortcut-from-a-url-apd624386f42/ios), for iOS 27 |
 | A locked iPhone can't show permission questions, so the shortcut just stops | Run every shortcut once by hand | [Reported](https://note.com/corestudio/n/nc13765a3c47e?hl=en) |
 | iOS 27 has a switch for each shortcut named Allow Running When Locked | It is part of the setup steps | [Apple](https://support.apple.com/guide/shortcuts/add-automations-apdfbdbd7123/ios) |
 | Location works from a locked phone | Places are saved at fixed times | [Reported](https://note.com/corestudio/n/nc13765a3c47e?hl=en) on iOS 27.0 |
@@ -29,10 +29,14 @@ means other people wrote about it. **Tested** means it was tried with this app o
 | Switching Do Not Disturb from another shortcut also starts its trigger | Sleep mode and Wake up each leave two lines, seconds apart | **Tested** on 18 December 2026 |
 | With Wi-Fi and mobile data off, a save still gets a position but no city | Nights offline still count, and the place's name comes from its other saves | **Tested** on 18 December 2026, without Airplane Mode. The position matched the save before, so it may be the last known one |
 | Files can be saved to iCloud Drive from a locked phone | Everything that runs at a fixed time depends on it | Reported only in [2023](https://talk.macpowerusers.com/t/shortcut-wont-run-unless-iphone-is-unlocked/34878) and [2024](https://talk.automators.fm/t/how-run-file-actions-while-phone-is-locked/17646) |
-| "Get App & Website Activity" gives the time per app | Screen time works without another app | [Apple](https://support.apple.com/en-us/125148), since iOS 26 |
-| It can also return a single hour | The optional hour-by-hour shortcut | [Reported](https://github.com/danfoygel/rootine/blob/main/DATA.md) for one hour. A loop over 24 hours wasn't tried |
+| "Get App & Website Activity" gives the time per app | Screen time works without another app | [Apple](https://support.apple.com/en-us/125148), since iOS 26. **Tested** on 22 December 2026 |
+| It can also return a single hour, also 24 times in a loop | Save screen time works hour by hour | **Tested** on 22 December 2026: a loop over the hours 0 to 23 wrote a correct file |
+| Find Health Samples needs its unit set. Left without one, it found nothing | Every search in Save steps sets its unit | **Tested** on 22 December 2026 |
+| A date handed from an If into the date filter of Find Health Samples found nothing. A fixed "in the last 7 days" worked | Save steps searches a fixed 20 years | **Tested** on 22 December 2026, with 7 days and the unit count. 20 years not tried yet |
+| Siri builds a shortcut from a description, but gets loops with variables wrong | Describe each hour from the day itself, and combine the repeat's results | **Tested** on 22 December 2026: twice it used the day for every hour and combined an empty list, and once numbered the hours 1 to 24 |
+| Siri builds a new shortcut from a description. Whether it can change one that exists isn't known | Delete the old shortcut first, then describe it again ([shortcuts.md](shortcuts.md)) | Seen on 18 and 22 December 2026 |
 | The iPhone keeps about four weeks of screen time, and writes it in the phone's language | Start early, and expect other unit names | [Reported](https://getfinit.com/blog/export-screen-time-data) |
-| Large amounts of data need a switch in Settings, Apps, Shortcuts, Advanced | May matter for the first save of past years | [Apple](https://support.apple.com/guide/shortcuts/adjust-privacy-settings-apd961a4fc65/ios) |
+| Large amounts of data need a switch in Settings, Apps, Shortcuts, Advanced | May be needed, since Save steps saves 20 years at a time | [Apple](https://support.apple.com/guide/shortcuts/adjust-privacy-settings-apd961a4fc65/ios) |
 
 ## Not available
 

@@ -27,7 +27,7 @@ export function MapFrame({ base }: { base: BaseMap }) {
           </div>
         </div>
       )}
-      {unavailable && !asking && <p className="map-notice glass panel"><span>No connection to the street map, so only outlines are shown.</span><button className="text-button" onClick={retry}>Try again</button></p>}
+      {unavailable && !asking && <p className="map-notice glass panel"><span>No connection to the street map, so only country outlines are shown.</span><button className="text-button" onClick={retry}>Try again</button></p>}
     </div>
   )
 }

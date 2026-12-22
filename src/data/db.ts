@@ -2,7 +2,7 @@ import Dexie, { type Table } from 'dexie'
 import { AREA_KM } from '../stats/areas'
 import { SPOT_KM } from '../stats/spots'
 import { mergeDays } from './merge'
-import { distanceKm, fileKind, isNotDownloaded, parseFile } from './parse'
+import { distanceKm, fileKind, isNotDownloaded, parseFile, READER } from './parse'
 import { mergeEvents } from './merge'
 import { countEntries, describeEntries, shouldRestore } from './entries'
 import type { AreaName, Backup, CalendarEvent, DayMark, DayNote, DayRecord, Entries, FileNote, PlaceKind, PlacePoint, ScreenRecord, TripName } from './types'
@@ -49,19 +49,38 @@ export interface LoadResult {
   backup?: { used: boolean; savedAt: string; entries: string }
   ignored: number
   notDownloaded: number
+  /** Files that were read before and haven't changed since, so they were left alone. */
+  skipped: number
   problems: { name: string; text: string }[]
 }
 
-type ReadableFile = Pick<File, 'name' | 'size' | 'text'>
+/** How far a load has come: files looked at so far, of all picked, and whether what was found is being stored. */
+export interface LoadProgress { done: number; total: number; storing: boolean }
+
+type ReadableFile = Pick<File, 'name' | 'size' | 'text'> & { lastModified?: number }
 
 /** Compares moments, not text, because the phone's time zone can change between saves. */
 const isLater = (a: string, b: string) => !b || Date.parse(a) > Date.parse(b)
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString()} ${n === 1 ? one : many}`
 
-/** Reads every file the person picked and adds it to what is already stored. Nothing leaves the phone. */
-export async function loadFiles(files: ReadableFile[]): Promise<LoadResult> {
-  const result: LoadResult = { filesRead: 0, daysFound: 0, placesAdded: 0, screenDays: 0, eventsFound: 0, ignored: 0, notDownloaded: 0, problems: [] }
+/**
+ * Reads the files the person picked and adds them to what is already stored. Nothing leaves the phone.
+ *
+ * A file read before is skipped when its size and the moment of its last change are the same, the reader is the same,
+ * and it had no problem then. Every save changes one of the two, so an updated file is always read. A browser that
+ * gives no moment of change gets every file read, and so does `again`, the Data tab's Read all files again.
+ */
+export async function loadFiles(files: ReadableFile[], { again = false, onProgress }: { again?: boolean; onProgress?: (progress: LoadProgress) => void } = {}): Promise<LoadResult> {
+  // Tells the page how far it has come, a few times a second, so a long load is seen to move.
+  let told = 0
+  const tell = (done: number, storing = false) => {
+    if (!storing && done > 0 && done < files.length && Date.now() - told < 100) return
+    told = Date.now()
+    onProgress?.({ done, total: files.length, storing })
+  }
+  const result: LoadResult = { filesRead: 0, daysFound: 0, placesAdded: 0, screenDays: 0, eventsFound: 0, ignored: 0, notDownloaded: 0, skipped: 0, problems: [] }
+  const readBefore = new Map(again ? [] : (await db.files.toArray()).map(note => [note.name, note]))
   const days: DayRecord[] = []
   const points = new Map<string, PlacePoint>()
   const screenByDay = new Map<string, ScreenRecord[]>()
@@ -70,7 +89,8 @@ export async function loadFiles(files: ReadableFile[]): Promise<LoadResult> {
   let savedAt = ''
   let backup: Backup | undefined
 
-  for (const file of files) {
+  for (const [index, file] of files.entries()) {
+    tell(index)
     if (isNotDownloaded(file.name)) {
       result.notDownloaded++
       continue
@@ -79,7 +99,13 @@ export async function loadFiles(files: ReadableFile[]): Promise<LoadResult> {
       result.ignored++
       continue
     }
-    const note: FileNote = { name: file.name, kind: fileKind(file.name), found: 'Nothing', problems: [], loadedAt: Date.now() }
+    const before = readBefore.get(file.name)
+    const unchanged = before !== undefined && Boolean(file.lastModified) && before.modified === file.lastModified && before.size === file.size
+    if (unchanged && before.reader === READER && !before.problems.length) {
+      result.skipped++
+      continue
+    }
+    const note: FileNote = { name: file.name, kind: fileKind(file.name), found: 'Nothing', problems: [], loadedAt: Date.now(), size: file.size, ...(file.lastModified ? { modified: file.lastModified } : {}), reader: READER }
     notes.push(note)
     if (file.size > MAX_FILE_BYTES) {
       note.problems.push('This file is too large to read here (over 40 MB).')
@@ -94,7 +120,7 @@ export async function loadFiles(files: ReadableFile[]): Promise<LoadResult> {
         if (parsed.kind === 'health' && parsed.savedAt && isLater(parsed.savedAt, savedAt)) savedAt = parsed.savedAt
         note.problems = parsed.problems
         if (parsed.days.length) note.found = plural(parsed.days.length, 'day')
-        if (parsed.points.length) note.found = plural(parsed.points.length, 'place')
+        if (parsed.points.length) note.found = plural(parsed.points.length, parsed.kind === 'photos' ? 'photo' : 'save')
         if (parsed.screen.length) note.found = plural(parsed.screen.length, 'app')
         if (parsed.events.length) note.found = plural(parsed.events.length, 'event')
         if (parsed.backup) {
@@ -109,6 +135,8 @@ export async function loadFiles(files: ReadableFile[]): Promise<LoadResult> {
     note.problems.forEach(text => result.problems.push({ name: file.name, text }))
   }
 
+  tell(files.length)
+  tell(files.length, true)
   await db.transaction('rw', [db.days, db.points, db.screen, db.events, db.files, db.meta, ...ENTRY_TABLES()], async () => {
     const known = await db.days.bulkGet([...new Set(days.map(d => d.date))])
     const merged = mergeDays(known.filter(d => d !== undefined), days)
@@ -119,10 +147,11 @@ export async function loadFiles(files: ReadableFile[]): Promise<LoadResult> {
     await db.points.bulkPut([...points.values()])
     result.placesAdded = (await db.points.count()) - before
 
-    // A Screen Time file is the whole day, so a new copy replaces that day instead of adding to it.
-    for (const [date, records] of screenByDay) {
-      await db.screen.where('date').equals(date).delete()
-      await db.screen.bulkPut(records)
+    // A Screen Time file is the whole day, so a new copy replaces that day instead of adding to it. All days are
+    // replaced in two steps rather than two for each day, which made a first load of a large folder slow.
+    if (screenByDay.size) {
+      await db.screen.where('date').anyOf([...screenByDay.keys()]).delete()
+      await db.screen.bulkPut([...screenByDay.values()].flat())
     }
     result.screenDays = screenByDay.size
 
@@ -138,7 +167,7 @@ export async function loadFiles(files: ReadableFile[]): Promise<LoadResult> {
     await db.files.bulkPut(notes)
     const previous = (await db.meta.get('savedAt'))?.value ?? ''
     if (savedAt && isLater(savedAt, previous)) await db.meta.put({ key: 'savedAt', value: savedAt })
-    if (result.filesRead) await db.meta.put({ key: 'loadedAt', value: new Date().toISOString() })
+    if (result.filesRead || result.skipped) await db.meta.put({ key: 'loadedAt', value: new Date().toISOString() })
     if (backup) {
       const changedAt = (await db.meta.get('entriesChangedAt'))?.value
       const savedHere = (await db.meta.get('backupSavedAt'))?.value

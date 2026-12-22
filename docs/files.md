@@ -1,6 +1,6 @@
 # Files the app reads
 
-The shortcuts write these files and the app reads them. The **Data** tab in the app has the steps for each shortcut.
+The shortcuts write these files and the app reads them. The **Data** tab in the app has the steps for each shortcut, and [shortcuts.md](shortcuts.md) has descriptions for Siri.
 A file is recognized by how its name starts, and it must be a text file or `.geojson`. Everything else is ignored.
 Folders inside the chosen one are read too, so choose the Traces folder itself and not one around it.
 
@@ -13,12 +13,17 @@ The examples below are part of the tests, so they always match what the app can 
 - Numbers may be written the way the phone's region writes them, such as `5,321` steps or `4,2` km.
 - A line that can't be read is counted and reported on the Data tab. The rest of the file is still used.
 - Saves may overlap, and they should: that repairs gaps. Loading the same files again changes nothing.
+- Loading skips a file it read before when its size and the moment of its last change are the same, the reader hasn't
+  changed (`READER` in `src/data/parse.ts`) and the file had no problem. **Read all files again** in the Data tab reads
+  every one.
 
 ## Steps, distance and floors: `health…`
 
-`saved` with the time of saving. Then for each measure its name, a list of dates and a list of values.
+`saved` with the time of saving. Then for each measure its name, a list of dates and a list of values. Save steps
+writes every day of the last 20 years into one file, `health-all.txt`, and replaces it on each run. Files named
+`health-<day>.txt` from before still load.
 
-```text health-2026-12-16.txt
+```text health-all.txt
 saved 2026-12-16T21:30:00
 steps
 2026-12-13T00:00:00
@@ -47,9 +52,8 @@ floors
 
 - Any measure can be missing. Distance can also be `distance mi` or `distance m`.
 - There must be one value per day. Repeated days mean the shortcut isn't grouping by day, and that measure is refused.
-- **The oldest day is dropped** when the file covers three days or more. A start such as "the last 60 days" begins at
-  the time of saving, so it cuts that day short. The Data tab therefore starts Save steps two days before the newest
-  day it has.
+- **The oldest day is dropped** when the file covers three days or more. A start such as "the last 20 years" begins at
+  the time of saving, so it cuts that day short.
 - **The highest total wins** when files disagree. A day's total only grows, so the highest one is the most complete.
 - The day of saving counts as unfinished. It stays out of averages until a later save includes it.
 - Health leaves out days without stairs. They count as zero floors if the file has floors at all.
@@ -83,6 +87,7 @@ One photo per line. Only dates and positions are saved, not the pictures.
 ## Screen time: `screentime-<day>`
 
 The day is in the file name, because the text doesn't contain it. One app per line, as Apple's action writes it.
+Save screen time writes one file a day at 11:00, for the day before, or for the day the Data tab's button hands it.
 
 ```text screentime-2026-12-14.txt
 Safari (1h 35m)
@@ -102,6 +107,9 @@ Safari (30m)
 ```
 
 - A file replaces everything that was stored for that day.
+- Names are tidied (`appName` in `parse.ts`). Invisible marks that set the direction of text are removed, and Apple
+  puts one before some app names. Parts of iOS that are listed like apps, such as User Authentication,
+  CoreServicesUIAgent and Setup, are left out. InCallService, the call screen, counts as Phone.
 - English and German time units are understood. A phone set to another language gets a message on the Data tab.
 
 ## Calendar: `calendar…`

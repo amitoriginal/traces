@@ -178,7 +178,7 @@ export function parsePlaces(text: string, source: 'log' | 'photo'): ParsedFile {
     else if (!isIsoDate(time)) badDates++
     else out.points.push({ ...makePoint(time, time.slice(0, 10), lat, lon!, source, city), ...readExtras(more) })
   }
-  if (badDates) out.problems.push(`${badDates} ${badDates === 1 ? 'place has a date' : 'places have dates'} that could not be read. ${ISO_HINT}`)
+  if (badDates) out.problems.push(`${badDates} ${badDates === 1 ? 'save has a date' : 'saves have dates'} that could not be read. ${ISO_HINT}`)
   if (badLines) out.problems.push(`${badLines} ${badLines === 1 ? 'line has' : 'lines have'} no usable position and ${badLines === 1 ? 'was' : 'were'} skipped.`)
   return out
 }
@@ -189,6 +189,25 @@ const UNIT_SECONDS: [RegExp, number][] = [
   [/^(?:m|mins?|minutes?)$/i, 60],
   [/^(?:s|secs?|seconds?|sek)$/i, 1],
 ]
+
+/**
+ * The version of the reader. Raise it whenever reading or storing a file gives something different, as the tidy app
+ * names did, so the next load reads every file again instead of skipping the ones that haven't changed.
+ */
+export const READER = 1
+
+/** Marks that set the direction of text. They can't be seen, and Apple puts one before some app names. */
+const INVISIBLE = /[\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g
+/** Parts of iOS that the Screen Time action lists like apps, though no one opens them. Add others as they show up. */
+const SYSTEM = new Set(['User Authentication', 'CoreServicesUIAgent', 'Setup'])
+/** The call screen is part of the Phone app. */
+const PART_OF: Record<string, string> = { InCallService: 'Phone' }
+
+/** The name an app's time counts under, or none for a part of iOS. */
+export function appName(written: string) {
+  const name = written.replace(INVISIBLE, '').trim()
+  return SYSTEM.has(name) ? undefined : (PART_OF[name] ?? name)
+}
 
 /**
  * One app per line, as the Screen Time action writes it: "Safari (1h 35m)". The day comes from the file name.
@@ -220,14 +239,16 @@ export function parseScreenTime(text: string, name: string): ParsedFile {
       unread++
       continue
     }
-    byApp.set(m[1], (byApp.get(m[1]) ?? 0) + seconds)
+    const app = appName(m[1])
+    if (!app) continue
+    byApp.set(app, (byApp.get(app) ?? 0) + seconds)
     if (hour !== undefined) {
-      const hours = byHour.get(m[1]) ?? Array<number>(24).fill(0)
+      const hours = byHour.get(app) ?? Array<number>(24).fill(0)
       hours[hour] += seconds
-      byHour.set(m[1], hours)
+      byHour.set(app, hours)
     }
   }
-  if (unread) out.problems.push(`${unread} ${unread === 1 ? 'line' : 'lines'} could not be read as an app with a time, such as "Safari (1h 35m)".`)
+  if (unread) out.problems.push(`${unread} ${unread === 1 ? 'line' : 'lines'} could not be read as an app with a time, such as “Safari (1h 35m)”.`)
   out.screen = [...byApp].map(([app, seconds]): ScreenRecord => ({ date, app, seconds, ...(byHour.has(app) ? { byHour: byHour.get(app) } : {}) }))
   return out
 }
@@ -278,7 +299,7 @@ export function parseTrack(text: string): ParsedFile {
   try {
     data = JSON.parse(text)
   } catch {
-    out.problems.push('This file is damaged or not finished syncing.')
+    out.problems.push('This file is damaged or has not finished syncing.')
     return out
   }
   const features = (Array.isArray(data?.features) ? data.features : Array.isArray(data?.locations) ? data.locations : []) as {

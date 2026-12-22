@@ -6,7 +6,7 @@ const V = ({ children }: { children: ReactNode }) => <mark>{children}</mark>
 
 const SAVE_FILE = (
   <li>
-    <b>Save File</b>: the renamed item
+    <b>Save File</b>: the Renamed Item
     <ul>
       <li>Folder: Traces, in iCloud Drive</li>
       <li>Ask Where To Save: off</li>
@@ -39,7 +39,7 @@ const GUIDES: Guide[] = [
           <ul><li>Tap the date. Date Format: ISO 8601, Include ISO 8601 Time: on</li></ul>
         </li>
         <li>
-          <b>Append to Text File</b>: the text
+          <b>Append to Text File</b>: the Text
           <ul>
             <li>Folder: Traces, File Path: places-<V>Current Date</V>.txt</li>
             <li>Tap that date. Date Format: Custom, Format String: <code>yyyy-MM</code>, with a capital MM. Each month then gets its own file.</li>
@@ -48,12 +48,12 @@ const GUIDES: Guide[] = [
         </li>
       </>
     ),
-    run: <p>Time of Day, several times a day, such as 8:00, 10:30, 13:00, 16:00, 19:00 and 22:00. Add Arrive and Leave for every home and workplace, also in a second city, so the app knows exactly when you travel. Do this one first, because missed places cannot be filled in later.</p>,
+    run: <p>Time of Day, several times a day, such as 8:00, 10:30, 13:00, 16:00, 19:00 and 22:00. Add Arrive and Leave for every home and workplace, also in a second city, so the app knows exactly when you travel. Do this one first, because missed saves cannot be filled in later.</p>,
     extra: (
       <>
         <p>Add weather, battery or the song that is playing to the end of the same line. Start each with its name:</p>
         <pre> | weather <V>Weather Conditions › Temperature</V> <V>Weather Conditions › Condition</V> | battery <V>Battery Level</V> | song <V>Current Song › Title</V></pre>
-        <p>The values come from <b>Get Current Weather</b>, <b>Get Battery Level</b> and <b>Get Current Song</b>, placed before the Text. If there is no city, keep its | anyway.</p>
+        <p>The values come from <b>Get Current Weather</b>, <b>Get Battery Level</b> and <b>Get Current Song</b>, placed before the Text.</p>
       </>
     ),
     check: <p>Run it twice. This month’s file, such as places-2026-12.txt, should have two lines, each with a date, two numbers and a city.</p>,
@@ -62,36 +62,28 @@ const GUIDES: Guide[] = [
     title: '2. Save steps',
     actions: (
       <>
-        <li><b>Receive</b> Text input. If there's no input: Continue</li>
-        <li>
-          <b>If</b> <V>Shortcut Input</V> has any value:
-          <ul><li><b>Get Dates from Input</b>, then <b>Set Variable</b>: name it Start</li></ul>
-          Otherwise:
-          <ul><li><b>Adjust Date</b>: subtract 60 days from Current Date, then <b>Set Variable</b>: Start</li></ul>
-        </li>
         <li>
           <b>Find Health Samples</b>
           <ul>
             <li>Type is Steps</li>
-            <li>Start Date is after <V>Start</V></li>
-            <li>Group by: Day, Fill Missing: off</li>
+            <li>Start Date is in the last 20 years</li>
+            <li>Unit: count. Group by: Day, Fill Missing: off</li>
           </ul>
         </li>
         <li><b>Set Variable</b>: name it Steps</li>
-        <li>Add both actions again for <b>Walking + Running Distance</b> (Unit: km, name it Distance) and for <b>Flights Climbed</b> (name it Floors).</li>
+        <li>Add both actions again for <b>Walking + Running Distance</b> (Unit: km, name it Distance) and for <b>Flights Climbed</b> (Unit: count, name it Floors). Set every unit: without one, the search finds nothing.</li>
         <li>
           <b>Text</b>:
           <pre>saved <V>Current Date</V>{'\n'}steps{'\n'}<V>Steps › Start Date</V>{'\n'}<V>Steps › Value</V>{'\n'}distance km{'\n'}<V>Distance › Start Date</V>{'\n'}<V>Distance › Value</V>{'\n'}floors{'\n'}<V>Floors › Start Date</V>{'\n'}<V>Floors › Value</V></pre>
           <ul><li>Tap each date. Date Format: ISO 8601</li></ul>
         </li>
-        {FORMAT_TODAY}
-        <li><b>Set Name</b> of the Text: health-<V>Formatted Date</V></li>
+        <li><b>Set Name</b> of the Text: health-all</li>
         {SAVE_FILE}
       </>
     ),
-    run: <p>By hand, so name it exactly “Save steps”. When your steps are behind, the Data tab says so, with a button that runs this shortcut from the right day. The Health app keeps every step, so nothing is lost in between. Don't give it a fixed time: an iPhone blocks Health while it is locked.</p>,
-    history: <p>The first time, the button asks for every step since 2000, so your past years come in with one run. If it stops because of the amount of data, turn on Settings › Apps › Shortcuts › Advanced › Allow Sharing Large Amounts of Data.</p>,
-    check: <p>Open the file. Under each word there should be a list of dates, then the same number of values.</p>,
+    run: <p>By hand. When your steps are behind, the Data tab says so, with a button that runs it by name, so name it exactly “Save steps”. Every run saves every day since the Health app began, into the one file health-all.txt, so any gap is filled. Do not give it a fixed time: an iPhone blocks Health while it is locked.</p>,
+    history: <p>The first run can stop because of the amount of data. If it does, turn on Settings › Apps › Shortcuts › Advanced › Allow Sharing Large Amounts of Data, and run it again.</p>,
+    check: <p>Open health-all.txt. Under each word there should be a list of dates, then the same number of values.</p>,
   },
   {
     title: '3. Save screen time',
@@ -167,7 +159,7 @@ const GUIDES: Guide[] = [
       </>
     ),
     run: <p>Time of Day, once a week, at a time you normally use your iPhone. Only dates and positions are saved, not the pictures.</p>,
-    history: <p>For older photos, do one year at a time: Date Taken is between 1 January and 31 December, and the name photos-2025. A large library can take several minutes.</p>,
+    history: <p>For older photos, do one year at a time: change “is in the last 7 days” to “is between 1 January and 31 December”, and the name to photos-2025. Run it, then change both back. A large library can take several minutes.</p>,
     check: <p>The file should have one line for each photo that has a location.</p>,
   },
   {
@@ -215,7 +207,7 @@ export function Setup({ guides, onGuides, onBack }: { guides: string[]; onGuides
           <li>Touch and hold that folder and choose <b>Keep Downloaded</b>, so this app can always read it.</li>
           <li>Check that <b>Settings › Screen Time › App &amp; Website Activity</b> is on.</li>
         </ol>
-        <p className="card-note">In the steps below, <V>marked words</V> are values you insert. Everything else you type exactly as shown.</p>
+        <p className="card-note">In the steps below, <V>marked words</V> are values you insert. Type all other text in a field exactly as shown.</p>
       </section>
 
       {GUIDES.map(guide => (
@@ -239,7 +231,7 @@ export function Setup({ guides, onGuides, onBack }: { guides: string[]; onGuides
           <li>Run each shortcut once by hand and choose <b>Always Allow</b>. A locked iPhone cannot show these questions later.</li>
           <li>On iOS 27, open the shortcut, tap <b>Edit</b>, then <b>Automation</b>, and choose when it runs. Then, under Info › Privacy, turn on <b>Allow Running When Locked</b>.</li>
           <li>On iOS 26, use the <b>Automation</b> tab instead: tap +, choose when it runs, then <b>Run Immediately</b>.</li>
-          <li>Save steps is the exception: it needs no automation, because the Data tab runs it when your steps are behind.</li>
+          <li>Save steps is the exception: it needs no automation, because the Data tab shows a button that runs it when your steps are behind.</li>
         </ol>
       </section>
     </>

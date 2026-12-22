@@ -68,6 +68,10 @@ export interface FileNote {
   found: string
   problems: string[]
   loadedAt: number
+  /** The file's size and last change when it was read, and the reader that read it, so an unchanged file can be skipped. */
+  size?: number
+  modified?: number
+  reader?: number
 }
 
 /** What a single place is to the person. Only they can know it, so it comes from them, like its name. */

@@ -12,6 +12,7 @@ turns the files into a day replay, a map and trends. There is no server and no a
 | suggest another approach, library or service | [docs/decisions.md](docs/decisions.md): the reasons, and what was turned down |
 | rely on something iOS does | [docs/iphone.md](docs/iphone.md): facts with sources, and which ones were tested |
 | change a file format or a shortcut | [docs/files.md](docs/files.md): what the shortcuts write and the app reads |
+| make or fix a shortcut | [docs/shortcuts.md](docs/shortcuts.md): descriptions for Siri that work, and what to check |
 
 Details about one part of the code are in `.claude/rules/` and load when its files are opened.
 
@@ -33,14 +34,16 @@ A push to `main` publishes the app to https://amitoriginal.github.io/traces/ (`.
 
 - **Data stays on the device.** The only outside address is `https://tiles.openfreemap.org`, and only while the
   street map is switched on. It is on unless the person turns it off, as the owner chose. Ask the owner before adding any other address. That includes
-  analytics, web fonts and looking up place names. Such a change also touches `POLICY` in `vite.config.ts`,
-  `STREETS_NOTE` in `src/map/MapFrame.tsx` and the privacy promises in `src/ui/Privacy.tsx`, which the welcome and
-  the Data tab show. Every promise there must stay true.
+  analytics, web fonts and looking up place names. Such a change also touches `POLICY` in `vite.config.ts` and its
+  check in `tests/privacy.test.ts`, `STREETS_NOTE` in `src/map/MapFrame.tsx` and the privacy promises in
+  `src/ui/Privacy.tsx`, which the welcome and the Data tab show. Every promise there must stay true. As the owner chose
+  on 22 December 2026, the promises leave out the street map, which its card in the Data tab explains, and the app
+  neither names GitHub nor links to its code.
 - **Nothing personal in this repository.** It is public. Tests, sample data, screenshots and docs use made-up
   people and places. Never commit real files from a Traces folder.
 - **Never guess.** A missing day is missing, not zero. Between two saves there is a straight line and no invented
   route. A value based on few days says so. A pattern is never called a cause.
-- **Plain words on screen.** Short sentences, no jargon. A *save* is one entry from a shortcut, a *place* is a
+- **Plain words on screen.** Simple and professional: short sentences, no jargon and no jokes. A *save* is one entry from a shortcut, a *place* is a
   single spot, and an *area* is about the size of a city. *Names and notes* are everything the person enters in the
   app: names and kinds of places, notes, marked days, trip names and the home city.
 - **One row of tabs per screen.** Tabs choose what to look at. A setting such as the period is a menu at the top right.
@@ -65,15 +68,16 @@ A push to `main` publishes the app to https://amitoriginal.github.io/traces/ (`.
 
 ## Checking a change
 
-- `npm test` covers reading, combining, storing and statistics. It draws nothing, so look at screens yourself.
+- `npm test` covers reading, combining, storing and statistics, the examples in `docs/files.md`, the links between
+  the Markdown files and the security rule. It draws nothing, so look at screens yourself.
 - Offline use, updates and the security rule exist only in the built app. Test them with `npm run phone`, or with
   any server that serves `dist`.
 - Check maps in a normal or headless browser such as Edge or Chrome. The Browser pane in the Claude app draws no
   map while it is hidden, and it can't store files for offline use.
 - To test touch on charts, let the test browser use an iPhone's user agent. In Edge, ECharts ignores a moving finger.
 - `test-data/Traces` holds made-up files to load.
-- A first visit opens with a welcome screen over everything. Close it, or set `welcomed` to `yes` in `localStorage`
-  before the page loads, to test anything else.
+- A first visit opens with a welcome screen over everything, while the sample data is shown. Close it, or set
+  `welcomed` to `yes` in `localStorage` before the page loads, to test anything else.
 
 ## Traps
 
@@ -82,13 +86,15 @@ A push to `main` publishes the app to https://amitoriginal.github.io/traces/ (`.
 - City names can be long. Try one with 18 letters, also at double text size.
 - The newest day is usually unfinished. Averages end at `lastDay`, and places run on to `lastPlaceDay`.
 - After publishing, an open app keeps running the old version, even after a reload. The new one starts once the
-  app was closed completely. The version at the end of the Data tab is the time the running copy was built, such as
-  `2026.12.22.1012`.
+  app was closed completely. The version at the end of the Data tab is the time the running copy was built, in the
+  phone's own time, such as `2026.12.22.1012`.
 - Each build carries its own time, so a local build never has the same file names as the published one. To check
   what is live, compare the version at the end of the Data tab, not the file names.
 - A page opened over plain Wi-Fi (`http://192.168…`) has no offline use, because that needs HTTPS.
+- Loading skips files that haven't changed. When reading or storing a file gives something different, raise `READER`
+  in `src/data/parse.ts`, or phones keep what the old reader made of their unchanged files.
 - The Data tab runs Save steps and Save screen time by their names (`src/ui/shortcuts.ts`). The setup guide and the
-  descriptions for Siri must use exactly those names, or the buttons find nothing.
+  descriptions for Siri in `docs/shortcuts.md` must use exactly those names, or the buttons find nothing.
 - The app was called My Dashboard until 21 December 2026. Backups from then carry that name as their marker, so
   `parseBackup` keeps accepting it.
 - The icon is drawn in `public/icon.svg`. The PNGs next to it are exported from it at 180, 192 and 512 px, and the

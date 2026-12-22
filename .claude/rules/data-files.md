@@ -3,15 +3,23 @@ paths:
   - "src/data/**"
   - "src/screens/Setup.tsx"
   - "docs/files.md"
+  - "docs/shortcuts.md"
   - "test-data/**"
 ---
 
 # Reading and storing files
 
-- [docs/files.md](../../docs/files.md) is the agreement between the shortcuts and the app. A new format changes four
-  things together: the parser, the steps in `src/screens/Setup.tsx`, the examples in `docs/files.md` and the files
-  in `test-data/Traces`. `tests/docs.test.ts` reads the last two.
-- Keep reading older formats. Old files stay in the person's folder and are loaded again every time.
+- [docs/files.md](../../docs/files.md) is the agreement between the shortcuts and the app. A new format changes five
+  things together: the parser, the steps in `src/screens/Setup.tsx`, the description for Siri in
+  [docs/shortcuts.md](../../docs/shortcuts.md), the examples in `docs/files.md` and the files in `test-data/Traces`.
+  `tests/docs.test.ts` reads the last two.
+- Keep reading older formats. Old files stay in the person's folder, and the Data tab's Read all files again reads them.
+- Loading skips a file read before when its size, its last change and the reader are the same, and it had no problem.
+  Raise `READER` in `parse.ts` with every change to what reading or storing a file gives, as the tidy app names did,
+  or unchanged files keep the old result.
+- Store in bulk, in the one transaction of `loadFiles`. Screen time is replaced in two steps for all days, not two for
+  each day, which made the first load of a large folder slow. `onProgress` tells the page how far it is, at most every
+  tenth of a second, and only the loading notice listens.
 - Never drop a line silently. Count it and add a sentence to `problems`, with what to change in the shortcut. The
   Data tab shows it.
 - Phones write numbers and dates in their region's way. `parseNumber` needs to know what it reads, because `5,321`

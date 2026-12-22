@@ -27,7 +27,7 @@ export function Movement({ model, onDay }: { model: Model; onDay: (day: DayKey) 
     <>
       <Card
         title="Every day of the last year"
-        table={{ head: ['Day', 'Steps', 'Place'], rows: [...year].reverse().map(d => [formatDay(d.date, fullDay), formatCount(d.value), placeOf(d.date) ?? '']) }}
+        table={{ head: ['Day', 'Steps', 'Area'], rows: [...year].reverse().map(d => [formatDay(d.date, fullDay), formatCount(d.value), placeOf(d.date) ?? '']) }}
       >
         <YearGrid steps={byDay} lastDay={lastDay} placeOf={placeOf} onOpen={onDay} />
       </Card>

@@ -812,6 +812,61 @@ a.button {
   font-size: 0.88rem;
 }
 
+/* While files load, a bar shows that work goes on: filling while files are read, then moving while they are stored. */
+.notice.loading > div {
+  flex: 1;
+}
+
+.notice progress {
+  display: block;
+  width: 100%;
+  height: 6px;
+  margin: 10px 0 6px;
+  border: 0;
+  border-radius: 3px;
+  overflow: hidden;
+  background: var(--ring);
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.notice progress::-webkit-progress-bar {
+  background: var(--ring);
+}
+
+.notice progress::-webkit-progress-value {
+  border-radius: 3px;
+  background: var(--tint);
+}
+
+.notice progress::-moz-progress-bar {
+  background: var(--tint);
+}
+
+.notice progress:not([value])::-webkit-progress-bar {
+  background: linear-gradient(90deg, var(--ring) 25%, var(--tint) 50%, var(--ring) 75%) 0 0 / 300% 100%;
+  animation: storing 1.4s linear infinite;
+}
+
+.notice progress:not([value]) {
+  background: linear-gradient(90deg, var(--ring) 25%, var(--tint) 50%, var(--ring) 75%) 0 0 / 300% 100%;
+  animation: storing 1.4s linear infinite;
+}
+
+@keyframes storing {
+  to {
+    background-position: -300% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .notice progress:not([value]),
+  .notice progress:not([value])::-webkit-progress-bar {
+    animation: none;
+    background: var(--tint);
+  }
+}
+
 .notice > div {
   flex: 1 1 11rem;
   min-width: 0;

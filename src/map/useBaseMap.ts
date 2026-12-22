@@ -277,7 +277,7 @@ export function useBaseMap(places: Position[], { closest, scrollable = false }: 
     box, view, theme, fit, flyTo, reveal, retry,
     streets: Boolean(view) && state === 'streets',
     unavailable: Boolean(view) && state === 'unavailable',
-    message: state === 'failed' ? 'The map could not start here.' : view ? undefined : 'Opening the map…',
+    message: state === 'failed' ? 'The map could not be shown.' : view ? undefined : 'Opening the map…',
   }
 }
 

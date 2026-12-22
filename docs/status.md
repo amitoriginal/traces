@@ -19,37 +19,50 @@ The app is called Traces and lives at https://amitoriginal.github.io/traces/, la
 | Opening the published app without internet, with its data, maps and charts | A laptop |
 | Reading made-up files in every format | Automatic tests |
 | Cities: weeks in colors, two main cities and a third, journeys and stops, and choosing the home city | Automatic tests, and a laptop at iPhone size with made-up files |
-| The welcome screen of a first visit with the privacy promises, the welcome above the made-up data, and About Traces at the end of the Data tab: the version, which is the time of the build, and the privacy card | A laptop at iPhone size, light and dark and with double text |
-| The Data tab's catch-up line: steps that are behind and missing days of screen time, with a button that runs the shortcut from the right day | Automatic tests, and a laptop at iPhone size, light and dark and with double text |
+| The welcome screen of a first visit with the privacy promises, the welcome above the sample data, and the end of the Data tab: About Traces with the version, which is the time of the build, and the Private by design card | A laptop at iPhone size, light and dark and with double text |
+| Progress while files load, with a bar, also for a made-up folder of 813 files | A laptop at iPhone size |
+| Loading skips files that haven't changed, Read all files again, and the backup reminder in the Data tab | Automatic tests, and a laptop at iPhone size, light and dark |
+| The blue box at the top of the Data tab: steps that are behind, with a button that runs Save steps, and a missing day of screen time, with a button that hands Save screen time that day | Automatic tests, and a laptop at iPhone size, light and dark and with double text |
+| Tidy screen time app names: invisible marks removed, User Authentication, CoreServicesUIAgent and Setup left out, InCallService counted as Phone | Automatic tests, and a real file from the iPhone |
 | The day's map on a day with a journey: stops that would cover each other show as one, with how many more, and a tap zooms in | Automatic tests, and a laptop at iPhone size, light and dark and with double text, by touch and keyboard |
 | Names and notes: kinds of places, notes, marked days, trip names, and the backup that brings them back | Automatic tests, and a laptop at iPhone size with made-up files, light and dark and with double text, with the share menu stood in for |
 
 ## Not tried on an iPhone yet
 
-- **The buttons in the Data tab that run Save steps and Save screen time,** and the day they hand over. The link
-  follows Apple's guide, but Safari may ask before it opens Shortcuts.
-- **The five shortcuts,** and loading the files they save to iCloud Drive. Their steps come from Apple's guides and
-  other people's reports, and nobody has built them from the app's instructions yet. Expect to correct some of them.
-  Save places was built with Siri from a description instead, and on 18 December it wrote correct lines when run by
-  hand. On the same day the monthly file, the Do Not Disturb trigger and a save without internet worked. Not confirmed
-  yet: the fixed times, the charger, Arrive and Leave, saving while the phone is locked, and Airplane Mode.
+- **Skipping unchanged files** depends on Safari giving the moment each file last changed. Without it, every file is
+  read, as before.
+- **Loading a large folder** and its progress notice. The 813 made-up files were loaded on a laptop only.
+- **The buttons in the Data tab that run Save steps and Save screen time,** and the day the screen time button hands
+  over. The link follows Apple's guide, but Safari may ask before it opens Shortcuts.
+- **The shortcuts**, described in [shortcuts.md](shortcuts.md):
+  - Save places was built with Siri, and on 18 December it wrote correct lines when run by hand. On the same day the
+    monthly file, the Do Not Disturb trigger and a save without internet worked. Not confirmed yet: the fixed times,
+    the charger, Arrive and Leave, saving while the phone is locked, and Airplane Mode.
+  - Save screen time was built with Siri on 22 December and wrote a correct hour-by-hour file when run by hand. Not
+    confirmed yet: its 11:00 run while the phone is locked.
+  - Save steps: an earlier version found nothing. With a date handed over from an If, its Health searches came back
+    empty, and so did searches without a unit. A fixed search "in the last 7 days" with the unit count found the steps.
+    The new version, with three searches over 20 years, isn't built yet.
+  - Save photo places and Save calendar aren't built yet. Their steps in the app come from Apple's guides and other
+    people's reports, so expect to correct some of them.
 - The app on the Home Screen, including opening it without internet.
 - The street map, and how smoothly 3D and the bending glass on top of it run.
 - Apple's screen reader VoiceOver, and the iPhone's own larger text setting.
-- The hour-by-hour version of the screen time shortcut.
 - A photo library with many thousands of places.
 - **Bringing names and notes back** from a backup on the phone, after deleting the loaded data or on a new phone.
-- **The move to Traces:** the new name and icon on the Home Screen, the renamed folder, and loading it at the new address.
+- **The move to Traces:** the new name and icon on the Home Screen, and loading the Traces folder at the new address.
+  The shortcuts built on 22 December already save to that folder.
 
 ## Next
 
-1. Move to Traces on the iPhone: save a backup in the old app, rename the iCloud folder to Traces, check the folder in
-   Save places, add the app again from its new address and load the folder.
-2. Build **Save screen time** next, from a description for Siri as Save places was, because the iPhone keeps only
-   about four weeks of screen time. It runs by itself at 11:00 and saves the day before. If a day goes missing, the
-   Data tab offers to save it.
-3. Build **Save steps** the same way. It runs by hand, from the Data tab's button, which starts it from the right day.
-   The first run brings every step since the Health app began.
+1. Finish the move to Traces on the iPhone: save a backup in the old app, move the files from the old folder into
+   Traces, which the new shortcuts already save to, and check the folder in Save places. Then add the app again from
+   its new address and load the folder.
+2. Check that **Save screen time** runs by itself at 11:00 and saves the day before. If a day goes missing, the Data
+   tab offers to save it.
+3. Build **Save steps** again from its description in [shortcuts.md](shortcuts.md): three fixed searches over the last
+   20 years, each with its unit, into `health-all.txt`. Check that steps, distance and floors all arrive. It runs by
+   hand, from the Data tab's button, and every run saves everything.
 4. Load the first real files and correct the instructions where they were wrong.
 5. Build the photos and calendar shortcuts, and run them once for past years.
 
@@ -61,8 +74,8 @@ Chosen because they need no daily effort and Apple doesn't offer them.
 - **Month and year in review:** totals, records, trips and firsts, with the number of days behind them.
 - **Meetings and movement:** which kinds of workday keep you sitting.
 - **How I walk:** walking speed and step length over months. Needs two more measures in the steps shortcut.
-- **Likely sleep window:** when the phone goes quiet and wakes up. Timing only, never sleep quality. Needs
-  hour-by-hour screen time.
+- **Likely sleep window:** when the phone goes quiet and wakes up. Timing only, never sleep quality. It needs
+  hour-by-hour screen time, which Save screen time now saves.
 - **Mood by place:** needs a shortcut that asks for a mood with one tap.
 
 ## Known limits
@@ -80,3 +93,7 @@ Chosen because they need no daily effort and Apple doesn't offer them.
 - Hours at a kind of place count only between two saves there. A place with one save a day shows no hours.
 - Text fits up to double size. Above that, which only the iPhone's largest accessibility sizes reach, some numbers and
   labels stick out of their cards.
+- The Data tab offers only the day after the newest saved screen time. An older missing day shows in Last 30 days, but
+  gets no button.
+- A run of Save steps leaves its own day unfinished. After an evening run, the Data tab asks again only once a whole
+  day is missing.

@@ -18,22 +18,22 @@ you can look around before telling it anything about yourself.
 - **Day:** replay any day on a map, with its meetings, photos and screen time. Press play and watch yourself go to
   work and come back. The plot is thin, but the lead is excellent.
 - **Map:** where you spend your days, walk, take photos and scroll. At least two of these are the sofa.
-- **Cities:** for everyone who works in one city and lives in another. Every week in colors, both cities side by side,
+- **Cities,** in Trends: for everyone who works in one city and lives in another. Every week in colors, both cities side by side,
   and exactly how much of your life happens on the way between them. Sit down first. A third city gets its own color.
   With a fourth, please consider going home.
 - **Trends:** finds patterns, such as walking more at weekends. When it doesn't have enough days to be sure, it says
   so. For a dashboard, that counts as character.
 - **Your own words:** name your places and say what they are, so it can count your hours at work. Write a note on a
   day, mark the days you were on holiday or sick so they don't spoil the comparisons, and give a trip a name. The app
-  can't tell that Tuesday was a fever, but it listens. One tap saves it all as a backup next to your other files.
+  can't tell that Tuesday was a fever, but it listens. A few taps save it all as a backup next to your other files.
 
 The controls are made of glass that looks like Apple's, so your bad habits have never been this well presented.
 
 ## How it works
 
-1. Apple's Shortcuts app quietly saves your data to a folder in iCloud Drive. Steps wait for a tap, because the Health
+1. Apple's Shortcuts app quietly saves your data to a folder in iCloud Drive ([how to make the shortcuts](docs/shortcuts.md)). Steps wait for a tap, because the Health
    app keeps them anyway and the **Data** tab tells you when they're behind.
-2. You open this page, go to **Data**, tap **Load** and pick the folder.
+2. You open this page, go to **Data**, tap **Load Traces folder** and pick the folder.
 3. Charts happen.
 
 Why isn't it a real app? Keeping your own app on your own phone costs $99 a year. This costs about four taps.
@@ -41,10 +41,10 @@ Why isn't it a real app? Keeping your own app on your own phone costs $99 a year
 ## Who sees your data
 
 You do. There is no account, no newsletter and no server that could receive your data. The page can't contact anyone
-except one free map service for the streets, which you can switch off in the **Data** tab. That service sees which
-areas you look at, but never your steps, photos or exact places. GitHub, which delivers the page, sees when it is
-opened, like any website. The app says all of this itself, in **About Traces** at the end of the Data tab, and its
-welcome screen starts with the main promises.
+except one free map service for the streets, which you can switch off in the **Data** tab. That service receives
+the areas you look at, your IP address and the page's address, but never your steps, photos, calendar or exact places. GitHub, which delivers the page, sees when it is
+opened, like any website. The app states its privacy promises on its welcome screen and in the **Private by design**
+card at the end of the Data tab, and explains the street map in that tab's **Street map** card.
 
 ## Try it
 
@@ -61,6 +61,7 @@ For an iPhone on the same Wi-Fi, run `npm run phone` and open the "Network" addr
 ## The serious part
 
 - [Which files it reads](docs/files.md)
+- [How to make the shortcuts](docs/shortcuts.md)
 - [Why it's built this way](docs/decisions.md)
 - [What an iPhone allows, with sources](docs/iphone.md)
 - [What works, what's untested and what's next](docs/status.md)

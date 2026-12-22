@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ALL_STEPS, catchUp } from '../src/data/catchUp'
+import { catchUp } from '../src/data/catchUp'
 import type { DayRecord, ScreenRecord } from '../src/data/types'
 import { runShortcut } from '../src/ui/shortcuts'
 
@@ -8,9 +8,9 @@ const steps = (...dates: string[]): DayRecord[] => dates.map(date => ({ date, st
 const screen = (...dates: string[]): ScreenRecord[] => dates.map(date => ({ date, app: 'Safari', seconds: 600 }))
 
 describe('what the shortcuts could still add', () => {
-  it('asks for steps once yesterday is missing, from two days before the newest saved day', () => {
-    expect(catchUp({ days: steps('2026-12-19'), screen: [] }, today).steps).toEqual({ ends: '2026-12-19', from: '2026-12-17' })
-    expect(catchUp({ days: steps('2026-12-20'), screen: [] }, today).steps).toEqual({ ends: '2026-12-20', from: '2026-12-18' })
+  it('asks for steps once yesterday is missing', () => {
+    expect(catchUp({ days: steps('2026-12-19'), screen: [] }, today).steps).toEqual({ ends: '2026-12-19' })
+    expect(catchUp({ days: steps('2026-12-20'), screen: [] }, today).steps).toEqual({ ends: '2026-12-20' })
   })
 
   it('leaves steps alone while yesterday is there, also when it was saved before the day ended', () => {
@@ -18,8 +18,8 @@ describe('what the shortcuts could still add', () => {
     expect(catchUp({ days: [{ date: '2026-12-22', steps: 900, inProgress: true }], screen: [] }, today).steps).toBeUndefined()
   })
 
-  it('asks for every step there is when none were saved yet', () => {
-    expect(catchUp({ days: [{ date: '2026-12-20', distanceKm: 3 }], screen: [] }, today).steps).toEqual({ ends: undefined, from: ALL_STEPS })
+  it('asks for steps when none were saved yet', () => {
+    expect(catchUp({ days: [{ date: '2026-12-20', distanceKm: 3 }], screen: [] }, today).steps).toEqual({ ends: undefined })
   })
 
   it('finds the first missing day of screen time, but not before the 11:00 save could have run', () => {

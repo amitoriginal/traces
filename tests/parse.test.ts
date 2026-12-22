@@ -129,6 +129,13 @@ describe('Screen Time', () => {
   it('needs a date in the file name', () => {
     expect(parseScreenTime('Safari (1h)', 'screentime.txt').problems[0]).toContain('no date')
   })
+
+  it('tidies names: invisible marks go, parts of iOS are left out, and the call screen counts as Phone', () => {
+    const text = ['hour 9', '\u200eMessages (4m)', 'User Authentication (3s)', 'Phone (1m)', 'InCallService (2m)', 'CoreServicesUIAgent (1s)', 'hour 10', 'Messages (1m)'].join('\n')
+    const parsed = parseScreenTime(text, 'screentime-2026-12-14.txt')
+    expect(parsed.problems).toEqual([])
+    expect(parsed.screen.map(r => [r.app, r.seconds, r.byHour?.[9], r.byHour?.[10]])).toEqual([['Messages', 300, 240, 60], ['Phone', 180, 180, 0]])
+  })
 })
 
 it('recognises files by name', () => {

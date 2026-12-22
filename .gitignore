@@ -30,3 +30,4 @@ CLAUDE.local.md
 
 # Real data must never be published. The made-up files are in test-data.
 /Dashboard/
+/Traces/

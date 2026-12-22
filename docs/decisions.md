@@ -54,7 +54,8 @@ It uses [OpenFreeMap](https://openfreemap.org) with the colorful Liberty style, 
 
 Turned down: MapTiler, Protomaps' own service and Mapbox, which all need an account or a key.
 
-Borders come from OpenStreetMap and can look different from a country's official maps.
+On the street map, borders come from OpenStreetMap. The country outlines that ship with the app come from Natural
+Earth. Both can look different from a country's official maps.
 
 ## The security rule covers everything, including the map
 
@@ -64,15 +65,16 @@ map service that pointed to another server: before the change the requests arriv
 
 ## Privacy is what it says first
 
-Privacy is why Traces exists, so the app says so before anything else. Four promises are written once, in
-`src/ui/Privacy.tsx`: the files stay on the iPhone, they stay in the person's own folder, nothing tracks them, and the
-street map is the one exception. All four are in **About Traces** at the end of the Data tab, in the only card tinted
-in the app's green. The welcome of a first visit leads with the first three: the owner chose on 22 December 2026 to
-mention the street map only in the Data tab. Without that exception next to it, the welcome's line about tracking
-doesn't claim that every other website is blocked, because the street map is on from the start. The card in the Data
-tab also names what the promises leave out: GitHub Pages, which delivers the page, sees when it is opened, like any
-website. It has no link to the code, as the owner chose. `tests/privacy.test.ts` holds the security rule to the
-promise that every other website is blocked.
+Privacy is why Traces exists, so the app says so before anything else. Three promises are written once, in
+`src/ui/Privacy.tsx`: the files stay on the iPhone, they stay in the person's own folder, and nothing tracks them. The
+welcome of a first visit leads with them, and they come back in the **Private by design** card below **About Traces**,
+at the end of the Data tab, the only card tinted in the app's green.
+
+The street map, the one outside address, is explained in the Data tab's Street map card and not among the promises,
+as the owner chose on 22 December 2026. A map whose streets were switched off shows the same text when it offers to
+turn them on (`src/map/MapFrame.tsx`). So no promise says that every other website is blocked, which wouldn't be true next to a street map
+that is on from the start. The app doesn't link to its code or name GitHub Pages, also the owner's choice; the README
+says what GitHub sees. `tests/privacy.test.ts` checks that the security rule allows no other outside address.
 
 ## Names of places come from the person
 
@@ -108,8 +110,10 @@ loaded data deletes it too.
 
 ## Overlapping saves repair gaps
 
-Each shortcut saves the last seven days and not only today, because an iPhone regularly skips a run. The rules for
-files that disagree are in [files.md](files.md).
+An iPhone regularly skips a run, so saves overlap or can be repeated. Save steps saves the last 20 years on every run,
+and Save photo places and Save calendar save the last seven days, not only today. Save places adds one line per save,
+and a missing day of screen time gets a button in the Data tab. The rules for files that disagree are in
+[files.md](files.md).
 
 ## It looks like Liquid Glass
 
@@ -168,16 +172,39 @@ domain.
 
 The Health app keeps every step for years, so steps don't need saving on a schedule: any later run catches up. The
 owner chose on 22 December 2026 to save them by hand. Once yesterday is missing, the Data tab says so, with a button
-that runs Save steps from the right day. The button is a `shortcuts://` link, which only opens the Shortcuts app on the
-same iPhone and hands it a day ([Apple](https://support.apple.com/guide/shortcuts/run-a-shortcut-from-a-url-apd624386f42/ios)). With no steps yet, it asks for every step since 2000, so no
-separate shortcut for past years is needed.
+that runs Save steps. The button is a `shortcuts://` link, which only opens the Shortcuts app on the same iPhone
+([Apple](https://support.apple.com/guide/shortcuts/run-a-shortcut-from-a-url-apd624386f42/ios)).
+
+Save steps takes nothing in and always saves everything: three searches, each over the last 20 years with its unit
+set, into one file, `health-all.txt`, that each run replaces. So any run fills any gap, the first run brings the past
+years, and the folder holds one steps file instead of one for each run. A version that took the day to start from
+found nothing on the iPhone: a date handed from an If into the Health search came out empty, and so did searches
+without a unit. A run may take longer this way. Only a fixed "in the last 7 days" with the unit count was tried on
+the iPhone, and it found the steps. The 20-year version isn't confirmed yet.
 
 Screen time is different, because the iPhone keeps only about four weeks of it. It saves itself every day at 11:00,
-when the phone is more likely to be in use than at 6:00. A missing day shows in the Data tab, with a button that saves
-that day. The logic is `catchUp` in `src/data/catchUp.ts`.
+when the phone is more likely to be in use than at 6:00. When the newest saved day is older than the day before yesterday, the
+Data tab shows the next day, with a button that hands Save screen time that day. A gap before the newest saved day
+gets no button and shows only in Last 30 days. The logic is `catchUp` in `src/data/catchUp.ts`.
 
 Turned down: starting either one whenever an everyday app is opened. The phone is surely unlocked then, but the
 shortcut runs many times a day.
+
+## Loading skips files that haven't changed
+
+A year of shortcuts leaves about 850 small files in the folder, and every load read all of them again. Since
+22 December 2026 a file read before is skipped when its size and the moment of its last change are the same, the reader
+is the same (`READER` in `src/data/parse.ts`), and it had no problem. Every save changes the size or that moment, so an
+updated file is always read. A browser that gives no moment of change gets every file read, and **Read all files
+again** in the Data tab reads them all anyway.
+
+The blue box at the top of the Data tab also says when names and notes changed since the last backup, or have no backup yet, with the button
+that saves one, because the card that said so sits far down the tab.
+
+While files load, a notice shows how many are read, with a bar, and then that what was found is stored. Only that
+notice follows the count, and the list of loaded files is drawn again only when it changes, so a large folder never
+stalls the page. A made-up folder of 813 files loaded in under a second and a half on a laptop, and the page never
+stopped for more than a tenth of a second. Screen time is stored in two steps for all days, not two for each day.
 
 ## One places file per month
 
@@ -221,7 +248,8 @@ empty at the new address and was filled again from the folder, and backups that 
 forwards the old repository page, but not the old web address.
 
 The name and icon appear only where someone meets the app, and at the end of the Data tab, whose version is the time
-the running copy was built. A first visit opens with a welcome screen, once, the way Apple's own apps greet: the icon,
-one line on what the app does, its privacy promises, and two buttons, *Look around* and *Use my own data*. A small welcome above the
-made-up data came first, but on a phone it sat below the map, against the tab bar, and wasn't seen. It stays as a
-reminder that the data is made up. Screen headers keep the name of the screen, as in Apple's own apps.
+the running copy was built, in the phone's own time. A first visit opens with a welcome screen, once and only while
+the sample data is shown, the way Apple's own apps greet: the icon, the name, *Where the days go*, one line on what
+the app does, its three privacy promises, and two buttons, *Look around* and *Use my own data*. A small welcome above
+the sample data came first, but on a phone it sat below the map, against the tab bar, and wasn't seen. It stays as a
+reminder that the data is a sample. Screen headers keep the name of the screen, as in Apple's own apps.

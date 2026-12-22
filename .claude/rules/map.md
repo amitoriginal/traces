@@ -8,7 +8,8 @@ paths:
 
 # Maps
 
-There are two base maps. Country outlines ship with the app. The street map comes from OpenFreeMap (Liberty style)
+There are two base maps. Country outlines from Natural Earth (`world-atlas`) ship with the app, and only the README
+credits them. The street map comes from OpenFreeMap (Liberty style)
 and is loaded only while its switch is on. It is on unless the person turns it off.
 
 ## Keep these, they each fixed a real problem
@@ -48,6 +49,9 @@ and is loaded only while its switch is on. It is on unless the person turns it o
 - Outlines fade out close up. They are rough enough to put a coastal city in the sea.
 - The street map writes city names itself. Names the person chose are shown there too, unless
   a larger place with a name is in the way.
+
+- Switched off, the Day and Map maps show a **Show streets** button. It shows `STREETS_NOTE` first, with Turn on and
+  Not now (`MapFrame.tsx`).
 
 ## Check after a change
 

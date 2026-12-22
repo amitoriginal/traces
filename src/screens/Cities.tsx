@@ -21,7 +21,7 @@ const FEW_DAYS = 10
 const MOST_SPOTS = 3
 
 const dayCount = (n: number, kind = 'day') => `${n} ${kind}${n === 1 ? '' : 's'}`
-const listed = (texts: string[]) => texts.join(', ').replace(/, ([^,]*)$/, ' and $1')
+const listed = (texts: string[]) => (texts.length > 1 ? `${texts.slice(0, -1).join(', ')} and ${texts.at(-1)}` : texts.join(''))
 
 interface City { area: Area; color: string; days: DayKey[] }
 
@@ -207,7 +207,7 @@ export function Cities({ model, onDay }: { model: Model; onDay: (day: DayKey) =>
       {city ? (
         <Card title="Side by side">
           <p className="small">
-            Averages of whole days: {daysIn(cities)}. Days with a journey belong to both ends, so they are left out.{markedHere && ' So are the days you marked.'}
+            Averages of whole days: {daysIn(cities)}. Days with a journey count for both cities, so they are left out.{markedHere && ' So are the days you marked.'}
             {cities === both && !!visited?.days.length && ` With only ${dayCount(visited.days.length, 'whole day')} in this period, ${visited.area.name} is not compared.`}
           </p>
           <Versus title="Steps a day" cities={cities} value={average(steps)} show={formatCount} />
@@ -221,13 +221,13 @@ export function Cities({ model, onDay }: { model: Model; onDay: (day: DayKey) =>
                   <p className="small">You spend most weekends in {atWeekend.name}. These are only the weekdays: {daysIn(onWeekdays)}.</p>
                   <Versus title="Steps on weekdays" cities={onWeekdays} value={average(steps)} show={formatCount} />
                 </>
-              ) : <p className="small">You spend most weekends in {atWeekend.name}, and there was no whole weekday there in this period. So nobody can say which of the two makes the difference.</p>}
+              ) : <p className="small">You spend most weekends in {atWeekend.name}, and there was no whole weekday there in this period. So the city and the weekend cannot be told apart.</p>}
             </div>
           )}
         </Card>
       ) : <Card title="Side by side"><p className="small">There was only one city in the last 12 months. As soon as there are saves in a second one, both are compared here.</p></Card>}
 
-      <Card title="A typical day" note={`Where you are on at least half of the days. At other times it changes from day to day.${unnamed.length ? ' Give your places a name in the Day tab, and they show up here.' : ''}`}>
+      <Card title="A typical day" note={`Where you are on at least half of the days. At other times it changes from day to day.${unnamed.length ? ' Name your places in the Day or Map tab to see their names here.' : ''}`}>
         {typicalDays}
       </Card>
 
@@ -240,7 +240,7 @@ export function Cities({ model, onDay }: { model: Model; onDay: (day: DayKey) =>
                 <div><dd>{formatSpan(recent.reduce((sum, j) => sum + j.minutes, 0))}</dd><dt>on the way, in {recent.length} {recent.length === 1 ? 'journey' : 'journeys'}</dt></div>
               </dl>
               {usual && <ul className="list directions">{[home, city].map(to => <Direction key={to.id} to={to} journeys={recent.filter(j => j.to === to.id)} />)}</ul>}
-              <h3 className="list-title">Newest journeys</h3>
+              <h3 className="list-title">Recent journeys</h3>
               <ul className="list">
                 {recent.slice(0, MOST_JOURNEYS).map(j => (
                   <li key={j.left.at}>
@@ -260,7 +260,7 @@ export function Cities({ model, onDay }: { model: Model; onDay: (day: DayKey) =>
       )}
 
       {homeChosen && !data.isSample && (
-        <Card title="Home city" note="Decides which city counts as home here and in the findings of the overview.">
+        <Card title="Home city" note="Decides which city counts as home here and in the Overview findings.">
           <div className="split">
             <span>Home</span>
             <Select label="Home city" value={home.id} options={areas.slice(0, 12).map(a => [a.id, a.name])} onChange={id => chooseHome(areas.find(a => a.id === id)!)} />

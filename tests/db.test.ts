@@ -1,6 +1,7 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { backupSaved, chooseHome, db, deleteEverything, loadFiles, markDay, nameSpot, nameTrip, readEntries, readHome, writeNote } from '../src/data/db'
+import { READER } from '../src/data/parse'
 import { countEntries } from '../src/data/entries'
 import { readSetting, setSetting } from '../src/data/settings'
 
@@ -23,8 +24,48 @@ it('loads a whole folder, and loading it again changes nothing', async () => {
   expect((await db.meta.get('savedAt'))?.value).toBe('2026-12-16T22:00:00Z')
 
   const again = await loadFiles(folder)
-  expect(again.placesAdded).toBe(0)
+  expect(again).toMatchObject({ filesRead: 0, skipped: 4, placesAdded: 0 })
   expect([await db.days.count(), await db.points.count(), await db.screen.count()]).toEqual([3, 2, 2])
+})
+
+describe('loading again', () => {
+  const saved = (name: string, text: string, lastModified: number) => new File([text], name, { lastModified })
+  const places = (lines: number, at: number) => saved('places-2026-12.txt', Array.from({ length: lines }, (_, i) => `2026-12-16T0${i}:00:00Z | 38.72 | -9.14 | Lisbon`).join('\n'), at)
+
+  it('skips files that haven\'t changed, and reads one again once it grows or is saved again', async () => {
+    const screen = saved('screentime-2026-12-15.txt', 'Safari (1h)', 1000)
+    expect(await loadFiles([places(1, 1000), screen])).toMatchObject({ filesRead: 2, skipped: 0 })
+    expect(await loadFiles([places(1, 1000), screen])).toMatchObject({ filesRead: 0, skipped: 2 })
+    expect(await loadFiles([places(2, 2000), screen])).toMatchObject({ filesRead: 1, skipped: 1, placesAdded: 1 })
+    // Saved again with the same size: only the moment of its last change tells, and it is enough.
+    expect(await loadFiles([saved('screentime-2026-12-15.txt', 'Safari (2h)', 3000)])).toMatchObject({ filesRead: 1, skipped: 0 })
+    expect((await db.screen.toArray()).map(r => r.seconds)).toEqual([7200])
+  })
+
+  it('reads every file when asked, after the reader changed, or without a moment of change', async () => {
+    await loadFiles([places(1, 1000)])
+    expect(await loadFiles([places(1, 1000)], { again: true })).toMatchObject({ filesRead: 1, skipped: 0 })
+    await db.files.update('places-2026-12.txt', { reader: READER - 1 })
+    expect(await loadFiles([places(1, 1000)])).toMatchObject({ filesRead: 1, skipped: 0 })
+    const timeless = { name: 'places-2026-12.txt', size: places(1, 0).size, text: () => places(1, 0).text() }
+    expect(await loadFiles([timeless])).toMatchObject({ filesRead: 1, skipped: 0 })
+    expect(await loadFiles([timeless])).toMatchObject({ filesRead: 1, skipped: 0 })
+  })
+
+  it('tells how far it has come, and when it stores what it found', async () => {
+    const told: string[] = []
+    await loadFiles([places(1, 1000), saved('screentime-2026-12-15.txt', 'Safari (1h)', 1000)], { onProgress: p => told.push(`${p.done}/${p.total}${p.storing ? ' storing' : ''}`) })
+    expect(told).toEqual(['0/2', '2/2', '2/2 storing'])
+  })
+
+  it('reads a file again that had a problem, and reads everything after the data was deleted', async () => {
+    const odd = saved('screentime-2026-12-15.txt', 'Safari (3 xyz)', 1000)
+    await loadFiles([odd])
+    expect(await loadFiles([odd])).toMatchObject({ filesRead: 1, skipped: 0 })
+    await loadFiles([places(1, 1000)])
+    await deleteEverything()
+    expect(await loadFiles([places(1, 1000)])).toMatchObject({ filesRead: 1, skipped: 0, placesAdded: 1 })
+  })
 })
 
 it('replaces a Screen Time day when its file is saved again', async () => {

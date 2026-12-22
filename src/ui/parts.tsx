@@ -73,7 +73,7 @@ export function Switch({ label, checked, onChange }: { label: string; checked: b
 
 /** The change against the period before. Only marked as good where more is clearly better. */
 export function Delta({ share, days, moreIsGood = false }: { share?: number; days: number; moreIsGood?: boolean }) {
-  if (share === undefined) return <p className="delta">No full {days} days before this to compare with</p>
+  if (share === undefined) return <p className="delta">Not enough data to compare with the {days} days before</p>
   const flat = Math.round(share * 100) === 0
   return (
     <p className="delta">
