@@ -47,8 +47,9 @@ floors
 
 - Any measure can be missing. Distance can also be `distance mi` or `distance m`.
 - There must be one value per day. Repeated days mean the shortcut isn't grouping by day, and that measure is refused.
-- **The oldest day is dropped** when the file covers three days or more. "The last 7 days" starts at the time of
-  saving, so it cuts that day short.
+- **The oldest day is dropped** when the file covers three days or more. A start such as "the last 60 days" begins at
+  the time of saving, so it cuts that day short. The Data tab therefore starts Save steps two days before the newest
+  day it has.
 - **The highest total wins** when files disagree. A day's total only grows, so the highest one is the most complete.
 - The day of saving counts as unfinished. It stays out of averages until a later save includes it.
 - Health leaves out days without stairs. They count as zero floors if the file has floors at all.

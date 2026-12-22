@@ -71,10 +71,8 @@ in the app's green. The welcome of a first visit leads with the first three: the
 mention the street map only in the Data tab. Without that exception next to it, the welcome's line about tracking
 doesn't claim that every other website is blocked, because the street map is on from the start. The card in the Data
 tab also names what the promises leave out: GitHub Pages, which delivers the page, sees when it is opened, like any
-website. It links to the public code, so
-anyone can check. `tests/privacy.test.ts` holds the security rule to the promise that every other website is blocked.
-
-The link on the green card keeps the color of the text and is underlined, because blue falls below 4.5:1 contrast there.
+website. It has no link to the code, as the owner chose. `tests/privacy.test.ts` holds the security rule to the
+promise that every other website is blocked.
 
 ## Names of places come from the person
 
@@ -165,6 +163,21 @@ GitHub Pro for Pages, and the website would stay public anyway.
 Everything under one `github.io` account shares a single storage area in the browser. Another page published by the
 same account could read what this app stored. Publish nothing there that you don't trust, or give the app its own
 domain.
+
+## Steps by hand, screen time at 11:00
+
+The Health app keeps every step for years, so steps don't need saving on a schedule: any later run catches up. The
+owner chose on 22 December 2026 to save them by hand. Once yesterday is missing, the Data tab says so, with a button
+that runs Save steps from the right day. The button is a `shortcuts://` link, which only opens the Shortcuts app on the
+same iPhone and hands it a day ([Apple](https://support.apple.com/guide/shortcuts/run-a-shortcut-from-a-url-apd624386f42/ios)). With no steps yet, it asks for every step since 2000, so no
+separate shortcut for past years is needed.
+
+Screen time is different, because the iPhone keeps only about four weeks of it. It saves itself every day at 11:00,
+when the phone is more likely to be in use than at 6:00. A missing day shows in the Data tab, with a button that saves
+that day. The logic is `catchUp` in `src/data/catchUp.ts`.
+
+Turned down: starting either one whenever an everyday app is opened. The phone is surely unlocked then, but the
+shortcut runs many times a day.
 
 ## One places file per month
 

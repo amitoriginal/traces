@@ -20,7 +20,8 @@ means other people wrote about it. **Tested** means it was tried with this app o
 | Fact | What it means here | How sure |
 |---|---|---|
 | Most triggers can run without asking | Shortcuts can save by themselves | [Apple](https://support.apple.com/guide/shortcuts/add-automations-apdfbdbd7123/ios) |
-| **Health can't be read from 10 minutes after locking until the next unlock** | The steps shortcut starts when an everyday app is opened, never at a fixed time | [Apple](https://support.apple.com/guide/security/sec88be9900f/web) |
+| **Health can't be read from 10 minutes after locking until the next unlock** | Steps are saved by hand, from the Data tab, never at a fixed time | [Apple](https://support.apple.com/guide/security/sec88be9900f/web) |
+| A link can run a shortcut by its name and hand it text: `shortcuts://run-shortcut` | The Data tab's buttons run Save steps and Save screen time from the right day | [Apple](https://support.apple.com/guide/shortcuts/run-a-shortcut-from-a-url-apd624386f42/ios), for iOS 27 |
 | A locked iPhone can't show permission questions, so the shortcut just stops | Run every shortcut once by hand | [Reported](https://note.com/corestudio/n/nc13765a3c47e?hl=en) |
 | iOS 27 has a switch for each shortcut named Allow Running When Locked | It is part of the setup steps | [Apple](https://support.apple.com/guide/shortcuts/add-automations-apdfbdbd7123/ios) |
 | Location works from a locked phone | Places are saved at fixed times | [Reported](https://note.com/corestudio/n/nc13765a3c47e?hl=en) on iOS 27.0 |

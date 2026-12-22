@@ -1,8 +1,5 @@
 import { Glyph, type GlyphName } from './parts'
 
-/** Where anyone can read what the app does. */
-export const CODE = 'https://github.com/amitoriginal/traces'
-
 /**
  * What Traces promises about privacy. The welcome and the About section in the Data tab both show it, so it is written
  * once. Every sentence must stay true: a new outside address or anything that sends data changes it.

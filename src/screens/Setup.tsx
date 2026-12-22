@@ -62,11 +62,18 @@ const GUIDES: Guide[] = [
     title: '2. Save steps',
     actions: (
       <>
+        <li><b>Receive</b> Text input. If there's no input: Continue</li>
+        <li>
+          <b>If</b> <V>Shortcut Input</V> has any value:
+          <ul><li><b>Get Dates from Input</b>, then <b>Set Variable</b>: name it Start</li></ul>
+          Otherwise:
+          <ul><li><b>Adjust Date</b>: subtract 60 days from Current Date, then <b>Set Variable</b>: Start</li></ul>
+        </li>
         <li>
           <b>Find Health Samples</b>
           <ul>
             <li>Type is Steps</li>
-            <li>Start Date is in the last 7 days</li>
+            <li>Start Date is after <V>Start</V></li>
             <li>Group by: Day, Fill Missing: off</li>
           </ul>
         </li>
@@ -82,35 +89,41 @@ const GUIDES: Guide[] = [
         {SAVE_FILE}
       </>
     ),
-    run: <p>App, then choose an app you open every day, and Is Opened. Do not use a fixed time: an iPhone blocks Health while it is locked.</p>,
-    history: <p>For your past steps, change “7 days” to “5 years” in all three places and the name to health-history. Run it once, then change both back.</p>,
+    run: <p>By hand, so name it exactly “Save steps”. When your steps are behind, the Data tab says so, with a button that runs this shortcut from the right day. The Health app keeps every step, so nothing is lost in between. Don't give it a fixed time: an iPhone blocks Health while it is locked.</p>,
+    history: <p>The first time, the button asks for every step since 2000, so your past years come in with one run. If it stops because of the amount of data, turn on Settings › Apps › Shortcuts › Advanced › Allow Sharing Large Amounts of Data.</p>,
     check: <p>Open the file. Under each word there should be a list of dates, then the same number of values.</p>,
   },
   {
     title: '3. Save screen time',
     actions: (
       <>
-        <li><b>Adjust Date</b>: subtract 1 day from Current Date</li>
+        <li><b>Receive</b> Text input. If there's no input: Continue</li>
         <li>
-          <b>Format Date</b>: Adjusted Date
-          <ul><li>Date Format: Custom, Format String: <code>yyyy-MM-dd</code></li></ul>
+          <b>If</b> <V>Shortcut Input</V> has any value:
+          <ul><li><b>Get Dates from Input</b>, then <b>Set Variable</b>: name it Day</li></ul>
+          Otherwise:
+          <ul><li><b>Adjust Date</b>: subtract 1 day from Current Date, then <b>Set Variable</b>: Day</li></ul>
         </li>
+        <li><b>Adjust Date</b>: Get Start of Day of <V>Day</V>. Then <b>Set Variable</b>: Day</li>
+        <li><b>Adjust Date</b>: add 1 day to <V>Day</V></li>
         <li>
           <b>Get App &amp; Website Activity</b>
-          <ul><li>Yesterday, Type: Apps</li></ul>
+          <ul><li>in between <V>Day</V> and <V>Adjusted Date</V>, Type: Apps</li></ul>
         </li>
         <li><b>Text</b>: <V>App &amp; Website Activity</V></li>
+        <li>
+          <b>Format Date</b>: <V>Day</V>
+          <ul><li>Date Format: Custom, Format String: <code>yyyy-MM-dd</code></li></ul>
+        </li>
         <li><b>Set Name</b> of the Text: screentime-<V>Formatted Date</V></li>
         {SAVE_FILE}
       </>
     ),
-    run: <p>Time of Day, 6:00, every day. The iPhone keeps only about four weeks of screen time, so older days cannot be added later.</p>,
+    run: <p>Time of Day, 11:00, every day, and name it exactly “Save screen time”. If a day goes missing, the Data tab says so, with a button that saves that day. The iPhone keeps only about four weeks of screen time, so older days cannot be added later.</p>,
     extra: (
       <>
-        <p>Hour by hour, so Day and Map can show when and where you used your phone. Replace actions 1 to 4 with these:</p>
+        <p>Hour by hour, so Day and Map can show when and where you used your phone. Replace actions 4 to 6 with these:</p>
         <ol className="steps">
-          <li><b>Adjust Date</b>: subtract 1 day from Current Date</li>
-          <li><b>Adjust Date</b>: Get Start of Day of that date. Then <b>Set Variable</b>: Day</li>
           <li>
             <b>Repeat</b> 24 times. Put these inside:
             <ul>
@@ -123,9 +136,8 @@ const GUIDES: Guide[] = [
             <pre>hour <V>Hour</V>{'\n'}<V>App &amp; Website Activity</V></pre>
           </li>
           <li><b>Combine Text</b>: <V>Repeat Results</V>, with New Lines</li>
-          <li><b>Format Date</b>: <V>Day</V>, as <code>yyyy-MM-dd</code></li>
         </ol>
-        <p>Then name and save the Combined Text as before.</p>
+        <p>Then format the date, and name and save the Combined Text as before.</p>
       </>
     ),
     check: <p>The file should have one app on each line, such as “Safari (1h 35m)”.</p>,
@@ -227,6 +239,7 @@ export function Setup({ guides, onGuides, onBack }: { guides: string[]; onGuides
           <li>Run each shortcut once by hand and choose <b>Always Allow</b>. A locked iPhone cannot show these questions later.</li>
           <li>On iOS 27, open the shortcut, tap <b>Edit</b>, then <b>Automation</b>, and choose when it runs. Then, under Info › Privacy, turn on <b>Allow Running When Locked</b>.</li>
           <li>On iOS 26, use the <b>Automation</b> tab instead: tap +, choose when it runs, then <b>Run Immediately</b>.</li>
+          <li>Save steps is the exception: it needs no automation, because the Data tab runs it when your steps are behind.</li>
         </ol>
       </section>
     </>

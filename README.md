@@ -7,7 +7,8 @@ It has never once brought this up, so I built a web page that does.
 
 ![Three screens of the app: a day on a 3D map, a map of places, and weeks between two cities](docs/screenshot.webp)
 
-<sub>The person in the pictures is made up, and so is the long way home every Friday. Map by [OpenFreeMap](https://openfreemap.org) © [OpenMapTiles](https://www.openmaptiles.org/), data from [OpenStreetMap](https://www.openstreetmap.org/copyright).</sub>
+<sub>The person in the pictures is made up, and so is the long way home every Friday. Map by [OpenFreeMap](https://openfreemap.org) © [OpenMapTiles](https://www.openmaptiles.org/), data from [OpenStreetMap](https://www.openstreetmap.org/copyright). Country borders from
+[Natural Earth](https://www.naturalearthdata.com/), whose maps are free for anyone.</sub>
 
 **[Open the app](https://amitoriginal.github.io/traces/).** It says hello once, then starts with the made-up person, so
 you can look around before telling it anything about yourself.
@@ -30,7 +31,8 @@ The controls are made of glass that looks like Apple's, so your bad habits have 
 
 ## How it works
 
-1. Apple's Shortcuts app quietly saves your data to a folder in iCloud Drive.
+1. Apple's Shortcuts app quietly saves your data to a folder in iCloud Drive. Steps wait for a tap, because the Health
+   app keeps them anyway and the **Data** tab tells you when they're behind.
 2. You open this page, go to **Data**, tap **Load** and pick the folder.
 3. Charts happen.
 

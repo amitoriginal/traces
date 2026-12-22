@@ -87,6 +87,8 @@ A push to `main` publishes the app to https://amitoriginal.github.io/traces/ (`.
 - Each build carries its own time, so a local build never has the same file names as the published one. To check
   what is live, compare the version at the end of the Data tab, not the file names.
 - A page opened over plain Wi-Fi (`http://192.168…`) has no offline use, because that needs HTTPS.
+- The Data tab runs Save steps and Save screen time by their names (`src/ui/shortcuts.ts`). The setup guide and the
+  descriptions for Siri must use exactly those names, or the buttons find nothing.
 - The app was called My Dashboard until 21 December 2026. Backups from then carry that name as their marker, so
   `parseBackup` keeps accepting it.
 - The icon is drawn in `public/icon.svg`. The PNGs next to it are exported from it at 180, 192 and 512 px, and the

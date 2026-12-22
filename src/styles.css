@@ -692,7 +692,38 @@ button,
   font-size: 1.06rem;
 }
 
+/* What the shortcuts could still add, in the app's blue, the color of what can be done. */
+.catch-up {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--tint) 7%, var(--surface));
+}
+
+.catch-up-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.catch-up-row p {
+  flex: 1 1 11em;
+}
+
 /* Buttons */
+
+/* A link that starts a shortcut looks like any other button. */
+a.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink);
+  text-decoration: none;
+}
 
 .button {
   min-height: 44px;
@@ -859,10 +890,6 @@ button,
   gap: 14px;
 }
 
-/* Blue would fall below 4.5:1 on the green, so the link keeps the text's color and its underline. */
-.card.privacy a {
-  color: var(--ink);
-}
 
 .tag {
   flex: none;

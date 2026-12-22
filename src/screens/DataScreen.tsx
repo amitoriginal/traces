@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
+import { catchUp } from '../data/catchUp'
 import { addDays, formatDay } from '../data/dates'
 import { backupSaved, db, deleteEverything } from '../data/db'
 import { countEntries, describeEntries, toBackupText } from '../data/entries'
@@ -11,7 +12,9 @@ import { BUILT } from '../built'
 import { formatMoment, formatVersion } from '../ui/format'
 import type { FileLoader } from '../ui/loader'
 import { Card, Glyph, Switch } from '../ui/parts'
-import { CODE, Promises } from '../ui/Privacy'
+import { Promises } from '../ui/Privacy'
+import { runShortcut, SAVE_SCREEN_TIME, SAVE_STEPS } from '../ui/shortcuts'
+import { useToday } from '../ui/useToday'
 
 const DAYS = 30
 
@@ -74,6 +77,34 @@ function YourEntries({ model }: { model: Model }) {
   )
 }
 
+/**
+ * What the shortcuts could still add, above the button that loads it. Steps are saved by hand, and screen time saves
+ * itself at 11:00, so a missing day of it means a save went wrong. Each button runs its shortcut from the right day.
+ */
+function CatchUpLines({ model }: { model: Model }) {
+  const today = useToday()
+  if (model.data.isSample) return null
+  const { steps, screen } = catchUp(model.data, today)
+  if (!steps && !screen) return null
+  return (
+    <div className="catch-up">
+      {steps && (
+        <div className="catch-up-row">
+          <p>{steps.ends ? `Your steps end on ${formatDay(steps.ends)}.` : 'No steps yet.'}</p>
+          <a className="button" href={runShortcut(SAVE_STEPS, steps.from)}>Run {SAVE_STEPS}</a>
+        </div>
+      )}
+      {screen && (
+        <div className="catch-up-row">
+          <p>Screen time is missing from {formatDay(screen)}.</p>
+          <a className="button" href={runShortcut(SAVE_SCREEN_TIME, screen)}>Save {formatDay(screen)}</a>
+        </div>
+      )}
+      <p className="small">Run what is needed, then load your folder.</p>
+    </div>
+  )
+}
+
 export function DataScreen({ model, loader, onSetup }: { model: Model; loader: FileLoader; onSetup: () => void }) {
   const files = useLiveQuery(() => db.files.orderBy('name').reverse().toArray(), [])
   const withProblems = files?.filter(f => f.problems.length) ?? []
@@ -88,6 +119,7 @@ export function DataScreen({ model, loader, onSetup }: { model: Model; loader: F
   return (
     <>
       <Card title="Load your files" note="Files are read on this device and never uploaded. Loading again only adds what is new.">
+        <CatchUpLines model={model} />
         <div className="stack">
           <button className="button main" onClick={loader.pickFolder} disabled={reading}>Load Traces folder</button>
           <button className="button" onClick={loader.pickFiles} disabled={reading}>Choose files instead</button>
@@ -95,7 +127,7 @@ export function DataScreen({ model, loader, onSetup }: { model: Model; loader: F
       </Card>
 
       <Card title="Save data from your iPhone">
-        <p className="small">Five shortcuts save your places, steps, screen time, photo locations and calendar to iCloud Drive by themselves.</p>
+        <p className="small">Five shortcuts save your places, steps, screen time, photo locations and calendar to iCloud Drive. All but steps run by themselves.</p>
         <div className="stack"><button className="button" onClick={onSetup}>Show me how</button></div>
       </Card>
 
@@ -151,7 +183,7 @@ export function DataScreen({ model, loader, onSetup }: { model: Model; loader: F
         </div>
         <p>Traces shows your days to you, and to nobody else.</p>
         <Promises inDataTab />
-        <p className="card-note">The code is public, so anyone can check all of this: <a href={CODE}>the code on GitHub</a>. The page itself comes from GitHub Pages, which sees when it is opened, like any website. Country outlines: Natural Earth.</p>
+        <p className="card-note">The page itself comes from GitHub Pages, which sees when it is opened, like any website.</p>
         {!model.data.isSample && <div className="stack"><button className="button danger" onClick={remove}>Delete all loaded data</button></div>}
       </section>
     </>
