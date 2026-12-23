@@ -27,6 +27,7 @@ what was tried on an iPhone and what comes next, not only details of the code.
 | `npm run dev` | Work on the app. The security rule and offline use don't exist here |
 | `npm run phone` | Build it and serve it to an iPhone on the same Wi-Fi |
 | `npm run lint`, `npm test`, `npm run build` | Run all three before a commit. `build` also checks types |
+| `node scripts/city-names.mjs <file>` | Renew the list of cities from GeoNames. The script says where the file comes from |
 
 A push to `main` publishes the app to https://amitoriginal.github.io/traces/ (`.github/workflows/publish.yml`).
 
@@ -34,7 +35,7 @@ A push to `main` publishes the app to https://amitoriginal.github.io/traces/ (`.
 
 - **Data stays on the device.** The only outside address is `https://tiles.openfreemap.org`, and only while the
   street map is switched on. It is on unless the person turns it off, as the owner chose. Ask the owner before adding any other address. That includes
-  analytics, web fonts and looking up place names. Such a change also touches `POLICY` in `vite.config.ts` and its
+  analytics, web fonts and looking up place names, for which the app has a list of cities of its own. Such a change also touches `POLICY` in `vite.config.ts` and its
   check in `tests/privacy.test.ts`, `STREETS_NOTE` in `src/map/MapFrame.tsx` and the privacy promises in
   `src/ui/Privacy.tsx`, which the welcome and the Data tab show. Every promise there must stay true. As the owner chose
   on 22 December 2026, the promises leave out the street map, which its card in the Data tab explains, and the app
@@ -95,6 +96,9 @@ A push to `main` publishes the app to https://amitoriginal.github.io/traces/ (`.
   in `src/data/parse.ts`, or phones keep what the old reader made of their unchanged files.
 - The app runs Save steps, Save steps year, Save screen time and Show photos by their names (`src/ui/shortcuts.ts`). The
   setup guide and the descriptions for Siri in `docs/shortcuts.md` must use exactly those names, or the buttons find nothing.
+- An area without a name of its own is called "Near Graz". In a sentence use `inSentence` from `src/stats/areas.ts`, and in
+  a list `areaList`, or the app says "in Near Graz". Only the city itself goes into the search (`city`), because "30 km
+  from Graz" would be found by its number.
 - `scrollTo` returns a promise in newer browsers. An effect that hands it back, as in `useEffect(() => scrollTo(0, 0))`,
   breaks the page when it is left. Write it in braces.
 - The app was called My Dashboard until 21 December 2026. Backups from then carry that name as their marker, so

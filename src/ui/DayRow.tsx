@@ -1,6 +1,7 @@
 import { addDays, formatDay, weekday } from '../data/dates'
 import { MARK_NAMES } from '../data/entries'
 import type { DayKey } from '../data/types'
+import { areaList } from '../stats/areas'
 import type { DiaryDay } from '../stats/diary'
 import { formatCount, listed } from './format'
 
@@ -13,7 +14,7 @@ const MOST_NAMED = 4
 /** One day as a line: where it was spent, its named places, its numbers, and what the person wrote about it. */
 export function DayRow({ line, also = [], onDay }: { line: DiaryDay; also?: string[]; onDay: (day: DayKey) => void }) {
   const { day, areas, places, record, photos, note, mark } = line
-  const where = listed(areas.map(a => a.name), MOST_NAMED)
+  const where = areaList(areas, MOST_NAMED)
   const named = listed(places.map(p => p.name), MOST_NAMED)
   const facts = [
     record?.steps !== undefined && `${formatCount(record.steps)} ${record.inProgress ? 'steps so far' : 'steps'}`,

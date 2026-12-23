@@ -1,5 +1,5 @@
 import { addDays, isWeekend } from '../data/dates'
-import type { Area } from './areas'
+import { inSentence, type Area } from './areas'
 import { mainCities, SECOND_CITY, weekendCity } from './cities'
 import { compare, mean, median, weekendSplit, within, type Comparison, type DayValue } from './daily'
 
@@ -99,7 +99,7 @@ export function findInsights(input: InsightInput): Insight[] {
     unclear: 'Weekends and weekdays look alike',
     topic: 'Weekends against weekdays',
     basedOn: `${weekend.length} weekend days and ${weekdays.length} weekdays`,
-    note: atWeekend && `You spend most weekends in ${atWeekend.name}, so the city can be the reason too.`,
+    note: atWeekend && `You spend most weekends in ${inSentence(atWeekend)}, so the city can be the reason too.`,
     leftOut: markedIn(everyDay),
   }))
 
@@ -113,11 +113,11 @@ export function findInsights(input: InsightInput): Insight[] {
     const between = count(tens(c?.difference ?? 0))
     const kind = atWeekend ? 'weekdays' : 'days'
     found.push(describe('cities', c, {
-      more: `${between} more steps on ${kind} in ${a.name} than in ${b.name}`,
-      fewer: `${between} fewer steps on ${kind} in ${a.name} than in ${b.name}`,
-      unclear: `${atWeekend ? 'Weekdays' : 'Days'} in ${a.name} and ${b.name} look alike`,
-      topic: `${atWeekend ? 'Weekdays' : 'Days'} in ${a.name} against ${b.name}`,
-      basedOn: `${inA.length} ${kind} in ${a.name} and ${inB.length} in ${b.name}`,
+      more: `${between} more steps on ${kind} in ${inSentence(a)} than in ${inSentence(b)}`,
+      fewer: `${between} fewer steps on ${kind} in ${inSentence(a)} than in ${inSentence(b)}`,
+      unclear: `${atWeekend ? 'Weekdays' : 'Days'} in ${inSentence(a)} and ${inSentence(b)} look alike`,
+      topic: `${atWeekend ? 'Weekdays' : 'Days'} in ${inSentence(a)} against ${inSentence(b)}`,
+      basedOn: `${inA.length} ${kind} in ${inSentence(a)} and ${inB.length} in ${inSentence(b)}`,
       leftOut: markedIn(daysIn(a, allRows)) + markedIn(daysIn(b, allRows)),
     }))
   } else if (home) {
@@ -126,11 +126,11 @@ export function findInsights(input: InsightInput): Insight[] {
     const c = compare(away, atHome)
     const whenAway = count(tens(c?.difference ?? 0))
     found.push(describe('away', c, {
-      more: `${whenAway} more steps a day away from ${home.name}`,
-      fewer: `${whenAway} fewer steps a day away from ${home.name}`,
-      unclear: `Days away and days in ${home.name} look alike`,
-      topic: `Days away from ${home.name}`,
-      basedOn: `${away.length} days away and ${atHome.length} in ${home.name}`,
+      more: `${whenAway} more steps a day away from ${inSentence(home)}`,
+      fewer: `${whenAway} fewer steps a day away from ${inSentence(home)}`,
+      unclear: `Days away and days in ${inSentence(home)} look alike`,
+      topic: `Days away from ${inSentence(home)}`,
+      basedOn: `${away.length} days away and ${atHome.length} in ${inSentence(home)}`,
       leftOut: markedIn(everyDay.filter(d => areaOfDay.has(d.date))),
     }))
   }

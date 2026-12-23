@@ -5,7 +5,7 @@ import { chooseHome } from '../data/db'
 import { KIND_TIME, KINDS } from '../data/entries'
 import type { DayKey } from '../data/types'
 import type { Model } from '../model'
-import type { Area } from '../stats/areas'
+import { areaList, inSentence, type Area } from '../stats/areas'
 import { journeysBetween, minutesByKind, minutesPer, partsOf, partsWithin, photosOn, savesOf, startOf, stretchesOf, typicalDay, usualJourney, weekendCity, weeksOf, wholeDays, type Journey, type Part, type TypicalPart, type Whereabouts } from '../stats/cities'
 import { mean, type DayValue } from '../stats/daily'
 import { DAY_MINUTES } from '../stats/day'
@@ -24,7 +24,7 @@ const dayCount = (n: number, kind = 'day') => `${n} ${kind}${n === 1 ? '' : 's'}
 
 interface City { area: Area; color: string; days: DayKey[] }
 
-const daysIn = (cities: City[]) => listed(cities.map(({ area, days }) => `${days.length} in ${area.name}${days.length < FEW_DAYS ? ' (too few to rely on)' : ''}`))
+const daysIn = (cities: City[]) => listed(cities.map(({ area, days }) => `${days.length} in ${inSentence(area)}${days.length < FEW_DAYS ? ' (too few to rely on)' : ''}`))
 
 /** An average, and how many days it comes from. Not every day has every measure. */
 interface Average { value: number; days: number }
@@ -88,7 +88,7 @@ function Direction({ to, journeys }: { to: Area; journeys: Journey[] }) {
   if (!usual) return null
   return (
     <li className="split">
-      <span>To {to.name}</span>
+      <span>To {inSentence(to)}</span>
       <b>{usual.share >= 0.5 ? 'usually' : 'most often'} {formatDay(addDays('2024-01-01', usual.weekday), { weekday: 'long' })}, {formatClock(Math.round(usual.left / 5) * 5)}</b>
     </li>
   )
@@ -130,7 +130,7 @@ export function Cities({ model, onDay }: { model: Model; onDay: (day: DayKey) =>
   const shown = (['home', 'city', 'third', 'way', 'elsewhere'] as const).filter(w => names[w] && (w === 'home' || w === 'city' || inView.has(w)))
   const known = minutesPer(inWeek(week))
   // Places without a color of their own are at least named in the week they belong to.
-  const elsewhere = listed([...new Set(inWeek(week).filter(part => part.where === 'elsewhere').map(nameOfPart))])
+  const elsewhere = areaList(inWeek(week).filter(part => part.where === 'elsewhere').flatMap(part => areas.find(a => a.id === part.place) ?? []))
 
   // Marked days, such as a sick day, would blur what a city is usually like, so they are left out too.
   const cityOf = (area: Area, color: string): City => ({ area, color, days: wholeDays(areaOfDay, saves, journeys, ids, area.id, p.from, model.lastDay).filter(day => !marked.has(day)) })
@@ -207,7 +207,7 @@ export function Cities({ model, onDay }: { model: Model; onDay: (day: DayKey) =>
         <Card title="Side by side">
           <p className="small">
             Averages of whole days: {daysIn(cities)}. Days with a journey count for both cities, so they are left out.{markedHere && ' So are the days you marked.'}
-            {cities === both && !!visited?.days.length && ` With only ${dayCount(visited.days.length, 'whole day')} in this period, ${visited.area.name} is not compared.`}
+            {cities === both && !!visited?.days.length && ` With only ${dayCount(visited.days.length, 'whole day')} in this period, ${inSentence(visited.area)} is not compared.`}
           </p>
           <Versus title="Steps a day" cities={cities} value={average(steps)} show={formatCount} />
           <Versus title="Screen time a day" cities={cities} value={average(screen)} show={formatDuration} />
@@ -217,10 +217,10 @@ export function Cities({ model, onDay }: { model: Model; onDay: (day: DayKey) =>
               <h3>Is it the city or the weekend?</h3>
               {weekdaysThere ? (
                 <>
-                  <p className="small">You spend most weekends in {atWeekend.name}. These are only the weekdays: {daysIn(onWeekdays)}.</p>
+                  <p className="small">You spend most weekends in {inSentence(atWeekend)}. These are only the weekdays: {daysIn(onWeekdays)}.</p>
                   <Versus title="Steps on weekdays" cities={onWeekdays} value={average(steps)} show={formatCount} />
                 </>
-              ) : <p className="small">You spend most weekends in {atWeekend.name}, and there was no whole weekday there in this period. So the city and the weekend cannot be told apart.</p>}
+              ) : <p className="small">You spend most weekends in {inSentence(atWeekend)}, and there was no whole weekday there in this period. So the city and the weekend cannot be told apart.</p>}
             </div>
           )}
         </Card>
@@ -231,7 +231,7 @@ export function Cities({ model, onDay }: { model: Model; onDay: (day: DayKey) =>
       </Card>
 
       {city && (
-        <Card title={`Between ${home.name} and ${city.name}`} note="Counted from the last save in one city to the first in the other, so the real journey can be shorter. With a save when you leave and when you arrive, it is exact.">
+        <Card title={`Between ${inSentence(home)} and ${inSentence(city)}`} note="Counted from the last save in one city to the first in the other, so the real journey can be shorter. With a save when you leave and when you arrive, it is exact.">
           {recent.length ? (
             <>
               <dl className="facts">
@@ -245,7 +245,7 @@ export function Cities({ model, onDay }: { model: Model; onDay: (day: DayKey) =>
                   <li key={j.left.at}>
                     <button className="plain-row split" onClick={() => onDay(j.left.day)}>
                       <span>
-                        {formatDay(j.left.day, { weekday: 'short', day: 'numeric', month: 'short' })}, to {j.to === home.id ? home.name : city.name}
+                        {formatDay(j.left.day, { weekday: 'short', day: 'numeric', month: 'short' })}, to {inSentence(j.to === home.id ? home : city)}
                         <small className="small">{formatClock(j.left.at % DAY_MINUTES)} to {formatClock(j.arrived.at % DAY_MINUTES)}</small>
                       </span>
                       <b>{formatSpan(j.minutes)}</b>

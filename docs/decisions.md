@@ -81,6 +81,27 @@ says what GitHub sees. `tests/privacy.test.ts` checks that the security rule all
 City names arrive with the shortcut. A single place such as home has no name until the person gives it one. An online
 address lookup would send exact positions to a server.
 
+**Photos bring only a position,** so for them the app has a list of about 32,000 cities of its own
+(`src/data/cityNames.txt`). It says "near Graz", or "60 km from Graz" where no city is closer than 30 km. The first list
+of trips on the owner's iPhone was full of coordinates, so the owner chose this on 23 December 2026.
+
+- **"Near", because it is not more than that.** A large city is preferred to a village next to it, by its size and
+  distance (`src/data/cityNames.ts`), so a small town can get the name of its larger neighbor. A name from a shortcut or
+  from the person always wins, and such an area still offers **Name this area**.
+- **Two areas can be near the same large city.** Where someone has to tell them apart, on the Map, in Cities and when
+  choosing a home city, the second one is called by the next best city. A trip or a day names the large city once.
+- **A single place says where it lies itself.** An area reaches 30 km and more, so its own text would be wrong at the rim.
+- **From [GeoNames](https://www.geonames.org),** whose list has every city with more than 15,000 people. Its license, CC
+  BY 4.0, asks for a credit, which is in the README and in the list itself. Natural Earth needs none, but its list has only
+  about 7,000 places, too few outside the large cities.
+- **In the usual spelling.** GeoNames writes long vowels in many countries, as in "Ōta". Those marks are left out where
+  they only help to say a name (`scripts/city-names.mjs`, which also renews the list).
+- **Loaded only when a place needs it,** because it is about 320 KB. The sample needs none. It is kept for offline use like
+  the rest of the app, and nothing is sent anywhere.
+
+Turned down: letting the shortcut ask for the city of each photo. It would look up every photo online, and a year of
+photos already takes long.
+
 So does what a place is: home, work, family, friends or sport. Hours at each kind are counted like a city, between two
 saves there. The app never guesses a kind from the time of day, because an office at night and a home office look alike.
 

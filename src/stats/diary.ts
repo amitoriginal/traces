@@ -2,8 +2,7 @@ import { addDays, daysBetween, formatDay } from '../data/dates'
 import { KIND_NAMES, MARK_NAMES } from '../data/entries'
 import type { DayKey, DayMark, DayRecord } from '../data/types'
 import type { Model } from '../model'
-import { listed } from '../ui/format'
-import type { Area } from './areas'
+import { areaList, type Area } from './areas'
 import { savesOf, type Trip } from './cities'
 import { DAY_MINUTES, lastDayOf, tellDay, type RoutePoint, type Stop } from './day'
 import type { Spot } from './spots'
@@ -25,8 +24,10 @@ export interface DiaryDay {
   search: string
 }
 
-/** Text as it is compared, so "cafe" finds "Café". */
-const plain = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+/** Letters that are no other letter with an accent, though people who don't have them type one. */
+const LETTERS: Record<string, string> = { ø: 'o', ł: 'l', đ: 'd', ð: 'd', ı: 'i', ß: 'ss', æ: 'ae', œ: 'oe', þ: 'th' }
+/** Text as it is compared, so "cafe" finds "Café" and "tromso" finds "Tromsø". */
+const plain = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[øłđðıßæœþ]/g, letter => LETTERS[letter])
 
 const names = (days: DayKey[], options: Intl.DateTimeFormatOptions[]) => days.map(d => options.map(o => plain(formatDay(d, o)).replace(/\.$/, '')))
 /** The names of the months and weekdays in the phone's language, made once, because a diary can hold thousands of days. */
@@ -41,7 +42,7 @@ const dateWords = (day: DayKey) => [
 
 /** Every day with any data, newest first. */
 export function diaryOf(model: Model): DiaryDay[] {
-  const { data, areaOfSave, spotOf, spots, notes, tripOf } = model
+  const { data, areaOfDay, areaOfSave, spotOf, spots, notes, tripOf } = model
   const areas = new Map(model.areas.map(a => [a.id, a]))
   const records = new Map(data.days.map(d => [d.date, d]))
   const saves = Map.groupBy(savesOf(data.points, areaOfSave, spotOf), s => s.day)
@@ -71,8 +72,10 @@ export function diaryOf(model: Model): DiaryDay[] {
       events: events.get(day) ?? [],
       trip: tripOf(day),
     }
-    // An area without a name is called by its position, and nobody searches for those numbers.
-    const words = [...line.areas.filter(a => a.named).map(a => a.name), ...named.flatMap(s => [s.name, s.kind ? KIND_NAMES[s.kind] : '']), line.trip?.name, note, mark && MARK_NAMES[mark], ...line.events]
+    // The area that the day counts for belongs to them too. It can come from photos alone, and then a trip is called by it.
+    // Only names are searched for, because the numbers of a position or a distance would be taken for dates.
+    const main = areas.get(areaOfDay.get(day) ?? '')
+    const words = [...[...line.areas, ...(main ? [main] : [])].map(a => (a.named ? a.name : a.city)), ...named.flatMap(s => [s.name, s.kind ? KIND_NAMES[s.kind] : '']), line.trip?.name, note, mark && MARK_NAMES[mark], ...line.events]
     return { ...line, search: plain(words.filter(Boolean).join('\n')) }
   })
 }
@@ -113,7 +116,7 @@ const MOST_NAMED = 3
 export function tripTitle({ name, from, to }: Trip, { areas, areaOfDay }: Pick<Model, 'areas' | 'areaOfDay'>) {
   if (name) return name
   const ids = Array.from({ length: daysBetween(from, to) + 1 }, (_, i) => areaOfDay.get(addDays(from, i)))
-  return listed([...new Set(ids)].flatMap(id => areas.find(a => a.id === id)?.name ?? []), MOST_NAMED)
+  return areaList([...new Set(ids)].flatMap(id => areas.find(a => a.id === id) ?? []), MOST_NAMED)
 }
 
 /** What the days of a trip add up to, with how many of them it is known for, and whether one of them isn't over yet. */

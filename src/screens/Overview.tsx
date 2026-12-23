@@ -3,7 +3,7 @@ import { bucketTable, DailyBars } from '../charts/DailyBars'
 import { formatDay } from '../data/dates'
 import type { DayKey } from '../data/types'
 import type { Model } from '../model'
-import { daysPerArea } from '../stats/areas'
+import { daysPerArea, inLine } from '../stats/areas'
 import { buckets, bucketSize, change, mean, within } from '../stats/daily'
 import type { Insight } from '../stats/insights'
 import { formatCount, formatDuration, formatThousands } from '../ui/format'
@@ -66,7 +66,7 @@ export function Overview({ model, onDay }: { model: Model; onDay: (day: DayKey) 
         <Tile label="Distance a day" value={distanceAverage === undefined ? 'No data' : `${distanceAverage.toFixed(1)} km`} />
         <Tile label="Floors a day" value={floorAverage === undefined ? 'No data' : formatCount(floorAverage)} />
         <Tile label="Screen time a day" value={screenAverage === undefined ? 'No data' : formatDuration(screenAverage)} />
-        <Tile label="Areas visited" value={formatCount(daysByArea.size)} note={main && `Mostly ${main.name}`} />
+        <Tile label="Areas visited" value={formatCount(daysByArea.size)} note={main && `Mostly ${inLine(main)}`} />
       </div>
 
       <Card title="What stands out" note="Based on the last 12 months, whatever period is chosen above.">

@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { loadCityNames, type NameNear } from './data/cityNames'
 import { db, readHome } from './data/db'
 import { makeSample } from './data/sample'
 import { addDays, daysBetween, toDayKey } from './data/dates'
@@ -84,7 +85,7 @@ function series(days: DayRecord[], field: 'steps' | 'distanceKm' | 'floors', las
 const daysOfTrip = ({ from, to }: Trip) => Array.from({ length: daysBetween(from, to) + 1 }, (_, i) => addDays(from, i))
 
 /** Everything that does not depend on the chosen period. */
-function analyze(data: Dataset) {
+function analyze(data: Dataset, nameNear?: NameNear) {
   const lastDay = lastFullDay(data)
   if (!lastDay) return undefined
   const today = toDayKey(new Date())
@@ -92,9 +93,14 @@ function analyze(data: Dataset) {
   for (const r of data.screen) if (r.date <= lastDay) totals.set(r.date, (totals.get(r.date) ?? 0) + r.seconds)
   const steps = series(data.days, 'steps', lastDay)
   const screen = [...totals].map(([date, value]) => ({ date, value }))
-  const { areas, areaOfDay, areaOfSave } = findAreas(data.points, data.areaNames)
+  const { areas, areaOfDay, areaOfSave } = findAreas(data.points, data.areaNames, nameNear)
   const home = homeOf(areas, data.home)
-  const { spots, spotOf } = findSpots(data.points, data.spotNames)
+  // A single place says where it lies itself. An area reaches far, so its own text can be wrong for a place at its rim.
+  const nameOfArea = new Map(areas.filter(a => a.named).map(a => [a.id, a.name]))
+  const { spots, spotOf } = findSpots(data.points, data.spotNames, (spot, firstSave) => {
+    const area = nameOfArea.get(areaOfSave.get(firstSave)!)
+    return area ? `near ${area}` : nameNear?.(spot.lat, spot.lon)?.text
+  })
   const lastPlaceDay = data.points.reduce((max, p) => (p.day > max && p.day <= today ? p.day : max), lastDay)
   const { city, third } = home ? mainCities(areas, areaOfDay, home, lastPlaceDay) : {}
   // Days in a second city that is rarely visited are days away, so they can be a trip.
@@ -123,12 +129,34 @@ function withPeriod(base: NonNullable<ReturnType<typeof analyze>>, chosen?: Rang
   return { ...base, range, period: period(range, base.lastDay, base.firstDay) }
 }
 
-export function buildModel(data: Dataset, chosen?: Range): Model | undefined {
-  const base = analyze(data)
+export function buildModel(data: Dataset, chosen?: Range, nameNear?: NameNear): Model | undefined {
+  const base = analyze(data, nameNear)
   return base && withPeriod(base, chosen)
 }
 
+/** What the places are near that came without the name of a city, as photos do. Only then the list of cities is loaded. */
+function useNameNear(data: Dataset | undefined) {
+  const wanted = useMemo(() => data?.points.some(p => !p.city) ?? false, [data])
+  const [answer, setAnswer] = useState<{ nameNear?: NameNear }>()
+  useEffect(() => {
+    if (!wanted || answer) return
+    let closed = false
+    loadCityNames().then(nameNear => ({ nameNear }), error => {
+      console.warn('The names of cities could not be loaded, so positions are shown', error)
+      return {}
+    }).then(found => { if (!closed) setAnswer(found) })
+    return () => { closed = true }
+  }, [wanted, answer])
+  return { nameNear: answer?.nameNear, known: data !== undefined && (!wanted || answer !== undefined) }
+}
+
 export function useModel(data: Dataset | undefined, chosen: Range | undefined): Model | undefined {
-  const base = useMemo(() => data && analyze(data), [data])
+  const { nameNear, known } = useNameNear(data)
+  // The first screen waits for the names, so none of them changes under someone's eyes. Later nothing disappears for them.
+  const [started, setStarted] = useState(false)
+  if (known && !started) setStarted(true)
+  // One value for both, or the moment of starting would count as a change and everything would be worked out twice.
+  const ready = known || started
+  const base = useMemo(() => (data && ready ? analyze(data, nameNear) : undefined), [data, nameNear, ready])
   return useMemo(() => base && withPeriod(base, chosen), [base, chosen])
 }

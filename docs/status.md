@@ -27,8 +27,10 @@ The app is called Traces and lives at https://amitoriginal.github.io/traces/, la
 | Tidy screen time app names: invisible marks removed, User Authentication, CoreServicesUIAgent and Setup left out, InCallService counted as Phone | Automatic tests, and a real file from the iPhone |
 | The day's map on a day with a journey: stops that would cover each other show as one, with how many more, and a tap zooms in | Automatic tests, and a laptop at iPhone size, light and dark and with double text, by touch and keyboard |
 | The diary: every day in a list, the search, the month menu, trips and a trip's page, all days at a place from the Map, and coming back to where the list was left | Automatic tests, and Safari's engine and Edge on a laptop at iPhone size, light and dark and with double text. The owner's real steps and photo files gave no problem in the tests |
-| An independent review of the diary, by a second session that hadn't seen how it was made: it found 10 mistakes, all fixed | Automatic tests, one for each |
+| Two independent reviews, of the diary and of the names of cities, by a session that hadn't seen how they were made: they found 15 mistakes, all fixed | Automatic tests, one for each |
 | A screen that can't be drawn says so and offers a way back | Safari's engine and Edge on a laptop, with an error made on purpose |
+| The diary's list of trips, from the real photo files | An iPhone |
+| Names of cities for places that only photos know, on every tab, in the search and without internet | Automatic tests, and Safari's engine and Edge on a laptop. In the tests every trip in the owner's real photos got a name |
 | Ten years of days in the diary | Edge on a laptop: it opens in a tenth of a second |
 | Going to sleep, waking up and a ride in the car on the Day tab | Automatic tests, and a laptop at iPhone size with made-up files |
 | The kind of a place saves as soon as it is picked | An iPhone, and Safari's engine and Edge on a laptop |
@@ -38,8 +40,8 @@ The app is called Traces and lives at https://amitoriginal.github.io/traces/, la
 
 - **Skipping unchanged files** depends on Safari giving the moment each file last changed. Without it, every file is
   read, as before.
-- **The diary, trip pages and moments** with the real folder. The words in the real places files haven't been seen, so
-  some may show up on the timeline that nobody planned.
+- **The rest of the diary** with the real folder: the list of days, a trip's page, and moments. The words in the real
+  places files haven't been seen, so some may show up on the timeline that nobody planned.
 - **Show photos,** the shortcut behind the buttons on a day and a trip. It isn't built yet, and its last action, Open
   Photo, is new in iOS 27. Nobody has checked whether Photos can be swiped from the picture it opens.
 - **Photo files from a trip to another time zone.** That Shortcuts writes a photo's time in the phone's current zone is
@@ -91,10 +93,6 @@ The app is called Traces and lives at https://amitoriginal.github.io/traces/, la
 
 Chosen because they need no daily effort and Apple doesn't offer them.
 
-- **Names for places that only photos know.** Trips from the years before Save places go by their position, such as "Near
-  48.1, 11.6", until someone names them. A list of cities that ships with the app could name them without asking any
-  server. It would add to the size of the app, and a small town would get the name of the next city, so the text must say
-  "near".
 - **Sleep over the weeks:** when the person goes to sleep and gets up, from the words `sleep` and `wake up`, which the Day
   tab already shows for single days. Where a word is missing, hour-by-hour screen time could tell when the phone went
   quiet. Timing only, never sleep quality.
@@ -120,6 +118,7 @@ Chosen because they need no daily effort and Apple doesn't offer them.
 - The number of photos counts only those with a location. Photos can show more for the same day, such as pictures that
   someone sent.
 - The diary's search finds a single place only once it has a name.
+- A place that only photos know is called by a city nearby. In a small town that can be the name of a larger neighbor.
 - Hours at a kind of place count only between two saves there. A place with one save a day shows no hours.
 - Text fits up to double size. Above that, which only the iPhone's largest accessibility sizes reach, some numbers and
   labels stick out of their cards.

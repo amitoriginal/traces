@@ -118,6 +118,7 @@ One photo per line. Only dates and positions are saved, not the pictures.
 - A photo without a location, such as one that someone sent, leaves its position empty. That is no problem, unless no
   photo in the file has one.
 - Photos count as places only on days without any other save, because a photo can come from someone else's phone.
+- Photos come without a city, so the app says which one they were taken near, from a list of its own.
 - A photo counts once, however many files have it. Shortcuts writes its time in the zone where the phone is at that
   moment, so after a trip abroad two files can hold two times for the same photo. The one that fits its position stays.
 - A photo dated in the future comes from a camera with a wrong clock. It is no visit and no trip.

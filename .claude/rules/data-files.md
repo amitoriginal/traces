@@ -31,6 +31,9 @@ paths:
   meaning of its own changes that file, its tests, the list in `docs/files.md` and the guide for Save places.
 - The same photo can come with two times, because Shortcuts writes them in the phone's current time zone. `mergePhotos` in
   `merge.ts` keeps one, chosen by its position and not by the order of the files. It also compares with stored photos.
+- `cityNames.txt` is made by `scripts/city-names.mjs` and never edited by hand. Its first line is the credit that GeoNames'
+  license asks for, so it stays. The list is loaded only when a save or photo came without a city (`useNameNear` in
+  `model.ts`), and the first screen waits for it, so no coordinates flash up.
 - Points with the same key are merged, not replaced, so an event survives another save in the same second.
 - Phones write numbers and dates in their region's way. `parseNumber` needs to know what it reads, because `5,321`
   is five thousand steps but five and a bit kilometers.

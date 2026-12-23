@@ -1,5 +1,7 @@
 import { distanceKm } from '../data/parse'
+import type { NameNear } from '../data/cityNames'
 import type { AreaName, DayKey, PlacePoint } from '../data/types'
+import { listed } from '../ui/format'
 
 /** Points this close to a busy spot count as the same area, roughly a city with its suburbs. */
 export const AREA_KM = 30
@@ -11,6 +13,12 @@ export interface Area {
   lon: number
   name: string
   named: boolean
+  /**
+   * Without a name of its own: where it lies, such as "near Graz", if there is a city around, and which city that is. Two
+   * areas can both be near a large one. Then `near` is the same for them, and `name` tells them apart.
+   */
+  near?: string
+  city?: string
   /** Whether the person chose this name, instead of it coming from a file. */
   ownName: boolean
   days: number
@@ -21,8 +29,18 @@ export interface Area {
 const coordinates = (lat: number, lon: number) =>
   `${Math.abs(lat).toFixed(1)}°${lat < 0 ? 'S' : 'N'}, ${Math.abs(lon).toFixed(1)}°${lon < 0 ? 'W' : 'E'}`
 
+const capital = (text: string) => text[0].toUpperCase() + text.slice(1)
+/** An area anywhere but at the start of a line, such as "Mostly Vienna" or "Mostly near Graz". */
+export const inLine = (area: Area) => (area.named ? area.name : area.name.replace(/^Near /, 'near '))
+
+/** Several areas in one line, such as "Vienna, near Graz and near Linz". Two areas near the same city are named once. */
+export const areaList = (areas: Area[], most?: number) => listed([...new Set(areas.map(a => a.near ?? inLine(a)))].map((name, i) => (i || areas[0].named ? name : capital(name))), most)
+
+/** An area as part of a sentence, such as "in Vienna", or "in the area near Graz". */
+export const inSentence = (area: Area) => (area.named ? area.name : `the area ${inLine(area)}`)
+
 /** Groups places into areas, starting from the spot with the most points. */
-export function findAreas(points: PlacePoint[], names: AreaName[]) {
+export function findAreas(points: PlacePoint[], names: AreaName[], nameNear?: NameNear) {
   const cells = new Map<string, { lat: number; lon: number; count: number }>()
   for (const p of points) {
     const key = `${Math.round(p.lat / CELL_DEG)},${Math.round(p.lon / CELL_DEG)}`
@@ -57,6 +75,8 @@ export function findAreas(points: PlacePoint[], names: AreaName[]) {
     if (count > (busiest.get(day)?.count ?? 0)) busiest.set(day, { area, count })
   }))
 
+  // The areas with the most points come first, so of two near the same city that one is called by it.
+  const taken = new Set<string>()
   const areas = centres.map((c, i): Area => {
     const days = [...groups[i].days.keys()].sort()
     const given = names
@@ -64,12 +84,16 @@ export function findAreas(points: PlacePoint[], names: AreaName[]) {
       .filter(n => n.km <= AREA_KM)
       .sort((a, b) => a.km - b.km)[0]?.name
     const city = [...groups[i].cities].sort((a, b) => b[1] - a[1])[0]?.[0]
+    const near = given ?? city ? undefined : nameNear?.(c.lat, c.lon)
+    const own = near && nameNear!(c.lat, c.lon, taken)!.text
+    if (own) taken.add(own)
     return {
       id: `${c.lat.toFixed(1)},${c.lon.toFixed(1)}`,
       lat: c.lat,
       lon: c.lon,
-      name: given ?? city ?? `Near ${coordinates(c.lat, c.lon)}`,
+      name: given ?? city ?? capital(own ?? `near ${coordinates(c.lat, c.lon)}`),
       named: Boolean(given ?? city),
+      ...(near ? { near: near.text, city: near.city } : {}),
       ownName: Boolean(given),
       days: days.length,
       firstDay: days[0],

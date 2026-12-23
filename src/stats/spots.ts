@@ -54,15 +54,19 @@ class NearbyIndex<T extends { lat: number; lon: number }> {
   }
 }
 
-/** Groups saves into single places. Each save is compared with places found so far, oldest first. */
-export function findSpots(points: PlacePoint[], names: AreaName[]) {
-  const index = new NearbyIndex<Spot & { cities: Map<string, number> }>()
-  const spots: (Spot & { cities: Map<string, number> })[] = []
+/**
+ * Groups saves into single places. Each save is compared with places found so far, oldest first. A place whose saves came
+ * without a city is called by where it lies, if `nearOf` knows that.
+ */
+export function findSpots(points: PlacePoint[], names: AreaName[], nearOf?: (spot: Spot, firstSave: string) => string | undefined) {
+  type Found = Spot & { cities: Map<string, number>; first: string }
+  const index = new NearbyIndex<Found>()
+  const spots: Found[] = []
   const spotOf = new Map<string, string>()
   for (const p of points) {
     let spot = index.nearest(p.lat, p.lon)
     if (!spot) {
-      spot = { id: `${p.lat.toFixed(4)},${p.lon.toFixed(4)}`, lat: p.lat, lon: p.lon, name: '', named: false, cities: new Map() }
+      spot = { id: `${p.lat.toFixed(4)},${p.lon.toFixed(4)}`, lat: p.lat, lon: p.lon, name: '', named: false, cities: new Map(), first: p.key }
       spots.push(spot)
       index.add(spot)
     }
@@ -74,7 +78,7 @@ export function findSpots(points: PlacePoint[], names: AreaName[]) {
   names.forEach(n => given.add(n))
   const finished = new Map<string, Spot>()
   const joined = new Map<string, string>()
-  for (const { cities, ...spot } of spots) {
+  for (const { cities, first, ...spot } of spots) {
     const own = given.nearest(spot.lat, spot.lon)
     const name = own?.name
     const twin = name && [...finished.values()].find(f => f.named && f.name === name && distanceKm(f.lat, f.lon, spot.lat, spot.lon) <= SAME_NAME_KM)
@@ -83,7 +87,8 @@ export function findSpots(points: PlacePoint[], names: AreaName[]) {
       continue
     }
     const city = [...cities].sort((a, b) => b[1] - a[1])[0]?.[0]
-    finished.set(spot.id, { ...spot, name: name ?? (city ? `Place in ${city}` : 'Unnamed place'), named: Boolean(name), ...(own?.kind ? { kind: own.kind } : {}) })
+    const near = name ? undefined : city ? `in ${city}` : nearOf?.(spot, first)
+    finished.set(spot.id, { ...spot, name: name ?? (near ? `Place ${near}` : 'Unnamed place'), named: Boolean(name), ...(own?.kind ? { kind: own.kind } : {}) })
   }
   if (joined.size) spotOf.forEach((id, key) => joined.has(id) && spotOf.set(key, joined.get(id)!))
   return { spots: finished, spotOf }

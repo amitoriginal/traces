@@ -8,7 +8,9 @@ It has never once brought this up, so I built a web page that does.
 ![Three screens of the app: a day on a 3D map, the diary, and weeks between two cities](docs/screenshot.webp)
 
 <sub>The person in the pictures is made up, and so is the long way home every Friday. Map by [OpenFreeMap](https://openfreemap.org) © [OpenMapTiles](https://www.openmaptiles.org/), data from [OpenStreetMap](https://www.openstreetmap.org/copyright). Country borders from
-[Natural Earth](https://www.naturalearthdata.com/), whose maps are free for anyone.</sub>
+[Natural Earth](https://www.naturalearthdata.com/), whose maps are free for anyone. Cities near your photos from
+[GeoNames](https://www.geonames.org), under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), shortened for
+this app.</sub>
 
 **[Open the app](https://amitoriginal.github.io/traces/).** It says hello once, then starts with the made-up person, so
 you can look around before telling it anything about yourself.
@@ -19,7 +21,7 @@ you can look around before telling it anything about yourself.
   work and come back. The plot is thin, but the lead is excellent.
 - **Diary:** every day you've had, in one long list that you never had to write. Scroll through your months, or ask it
   when you were last in Madrid. Each trip gets a page with its own map, and pressing play on that is cheaper than going
-  again.
+  again. Old photos fill in the years before the app existed, down to the city they were taken near.
 - **Map:** where you spend your days, walk, take photos and scroll. At least two of these are the sofa.
 - **Cities,** in Trends: for everyone who works in one city and lives in another. Every week in colors, both cities side by side,
   and exactly how much of your life happens on the way between them. Sit down first. A third city gets its own color.
