@@ -81,10 +81,6 @@ export function findAreas(points: PlacePoint[], names: AreaName[]) {
   return { areas: [...areas].sort((a, b) => b.days - a.days), areaOfDay, areaOfSave }
 }
 
-/** The area whose center is closest. There is always one, because every save belongs to an area. */
-export const nearestArea = (areas: Area[], { lat, lon }: { lat: number; lon: number }) =>
-  areas.reduce((best, a) => (distanceKm(a.lat, a.lon, lat, lon) < distanceKm(best.lat, best.lon, lat, lon) ? a : best))
-
 /** How many days were spent mostly in each area. */
 export function daysPerArea(areaOfDay: Map<DayKey, string>, from: DayKey, to: DayKey) {
   const days = new Map<string, number>()

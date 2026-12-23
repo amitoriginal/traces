@@ -74,6 +74,8 @@ function travel(day: DayKey, newest: DayKey): { starts: City; ride?: Ride } {
 /** Made-up data for a made-up person, so the dashboard can be explored before any real file is loaded. */
 export function makeSample(today: DayKey = toDayKey(new Date()), length = 420): Dataset {
   const random = randomFrom(7)
+  // Nights have their own chance, so adding them left every other made-up number as it was.
+  const nights = randomFrom(23)
   const wobble = (spread: number) => (random() + random() + random() - 1.5) * spread
   const days: DayRecord[] = []
   const points: PlacePoint[] = []
@@ -145,6 +147,21 @@ export function makeSample(today: DayKey = toDayKey(new Date()), length = 420): 
       : []
     if (ride) moves.push([ride.from, ride.to === HOME ? (inOffice ? 'Work' : 'Flat') : 'Home'], [ride.until, ride.to === HOME ? 'Home' : 'Flat'])
     for (const [minute, spot] of moves) if (minute <= lastMinute) saveAt(minute, spot)
+
+    // Other shortcuts say when the person goes to sleep and gets up, and when the phone connects to the car.
+    const [late, early] = [nights(), nights()]
+    const happened = (minute: number, event: string, city: City, [dLat, dLon]: readonly [number, number]) => {
+      if (minute <= lastMinute) points.push({ ...makePoint(clock(minute), date, city.lat + dLat, city.lon + dLon, 'log', city.city), event })
+    }
+    const wakesIn = trip ?? starts
+    const sleepsIn = trip ?? (ride && ride.until < 1440 ? ride.to : starts)
+    const usual = weekend ? 505 : 412
+    happened(Math.round(ride && ride.from < 480 ? ride.from - 45 : usual + early * 55), 'wake up', wakesIn, [0, 0])
+    if (!ride || ride.until < 1375) happened(Math.round(1378 + late * 55), 'sleep', sleepsIn, [0, 0])
+    if (weekend && !trip && !ride && starts === HOME) {
+      happened(925, 'Car connected', HOME, [SPOTS['Café'][1], SPOTS['Café'][2]])
+      happened(948, 'Car disconnected', HOME, [SPOTS.Riverside[1], SPOTS.Riverside[2]])
+    }
 
     if (!trip && !weekend) {
       for (const [title, from, minutes] of MEETINGS) {

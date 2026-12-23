@@ -1,3 +1,4 @@
+import { listed } from '../ui/format'
 import { isIsoDate } from './dates'
 import type { AreaName, Backup, DayMark, DayNote, Entries, PlaceKind, TripName } from './types'
 
@@ -29,7 +30,6 @@ export const MARKS = Object.keys(MARK_NAMES) as DayMark[]
 export const noEntries = (): Entries => ({ areaNames: [], spotNames: [], dayNotes: [], tripNames: [] })
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString()} ${n === 1 ? one : many}`
-const listed = (texts: string[]) => (texts.length > 1 ? `${texts.slice(0, -1).join(', ')} and ${texts.at(-1)}` : texts.join(''))
 
 /** Each name, note, mark and trip counts once, and so does the home city. */
 export function countEntries(e: Entries) {

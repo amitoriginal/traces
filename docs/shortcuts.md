@@ -5,17 +5,19 @@ The app's Data tab also has step-by-step guides under **Show me how**, for build
 
 ## What each one does
 
-| Shortcut | Saves | Runs | State on 22 December 2026 |
+| Shortcut | Saves | Runs | State on 23 December 2026 |
 |---|---|---|---|
 | Save places | One line per save in `places-yyyy-MM.txt` | 9:00, 15:00 and 21:00, charger on and off, Do Not Disturb on and off, Arrive and Leave, and when another shortcut hands it an event | Built with Siri. Correct lines by hand and from Do Not Disturb. The fixed times, the charger, Arrive and Leave and saving while locked aren't confirmed yet |
 | Save screen time | The day before, hour by hour, in `screentime-yyyy-MM-dd.txt` | 11:00 every day, or a day the Data tab hands it | Built with Siri. A correct file when run by hand. The 11:00 run isn't confirmed yet |
 | Save steps | The last 60 days in `health-yyyy-MM-dd.txt`, a new file on each run | By hand, from the Data tab's button or the Shortcuts app | Built with Siri on 22 December. A correct file when run by hand. A 20-year version ran for over 2 minutes, then failed |
 | Save steps year | One calendar year, asked for when it runs, in `health-yyyy.txt` | Once for each year, and again for this year after a break of more than two months, when the Data tab asks | Built with Siri on 22 December. A correct file for 2025 |
-| Save photo places | `photos-yyyy-MM-dd.txt` | Once a week | Not built. Use the guide in the app |
+| Save photo places | Date and position of the photos of the last 14 days in `photos-yyyy-MM-dd.txt` | 11:30 every Sunday | Built with Siri on 23 December. A correct file when run by hand. The Sunday run isn't confirmed yet |
+| Save photos year | The same for one calendar year, asked for when it runs, in `photos-yyyy.txt` | Once for each year | Built with Siri on 23 December. A correct file for 2025, after a long run |
 | Save calendar | `calendar-yyyy-MM-dd.txt` | Every evening | Not built. Use the guide in the app |
+| Show photos | Nothing. It opens Photos at the first picture of a day | From the buttons on the Day tab and on a trip's page | Not built yet |
 
-The Data tab runs Save steps, Save steps year and Save screen time by their names, so they must be named exactly as
-above.
+The app runs Save steps, Save steps year, Save screen time and Show photos by their names, so they must be named exactly
+as above.
 
 ## Making one with Siri
 
@@ -70,6 +72,10 @@ home and work in both cities.
 ```text
 Create a shortcut named "Car connected" that runs the shortcut "Save places" with the text "Car connected" as its input. Run it by itself, without asking and without a notification, when my iPhone connects to the Bluetooth device "<name of the device>". Do nothing else.
 ```
+
+The Day tab shows these words on its timeline. `sleep` and `wake up` also give the hours asleep, and a pair such as
+`Car connected` and `Car disconnected` becomes one ride ([files.md](files.md)). So keep each word short, and always the
+same.
 
 The same works for disconnecting, Airplane Mode, a stopped alarm, or a sleep and wake-up routine. A shortcut that
 turns off Airplane Mode should wait about 20 seconds before it runs Save places, so the phone has a connection to look
@@ -139,3 +145,66 @@ Don't add any automation: I will run it myself. Do nothing else: no other questi
 Check that each of the three searches shows its unit: count, km and count, and that Save steps year searches
 between year start and year end. If a run stops because of the amount of data, turn on **Settings › Apps › Shortcuts ›
 Advanced › Allow Sharing Large Amounts of Data**.
+
+## Save photo places
+
+When and where photos were taken, never the pictures. On days without a saved place, Traces takes a photo's place
+instead, so this also fills in the past. It looks back 14 days every week, so one missed run loses nothing.
+
+```text
+Create a shortcut named "Save photo places" with exactly these steps, in this order:
+1. Find all photos whose date taken is in the last 14 days and that are not screenshots, sorted by date taken with the oldest first, without a limit.
+2. Repeat with each of these photos. Inside the repeat, do exactly these two steps:
+   a. Get the location of the Repeat Item.
+   b. Make a text on one line: the date taken of the Repeat Item in ISO 8601 format with the time, " | ", the latitude of that location, " | ", the longitude of that location. This text is the last step inside the repeat.
+3. After the repeat, combine the Repeat Results with new lines.
+4. Format the current date as yyyy-MM-dd.
+5. Save the combined text as a file named "photos-", then the date from step 4, then ".txt", in the folder "Traces" in iCloud Drive, without asking where to save, and replace the file if it already exists.
+Run it by itself every Sunday at 11:30, without asking and without a notification, also when the iPhone is locked. Do nothing else: no other checks, no questions, no notifications, and don't show the result.
+```
+
+It has no If for photos without a location, because extra steps are where Siri went wrong before. Those lines come out
+with an empty position, which Traces takes as normal. Check that the search says **the last 14 days** and has no limit,
+and that latitude and longitude come from the location of the Repeat Item. On its first run, allow all photos and choose
+**Always Allow**.
+
+**Save photos year** does the same for one calendar year, and asks which one, like Save steps year. Run it once for each
+year with photos.
+
+```text
+Create a shortcut named "Save photos year" with exactly these steps, in this order:
+1. Ask for text with the question "Which year? Such as 2025".
+2. Get the date from the text made of the provided input followed by "-01-01", such as 2025-01-01, and set a variable named "year start" to it.
+3. Add 1 year to "year start", and set a variable named "year end" to it.
+4. Find all photos whose date taken is between "year start" and "year end" and that are not screenshots, sorted by date taken with the oldest first, without a limit.
+5. Repeat with each of these photos. Inside the repeat, do exactly these two steps:
+   a. Get the location of the Repeat Item.
+   b. Make a text on one line: the date taken of the Repeat Item in ISO 8601 format with the time, " | ", the latitude of that location, " | ", the longitude of that location. This text is the last step inside the repeat.
+6. After the repeat, combine the Repeat Results with new lines.
+7. Save the combined text as a file named "photos-", then the provided input from step 1, then ".txt", in the folder "Traces" in iCloud Drive, without asking where to save, and replace the file if it already exists.
+Don't add any automation: I will run it myself. Do nothing else: no other checks, no other questions, no notifications, and don't show the result.
+```
+
+It wrote a correct file for 2025 on 23 December. That took long for fewer than a thousand photos, because it looks up
+each photo's location one by one, so keep Shortcuts open while it runs. If a year fails, a version that asks for half a
+year is the next try.
+
+## Show photos
+
+The way from a day in Traces to its pictures. The Day tab and a trip's page hand it the first moment of the day, with the
+time zone, such as `2026-12-05T00:00:00+01:00`. It opens the Photos app at the first picture from then on. It saves
+nothing, and no picture comes into Traces.
+
+```text
+Create a shortcut named "Show photos" with exactly these steps, in this order:
+1. Receive text as input from a link. If there is no input, continue.
+2. Get the date from the input. The input is a date and time in ISO 8601 format, such as 2026-12-05T00:00:00+01:00.
+3. Find photos whose date taken is between that date and the current date, sorted by date taken with the oldest first, with a limit of 1 photo.
+4. Open that photo in the Photos app with the action "Open Photo".
+Don't add any automation: another app runs it with a link. Do nothing else: no questions, no notifications, and don't show the result.
+```
+
+Check that the search uses the date from step 2 and has a limit of 1 with the oldest first, and that the last action is
+**Open Photo**, which is new in iOS 27. Then open a day with photos in the Day tab and tap **Open Photos at this day**.
+If Photos shows only that one picture and no others when swiping, the next try is a version that finds all photos of the
+day and shows them with **Quick Look**.

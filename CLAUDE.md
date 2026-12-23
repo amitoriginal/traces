@@ -2,7 +2,7 @@
 
 *Where the days go.* A web app for one person's iPhone. Apple's Shortcuts app saves files to a `Traces` folder in
 iCloud Drive. The person opens this page, taps **Load Traces folder** in the Data tab and picks that folder. The page
-turns the files into a day replay, a map and trends. There is no server and no account.
+turns the files into a day replay, a diary, a map and trends. There is no server and no account.
 
 ## Where the context is
 
@@ -52,7 +52,7 @@ A push to `main` publishes the app to https://amitoriginal.github.io/traces/ (`.
   No lines inside it, no colored rims, and nothing that swings past its place. All of that was tried and looked like
   plastic. Cards, lists and charts stay solid. Only the one main button of a screen is blue (`.button.main`). The look
   comes from the `--glass-*` values in `src/styles.css`, so change it there and not on single buttons.
-- **Maps run behind the controls.** Day and Map show their map over the full width (`src/ui/Stage.tsx`), because glass
+- **Maps run behind the controls.** Day, Map and a trip's page show their map over the full width (`src/ui/Stage.tsx`), because glass
   only looks like glass with something behind it.
 - **Easy to touch and read.** Touch areas are 44 px, and never under 28. Text has 4.5:1 contrast, and bars, dots and
   circles have 3:1. Nothing is cut off with text at double size (`font-size: 34px` on `html`).
@@ -93,8 +93,10 @@ A push to `main` publishes the app to https://amitoriginal.github.io/traces/ (`.
 - A page opened over plain Wi-Fi (`http://192.168…`) has no offline use, because that needs HTTPS.
 - Loading skips files that haven't changed. When reading or storing a file gives something different, raise `READER`
   in `src/data/parse.ts`, or phones keep what the old reader made of their unchanged files.
-- The Data tab runs Save steps, Save steps year and Save screen time by their names (`src/ui/shortcuts.ts`). The setup guide and the
-  descriptions for Siri in `docs/shortcuts.md` must use exactly those names, or the buttons find nothing.
+- The app runs Save steps, Save steps year, Save screen time and Show photos by their names (`src/ui/shortcuts.ts`). The
+  setup guide and the descriptions for Siri in `docs/shortcuts.md` must use exactly those names, or the buttons find nothing.
+- `scrollTo` returns a promise in newer browsers. An effect that hands it back, as in `useEffect(() => scrollTo(0, 0))`,
+  breaks the page when it is left. Write it in braces.
 - The app was called My Dashboard until 21 December 2026. Backups from then carry that name as their marker, so
   `parseBackup` keeps accepting it.
 - The icon is drawn in `public/icon.svg`. The PNGs next to it are exported from it at 180, 192 and 512 px, and the

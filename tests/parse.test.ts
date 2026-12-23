@@ -12,15 +12,15 @@ describe('numbers written by different regions', () => {
 })
 
 describe('Health files', () => {
-  const file = `saved 2026-12-16T21:40:00+05:30
+  const file = `saved 2026-12-16T21:40:00+09:30
 steps
-2026-12-15T00:00:00+05:30
-2026-12-16T00:00:00+05:30
+2026-12-15T00:00:00+09:30
+2026-12-16T00:00:00+09:30
 8,012
 5321
 distance km
-2026-12-15T00:00:00+05:30
-2026-12-16T00:00:00+05:30
+2026-12-15T00:00:00+09:30
+2026-12-16T00:00:00+09:30
 5,72
 3.9
 floors
@@ -32,7 +32,7 @@ floors
   it('pairs each list of dates with its values', () => {
     const parsed = parseHealth(file)
     expect(parsed.problems).toEqual([])
-    expect(parsed.savedAt).toBe('2026-12-16T21:40:00+05:30')
+    expect(parsed.savedAt).toBe('2026-12-16T21:40:00+09:30')
     expect(parsed.days).toEqual([
       { date: '2026-12-15', steps: 8012, distanceKm: 5.72, floors: 7 },
       { date: '2026-12-16', steps: 5321, distanceKm: 3.9, floors: 3, inProgress: true },
@@ -107,7 +107,7 @@ describe('places', () => {
   })
 
   it('reports lines without a usable position or date', () => {
-    const parsed = parsePlaces('2026-12-16T08:30:00Z | | | \n16/12/2026 | 38.7 | -9.1\n2026-12-16T09:00:00Z | 0 | 0', 'photo')
+    const parsed = parsePlaces('2026-12-16T08:30:00Z | | | \n16/12/2026 | 38.7 | -9.1\n2026-12-16T09:00:00Z | 0 | 0', 'log')
     expect(parsed.points).toEqual([])
     expect(parsed.problems).toHaveLength(2)
   })
@@ -156,4 +156,15 @@ it('recognises files by name', () => {
   const names = ['health-2026-12-16.txt', 'places-2026-12.txt', 'Location.txt', 'photos-2025', 'screentime-2026-12-15.txt', '2026-12-16.geojson', 'backup 2.json', 'holiday.jpg']
   expect(names.map(fileKind)).toEqual(['health', 'location', 'location', 'photos', 'screentime', 'track', 'backup', 'unknown'])
   expect(isNotDownloaded('.health-2026-12-16.txt.icloud')).toBe(true)
+})
+
+describe('photo places', () => {
+  it('takes photos without a location as normal, but says so when none has one', () => {
+    const some = parseFile('photos-2026-12-20.txt', '2026-12-13T15:20:00 | 48.2082 | 16.3738\n2026-12-13T16:00:00 |  | \n2026-12-14T09:00:00 | |')
+    expect(some.points).toHaveLength(1)
+    expect(some.problems).toEqual([])
+    expect(parseFile('photos-2026-12-20.txt', '2026-12-13T16:00:00 |  | \n2026-12-14T09:00:00 |  | ').problems[0]).toContain('location')
+    // A saved place always has a position, so there an empty one is still a problem.
+    expect(parseFile('places-2026-12.txt', '2026-12-13T16:00:00 |  | ').problems).toHaveLength(1)
+  })
 })

@@ -14,8 +14,11 @@ const at = (p: { lat: number; lon: number }) => [p.lon, p.lat]
 const collection = (features: Feature[]): FeatureCollection => ({ type: 'FeatureCollection', features })
 const line = (route: RoutePoint[]) => collection(route.length > 1 ? [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: route.map(at) } }] : [])
 
-/** One day's saves in order. The line joins them; it is not the exact way that was taken. */
-export default function DayMap({ story, minute, focus }: { story: DayStory; minute: number; focus?: Position }) {
+/** What the map needs of a day, or of a whole trip, whose days run on in one line of time. */
+export type MapStory = Pick<DayStory, 'day' | 'route' | 'stops'>
+
+/** The saves of a day or a trip in order. The line joins them; it is not the exact way that was taken. */
+export default function DayMap({ story, minute, focus, fine = false }: { story: MapStory; minute: number; focus?: Position; fine?: boolean }) {
   const { day, route, stops } = story
   const base = useBaseMap(route, { closest: CLOSEST, scrollable: true })
   const { view, theme, fit, flyTo } = base
@@ -28,12 +31,12 @@ export default function DayMap({ story, minute, focus }: { story: DayStory; minu
 
   useEffect(() => {
     if (!view) return
-    draw(view, 'route', line(route), [{ type: 'line', paint: { 'line-color': theme.axis, 'line-width': 3 }, layout: { 'line-cap': 'round', 'line-join': 'round' } } as never])
+    draw(view, 'route', line(route), [{ type: 'line', paint: { 'line-color': theme.axis, 'line-width': fine ? 2 : 3 }, layout: { 'line-cap': 'round', 'line-join': 'round' } } as never])
     // A light edge keeps the route readable on top of colored streets.
     const round = { 'line-cap': 'round', 'line-join': 'round' }
     draw(view, 'walked', line([]), [
-      { type: 'line', paint: { 'line-color': '#ffffff', 'line-width': 8 }, layout: round } as never,
-      { type: 'line', paint: { 'line-color': theme.places, 'line-width': 5 }, layout: round } as never,
+      { type: 'line', paint: { 'line-color': '#ffffff', 'line-width': fine ? 5 : 8 }, layout: round } as never,
+      { type: 'line', paint: { 'line-color': theme.places, 'line-width': fine ? 2.5 : 5 }, layout: round } as never,
     ])
     draw(view, 'photos', collection(route.filter(p => p.photo).map((p): Feature => ({ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: at(p) } }))), [
       { type: 'circle', paint: { 'circle-color': theme.photos, 'circle-radius': 6, 'circle-stroke-color': theme.surface, 'circle-stroke-width': 2 } } as never,
@@ -126,7 +129,7 @@ export default function DayMap({ story, minute, focus }: { story: DayStory; minu
       view.off('move', arrange)
       for (const m of markers) m.marker.remove()
     }
-  }, [view, theme, day, route, places, fit])
+  }, [view, theme, day, route, places, fit, fine])
 
   useEffect(() => {
     if (!view) return

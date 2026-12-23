@@ -30,6 +30,17 @@ export const isWeekend = (day: DayKey) => weekday(day) >= 5
 
 export const weekStart = (day: DayKey): DayKey => addDays(day, -weekday(day))
 
+/**
+ * The start of a day on this phone, with its time zone, such as 2026-12-12T00:00:00+01:00. A date alone may be taken as
+ * midnight in London, hours away from midnight here.
+ */
+export function startOfDay(day: DayKey) {
+  const [year, month, date] = day.split('-').map(Number)
+  const ahead = -new Date(year, month - 1, date).getTimezoneOffset()
+  const two = (n: number) => String(Math.floor(Math.abs(n))).padStart(2, '0')
+  return `${day}T00:00:00${ahead < 0 ? '-' : '+'}${two(ahead / 60)}:${two(ahead % 60)}`
+}
+
 /** Every day of a month such as 2026-12. */
 export function daysOfMonth(month: string): DayKey[] {
   const days: DayKey[] = []

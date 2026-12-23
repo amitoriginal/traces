@@ -1,4 +1,4 @@
-import type { CalendarEvent, DayRecord } from './types'
+import type { CalendarEvent, DayRecord, PlacePoint } from './types'
 
 const FIELDS = ['steps', 'distanceKm', 'floors'] as const
 
@@ -55,4 +55,29 @@ export function mergeEvents(stored: CalendarEvent[], files: CalendarEvent[][]): 
     }
   }
   return [...byDay.values()].flatMap(d => [...d.events.values()])
+}
+
+/** The same photo, whichever time zone the phone was in when the shortcut wrote it down. */
+const photoOf = (p: PlacePoint) => `${Date.parse(p.time) || p.time}|${p.lat.toFixed(5)}|${p.lon.toFixed(5)}`
+
+/** How many hours the clock of a photo's text is away from the sun where the photo was taken. */
+function clockOff({ time, lon }: PlacePoint) {
+  const [, sign, hours, minutes] = time.match(/([+-])(\d{2}):?(\d{2})$/) ?? []
+  return sign ? Math.abs((sign === '-' ? -1 : 1) * (Number(hours) + Number(minutes) / 60) - lon / 15) : Infinity
+}
+
+/**
+ * Keeps each photo once. The shortcuts write a photo's time in the zone where the phone is when they run, so a photo from
+ * abroad comes with one time while still there and with another one back at home. The time that fits its position stays,
+ * whatever order the files are loaded in. Also returns the keys of stored photos that go for it.
+ */
+export function mergePhotos(stored: PlacePoint[], found: PlacePoint[]): { photos: PlacePoint[]; gone: string[] } {
+  const best = new Map<string, PlacePoint>()
+  for (const p of [...stored, ...found]) {
+    const known = best.get(photoOf(p))
+    if (!known || clockOff(p) < clockOff(known) || (clockOff(p) === clockOff(known) && p.key < known.key)) best.set(photoOf(p), p)
+  }
+  const photos = [...best.values()]
+  const kept = new Set(photos.map(p => p.key))
+  return { photos, gone: stored.filter(p => !kept.has(p.key)).map(p => p.key) }
 }

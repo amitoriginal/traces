@@ -1,6 +1,7 @@
 import { addDays, minutesOf } from '../data/dates'
 import type { CalendarEvent, Dataset, DayKey, DayRecord, PlacePoint } from '../data/types'
 import { formatDuration } from '../ui/format'
+import { momentsOf } from './moments'
 import type { Spot } from './spots'
 
 export const DAY_MINUTES = 1440
@@ -16,7 +17,7 @@ export interface Stop {
   to: number
 }
 
-export type EntryKind = 'stop' | 'event' | 'photos' | 'screen'
+export type EntryKind = 'moment' | 'stop' | 'event' | 'photos' | 'screen'
 
 /** One line in the day's story. */
 export interface Entry {
@@ -39,6 +40,8 @@ export interface DayStory {
   stops: Stop[]
   events: { title: string; from: number; to: number }[]
   allDay: string[]
+  /** Times asleep, between the two moments when the phone was told so. */
+  sleeps: { from: number; to: number }[]
   screenSeconds?: number
   /** Seconds on screen for each hour, when it was saved hour by hour. */
   hourly?: number[]
@@ -54,7 +57,7 @@ type DaySource = Pick<Dataset, 'days' | 'points' | 'screen' | 'events'>
 export const minuteOf = (p: PlacePoint) => minutesOf(p.time, p.source === 'track')
 
 /** The last day an event covers. One that ends at midnight does not reach into the day that starts there. */
-function lastDayOf(e: CalendarEvent): DayKey {
+export function lastDayOf(e: CalendarEvent): DayKey {
   const endDay = e.end.slice(0, 10)
   return endDay > e.day && e.end.length > 10 && minutesOf(e.end) === 0 ? addDays(endDay, -1) : endDay
 }
@@ -105,6 +108,9 @@ export function tellDay(data: DaySource, day: DayKey, spots: Map<string, Spot>, 
 
   events.forEach((e, i) => entries.push({ id: `event-${i}`, kind: 'event', minute: e.from, until: e.to > e.from ? e.to : undefined, title: e.title }))
 
+  const { moments, sleeps } = momentsOf(data.points, day)
+  moments.forEach((m, i) => entries.push({ id: `moment-${i}`, kind: 'moment', ...m, until: m.until !== undefined && m.until > m.minute ? m.until : undefined }))
+
   const withHours = screen.filter(r => r.byHour)
   const hourly = withHours.length ? Array.from({ length: 24 }, (_, h) => withHours.reduce((sum, r) => sum + r.byHour![h], 0)) : undefined
   hourly?.forEach((seconds, h) => {
@@ -117,7 +123,7 @@ export function tellDay(data: DaySource, day: DayKey, spots: Map<string, Spot>, 
     })
   })
 
-  const order: EntryKind[] = ['stop', 'event', 'photos', 'screen']
+  const order: EntryKind[] = ['moment', 'stop', 'event', 'photos', 'screen']
   return {
     day,
     record: data.days.find(d => d.date === day),
@@ -125,6 +131,7 @@ export function tellDay(data: DaySource, day: DayKey, spots: Map<string, Spot>, 
     stops,
     events,
     allDay: dayEvents.filter(e => e.allDay).map(e => e.title),
+    sleeps,
     screenSeconds: screen.length ? screen.reduce((sum, r) => sum + r.seconds, 0) : undefined,
     hourly,
     topApps: screen.slice(0, 5).map(r => ({ app: r.app, seconds: r.seconds })),
@@ -136,3 +143,12 @@ export function tellDay(data: DaySource, day: DayKey, spots: Map<string, Spot>, 
 
 /** Where the person was at a given minute: the last save before it. Nothing is guessed between saves. */
 export const placeAt = (route: RoutePoint[], minute: number) => route.findLast(p => p.minute <= minute)
+
+/** Where the person was last seen at that time, in words, for a day or a whole trip. */
+export function lastSeen({ route, stops }: Pick<DayStory, 'route' | 'stops'>, minute: number, say: (minute: number) => string) {
+  const saved = placeAt(route.filter(p => !p.photo), minute)
+  const stop = stops.findLast(s => s.from <= minute)
+  if (saved && stop) return `Last saved place: ${stop.spot.name}, at ${say(saved.minute)}`
+  const photo = placeAt(route, minute)
+  return photo ? `Last photo at ${say(photo.minute)}` : 'No place saved yet at this time'
+}

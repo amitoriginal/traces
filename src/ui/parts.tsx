@@ -3,6 +3,20 @@ import type { Range } from '../stats/daily'
 import { formatPercent } from './format'
 import { LensRow } from './LensRow'
 
+/** The title of a screen, with its menus at the right. A page that was opened from another one starts with a way back. */
+export function Head({ title, sample, onBack, children }: { title: string; sample?: boolean; onBack?: () => void; children?: ReactNode }) {
+  return (
+    <header className={onBack ? 'head back' : 'head'}>
+      {onBack && <button className="button glass" onClick={onBack} aria-label="Back"><Chevron to="left" /></button>}
+      <div className="head-title">
+        <h1>{title}</h1>
+        {sample && <span className="tag">Sample</span>}
+      </div>
+      {children && <div className="head-tools">{children}</div>}
+    </header>
+  )
+}
+
 export interface TableData { head: string[]; rows: string[][] }
 
 /** A card with a chart. Every chart can also be read as a table. */
@@ -117,6 +131,7 @@ export function Empty({ what }: { what: string }) {
 /** Filled shapes, as Apple asks for in tab bars. They stay readable over anything that scrolls behind the glass. */
 const ICONS = {
   day: 'M12 2.200a9.800 9.800 0 1 0 0 19.600 9.800 9.800 0 0 0 0-19.600zM12 5.900a.95.95 0 0 1 .95.95v4.750l3.150 2.050a.95.95 0 1 1-1.040 1.590l-3.580-2.330a.95.95 0 0 1-.43-.8V6.850A.95.95 0 0 1 12 5.900z',
+  diary: 'M6.600 2.200h10.300a2.500 2.500 0 0 1 2.500 2.500v14.600a2.500 2.500 0 0 1-2.500 2.500H6.600a2 2 0 0 1-2-2V4.200a2 2 0 0 1 2-2zM8.700 6.700a.95.95 0 0 0 0 1.900h6.600a.95.95 0 0 0 0-1.900zM8.700 11.050a.95.95 0 0 0 0 1.900h6.600a.95.95 0 0 0 0-1.900zM8.700 15.400a.95.95 0 0 0 0 1.900h3.600a.95.95 0 0 0 0-1.900z',
   map: 'M12 1.900a7.900 7.900 0 0 0-7.900 7.900c0 5.300 7.100 11.900 7.400 12.200a.75.75 0 0 0 1 0c.3-.3 7.400-6.900 7.400-12.200A7.900 7.900 0 0 0 12 1.900zM12 6.900a2.950 2.950 0 1 1 0 5.900 2.950 2.950 0 0 1 0-5.900z',
   trends: 'M3.300 12.500h2.200a1.100 1.100 0 0 1 1.100 1.100v6.100a1.100 1.100 0 0 1-1.100 1.100H3.300a1.100 1.100 0 0 1-1.100-1.100v-6.100a1.100 1.100 0 0 1 1.100-1.100zM10.900 3.200h2.200a1.100 1.100 0 0 1 1.100 1.100v15.400a1.100 1.100 0 0 1-1.100 1.100h-2.200a1.100 1.100 0 0 1-1.100-1.100V4.300a1.100 1.100 0 0 1 1.100-1.100zM18.500 8.200h2.200a1.100 1.100 0 0 1 1.100 1.100v10.400a1.100 1.100 0 0 1-1.100 1.100h-2.200a1.100 1.100 0 0 1-1.100-1.100V9.300a1.100 1.100 0 0 1 1.100-1.100z',
   data: 'M2.200 6.500a2.600 2.600 0 0 1 2.600-2.600h4.100c.7 0 1.300.25 1.800.73l.95.9c.2.2.45.3.72.3h6.830a2.600 2.600 0 0 1 2.600 2.600v.35H2.200zM2.200 10.300h19.600v7.300a2.600 2.600 0 0 1-2.600 2.600H4.800a2.600 2.600 0 0 1-2.600-2.600z',
@@ -124,7 +139,10 @@ const ICONS = {
 
 export type Tab = keyof typeof ICONS
 
-export const TAB_NAMES: Record<Tab, string> = { day: 'Day', map: 'Map', trends: 'Trends', data: 'Data' }
+export const TAB_NAMES: Record<Tab, string> = { day: 'Day', diary: 'Diary', map: 'Map', trends: 'Trends', data: 'Data' }
+
+export const DIARY_PARTS = { days: 'Days', trips: 'Trips' }
+export type DiaryPart = keyof typeof DIARY_PARTS
 
 export const TRENDS_PARTS = { overview: 'Overview', cities: 'Cities', movement: 'Movement', screen: 'Screen time' }
 export type TrendsPart = keyof typeof TRENDS_PARTS

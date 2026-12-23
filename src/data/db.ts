@@ -1,9 +1,9 @@
 import Dexie, { type Table } from 'dexie'
 import { AREA_KM } from '../stats/areas'
 import { SPOT_KM } from '../stats/spots'
-import { mergeDays } from './merge'
+import { addDays } from './dates'
+import { mergeDays, mergeEvents, mergePhotos } from './merge'
 import { distanceKm, fileKind, isNotDownloaded, parseFile, READER } from './parse'
-import { mergeEvents } from './merge'
 import { countEntries, describeEntries, shouldRestore } from './entries'
 import type { AreaName, Backup, CalendarEvent, DayMark, DayNote, DayRecord, Entries, FileNote, PlaceKind, PlacePoint, ScreenRecord, TripName } from './types'
 
@@ -117,7 +117,8 @@ export async function loadFiles(files: ReadableFile[], { again = false, whole = 
         const parsed = parseFile(file.name, await file.text())
         result.filesRead++
         days.push(...parsed.days)
-        parsed.points.forEach(p => points.set(p.key, p))
+        // Two shortcuts can save in the same second at the same place, and only one of them has something to tell.
+        parsed.points.forEach(p => points.set(p.key, { ...points.get(p.key), ...p }))
         if (parsed.screen.length) screenByDay.set(parsed.screen[0].date, parsed.screen)
         if (parsed.events.length) eventFiles.push(parsed.events)
         if (parsed.kind === 'health' && parsed.savedAt && isLater(parsed.savedAt, savedAt)) savedAt = parsed.savedAt
@@ -147,8 +148,18 @@ export async function loadFiles(files: ReadableFile[], { again = false, whole = 
     result.daysFound = merged.length
 
     const before = await db.points.count()
-    await db.points.bulkPut([...points.values()])
-    result.placesAdded = (await db.points.count()) - before
+    const found = Map.groupBy(points.values(), p => (p.source === 'photo' ? 'photos' : 'saves'))
+    const photos = found.get('photos') ?? []
+    if (photos.length) {
+      // One day more at both ends, because in another time zone a photo can belong to the day before or after.
+      const days = photos.map(p => p.day).sort()
+      const stored = await db.points.where('day').between(addDays(days[0], -1), addDays(days.at(-1)!, 1), true, true).filter(p => p.source === 'photo').toArray()
+      const merged = mergePhotos(stored, photos)
+      await db.points.bulkDelete(merged.gone)
+      await db.points.bulkPut(merged.photos)
+    }
+    await db.points.bulkPut(found.get('saves') ?? [])
+    result.placesAdded = Math.max(0, (await db.points.count()) - before)
 
     // A Screen Time file is the whole day, so a new copy replaces that day instead of adding to it. All days are
     // replaced in two steps rather than two for each day, which made a first load of a large folder slow.

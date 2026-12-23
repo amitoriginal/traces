@@ -4,13 +4,15 @@ import type { DayKey } from './data/types'
 import { useDataset, useModel } from './model'
 import { DataScreen } from './screens/DataScreen'
 import { Day } from './screens/Day'
+import { Diary } from './screens/Diary'
 import { MapScreen } from './screens/MapScreen'
 import { Setup } from './screens/Setup'
 import { Trends } from './screens/Trends'
 import type { Range } from './stats/daily'
+import type { PlaceRef } from './stats/diary'
 import { LoadNotice, useFileLoader } from './ui/loader'
-import { RangePicker, TAB_NAMES, TabBar, type Tab, type TrendsPart } from './ui/parts'
-import { recallPlace, rememberPlace, rememberWelcomed, wasWelcomed } from './ui/place'
+import { Head, RangePicker, TAB_NAMES, TabBar, type Tab, type TrendsPart } from './ui/parts'
+import { recallPlace, rememberPlace, rememberWelcomed, wasWelcomed, type DiaryView } from './ui/place'
 import { useToday } from './ui/useToday'
 import { Welcome } from './ui/Welcome'
 
@@ -28,6 +30,9 @@ export function App() {
   const [guides, setGuides] = useState(last.guides)
   // Kept here, so coming back from a day returns to the same part of Trends.
   const [part, setPart] = useState<TrendsPart>(last.part)
+  // The same for the diary, with how far its list was scrolled.
+  const [diary, setDiary] = useState<DiaryView>({ ...last.diary, text: '' })
+  const diaryScroll = useRef(last.tab === 'diary' && !last.diary.trip ? last.scroll : 0)
   const loader = useFileLoader()
   const [welcome, setWelcome] = useState(() => !wasWelcomed())
   const today = useToday()
@@ -43,12 +48,15 @@ export function App() {
   // Saved on every change and when the app leaves the screen, because an iPhone may close it there without a word.
   // Until the old position is back on screen, it is kept as it was.
   const scrolled = useRef(false)
+  const { part: diaryPart, trip } = diary
+  // A search is forgotten with the app, so its place in the list would lead somewhere else.
+  const searched = shown === 'diary' && !trip && Boolean(diary.text || diary.place)
   useEffect(() => {
-    const save = () => rememberPlace({ tab: shown, part, range, day, setup: inSetup, guides, scroll: scrolled.current ? scrollY : last.scroll })
+    const save = () => rememberPlace({ tab: shown, part, diary: { part: diaryPart, trip }, range, day, setup: inSetup, guides, scroll: searched ? 0 : scrolled.current ? scrollY : last.scroll })
     save()
     document.addEventListener('visibilitychange', save)
     return () => document.removeEventListener('visibilitychange', save)
-  }, [shown, part, range, day, inSetup, guides, last])
+  }, [shown, part, diaryPart, trip, searched, range, day, inSetup, guides, last])
 
   // Waits for the settings too, so glass never flashes up for someone who switched it off, and nothing moves.
   const ready = Boolean(model) && solid !== undefined && streets !== undefined
@@ -58,10 +66,10 @@ export function App() {
     if (last.scroll) scrollTo(0, last.scroll)
   }, [ready, last])
 
-  // Another screen starts at the top, but only once it is really there.
+  // Another screen starts at the top, but only once it is really there. The diary goes back to where it was by itself.
   const toTop = useRef(false)
   useLayoutEffect(() => {
-    if (toTop.current) scrollTo(0, 0)
+    if (toTop.current && shown !== 'diary') scrollTo(0, 0)
     toTop.current = false
   }, [shown, inSetup])
 
@@ -69,8 +77,12 @@ export function App() {
 
   const go = (next: Tab) => {
     if (loader.state.status === 'done') loader.dismiss()
-    // As in Apple's apps, a tap on the open tab leads back to the top.
-    if (next === tab && !setup) return scrollTo({ top: 0, behavior: 'smooth' })
+    // As in Apple's apps, a tap on the open tab leads back to its first page, and there to the top.
+    if (next === tab && !setup) {
+      if (tab !== 'diary' || !(diary.trip || diary.place)) return scrollTo({ top: 0, behavior: 'smooth' })
+      if (diary.place && !diary.trip) scrollTo(0, 0)
+      return setDiary({ ...diary, trip: undefined, place: undefined })
+    }
     toTop.current = true
     setTab(next)
     setSetup(false)
@@ -82,6 +94,15 @@ export function App() {
   const replay = (chosen: DayKey) => {
     setDay(chosen)
     go('day')
+  }
+  const showTrip = (inTrip: DayKey) => {
+    setDiary({ ...diary, trip: inTrip })
+    go('diary')
+  }
+  const showPlace = (place: PlaceRef) => {
+    diaryScroll.current = 0
+    setDiary({ part: 'days', text: '', place })
+    go('diary')
   }
   const welcomed = (next?: Tab) => {
     rememberWelcomed()
@@ -120,18 +141,16 @@ export function App() {
         {loader.inputs}
         {inSetup ? <Setup guides={guides} onGuides={setGuides} onBack={() => showSetup(false)} /> : (
           <>
-            <header className="head">
-              <div className="head-title">
-                <h1>{TAB_NAMES[shown]}</h1>
-                {isSample && <span className="tag">Sample</span>}
-              </div>
-              <div className="head-tools">
+            {/* The diary brings its own, because its menu follows the list. */}
+            {shown !== 'diary' && (
+              <Head title={TAB_NAMES[shown]} sample={isSample}>
                 {(shown === 'map' || shown === 'trends') && <RangePicker value={model.range} onChange={setRange} />}
                 {shown === 'day' && latest && shownDay !== latest && <button className="button glass" onClick={() => replay(latest)}>{latest === today ? 'Today' : 'Latest day'}</button>}
-              </div>
-            </header>
-            {shown === 'day' && <Day key={isSample ? 'sample' : 'own'} model={model} day={shownDay} onDay={setDay} notes={notes} />}
-            {shown === 'map' && <MapScreen model={model} onDay={replay} notes={notes} />}
+              </Head>
+            )}
+            {shown === 'day' && <Day key={isSample ? 'sample' : 'own'} model={model} day={shownDay} onDay={setDay} onTrip={showTrip} notes={notes} />}
+            {shown === 'diary' && <Diary model={model} view={diary} onView={setDiary} onDay={replay} scrollRef={diaryScroll} notes={notes} />}
+            {shown === 'map' && <MapScreen model={model} onDay={replay} onPlace={showPlace} notes={notes} />}
             {shown === 'trends' && <>{notes}<Trends model={model} part={part} onPart={setPart} onDay={replay} /></>}
             {shown === 'data' && <>{notes}<DataScreen model={model} loader={loader} onSetup={() => showSetup(true)} /></>}
           </>

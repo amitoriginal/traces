@@ -1,6 +1,6 @@
 import { useRef, useState, useSyncExternalStore, type ChangeEvent, type ReactNode } from 'react'
 import { loadFiles, type LoadProgress, type LoadResult } from '../data/db'
-import { formatMoment } from './format'
+import { formatMoment, listed } from './format'
 
 type LoadState =
   | { status: 'idle' }
@@ -9,8 +9,6 @@ type LoadState =
   | { status: 'failed' }
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString()} ${n === 1 ? one : many}`
-/** "a, b and c". Numbers such as 1,008 keep their commas. */
-const listed = (texts: string[]) => (texts.length > 1 ? `${texts.slice(0, -1).join(', ')} and ${texts.at(-1)}` : texts.join(''))
 
 /**
  * How far a load has come. It changes a few times a second, and only the notice listens, so the rest of the page, such

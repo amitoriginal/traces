@@ -1,28 +1,31 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { addDays, formatClock, formatDay } from '../data/dates'
+import { lazy, Suspense, useCallback, useMemo, useRef, useState, type ReactNode } from 'react'
+import { addDays, formatClock, formatDay, startOfDay } from '../data/dates'
 import { markDay, nameSpot, nameTrip, writeNote } from '../data/db'
 import { KIND_NAMES, MARK_NAMES, MARKS } from '../data/entries'
 import type { DayKey, DayMark } from '../data/types'
 import type { Model } from '../model'
-import { DAY_MINUTES, placeAt, tellDay, type DayStory, type Entry, type EntryKind } from '../stats/day'
+import { DAY_MINUTES, lastSeen, tellDay, type DayStory, type Entry, type EntryKind } from '../stats/day'
+import { tripTitle } from '../stats/diary'
 import { Calendar } from '../ui/Calendar'
-import { formatCount, formatDuration } from '../ui/format'
+import { formatCount, formatDuration, formatTripDays } from '../ui/format'
 import { NameForm, NoteForm } from '../ui/NameForm'
 import { Chevron, Select } from '../ui/parts'
+import { Replay, useReplay } from '../ui/Replay'
+import { runShortcut, SHOW_PHOTOS } from '../ui/shortcuts'
 import { Stage } from '../ui/Stage'
 
 const DayMap = lazy(() => import('../map/DayMap'))
 
-const KIND_COLORS: Record<EntryKind, string> = { stop: 'var(--places)', event: 'var(--events)', photos: 'var(--photos)', screen: 'var(--screen)' }
+const KIND_COLORS: Record<EntryKind, string> = { moment: 'var(--moments)', stop: 'var(--places)', event: 'var(--events)', photos: 'var(--photos)', screen: 'var(--screen)' }
 const PLAY_STEP = 10
 const percent = (minutes: number) => `${(minutes / DAY_MINUTES) * 100}%`
 const MARK_OPTIONS: [string, string][] = [['', 'None'], ...MARKS.map((m): [string, string] => [m, MARK_NAMES[m]])]
-const shortDay = (day: DayKey) => formatDay(day, { day: 'numeric', month: 'short' })
 
-/** The whole day at a glance: one row for places, one for meetings, one for screen time. */
+/** The whole day at a glance: one row each for sleep, places, meetings and screen time. */
 function Lanes({ story, minute }: { story: DayStory; minute: number }) {
   const busiest = Math.max(...(story.hourly ?? []), 1)
   const lanes = [
+    { name: 'Sleep', shown: story.sleeps.length > 0, parts: story.sleeps.map((s, i) => <i key={i} style={{ left: percent(s.from), width: percent(s.to - s.from), background: KIND_COLORS.moment }} />) },
     { name: 'Places', shown: story.stops.length > 0, parts: story.stops.map((s, i) => <i key={i} style={{ left: percent(s.from), width: percent(s.to - s.from), background: KIND_COLORS.stop }} />) },
     { name: 'Calendar', shown: story.events.length > 0, parts: story.events.map((e, i) => <i key={i} style={{ left: percent(e.from), width: percent(e.to - e.from), background: KIND_COLORS.event }} />) },
     { name: 'Screen', shown: Boolean(story.hourly), parts: story.hourly?.map((s, h) => s > 0 && <i key={h} className="hour" style={{ left: percent(h * 60), width: `calc(${percent(60)} - 1px)`, height: `${(s / busiest) * 100}%`, background: KIND_COLORS.screen }} />) },
@@ -36,8 +39,8 @@ function Lanes({ story, minute }: { story: DayStory; minute: number }) {
   )
 }
 
-/** The day in numbers, or nothing at all for a day that has none. */
-function Facts({ story }: { story: DayStory }) {
+/** The day in numbers, and the way to its photos. Nothing at all for a day without either. */
+function Facts({ story, withPhotos }: { story: DayStory; withPhotos: boolean }) {
   const { record, screenSeconds, weather, photos } = story
   const facts = [
     record?.steps !== undefined && [formatCount(record.steps), record.inProgress ? 'steps so far' : 'steps'],
@@ -46,11 +49,12 @@ function Facts({ story }: { story: DayStory }) {
     photos > 0 && [formatCount(photos), photos === 1 ? 'photo' : 'photos'],
     weather !== undefined && [weather, 'weather'],
   ].filter(f => f !== false)
-  if (!facts.length && !story.allDay.length) return null
+  if (!facts.length && !story.allDay.length && !withPhotos) return null
   return (
     <section className="card">
       {facts.length > 0 && <dl className="facts">{facts.map(([value, label]) => <div key={label}><dd>{value}</dd><dt>{label}</dt></div>)}</dl>}
       {story.allDay.length > 0 && <p className="card-note">All day: {story.allDay.join(', ')}</p>}
+      {withPhotos && <a className="button wide" href={runShortcut(SHOW_PHOTOS, startOfDay(story.day))}>Open Photos at this day</a>}
     </section>
   )
 }
@@ -62,14 +66,13 @@ function kindOf({ kind, spot }: Entry) {
 }
 
 /** What the person wrote about this day, how they marked it, and the trip it belongs to. */
-function DayNotes({ model, day }: { model: Model; day: DayKey }) {
+function DayNotes({ model, day, onTrip }: { model: Model; day: DayKey; onTrip: (day: DayKey) => void }) {
   const own = model.notes.get(day)
   const trip = model.tripOf(day)
   const editable = !model.data.isSample
   const [writing, setWriting] = useState(false)
   const [naming, setNaming] = useState(false)
-  if (!editable && !own && !trip?.name) return null
-  const span = trip && (trip.from === trip.to ? shortDay(trip.from) : `${shortDay(trip.from)} to ${shortDay(trip.to)}`)
+  if (!editable && !own && !trip) return null
   return (
     <section className="card day-notes">
       <div className="card-head"><h2>Notes</h2></div>
@@ -85,13 +88,14 @@ function DayNotes({ model, day }: { model: Model; day: DayKey }) {
           <Select label="Mark the day" options={MARK_OPTIONS} value={own?.mark ?? ''} onChange={v => markDay(day, (v || undefined) as DayMark | undefined)} />
         </div>
       ) : own?.mark && <p className="split mark"><span>Marked as</span><b>{MARK_NAMES[own.mark]}</b></p>}
-      {trip && (editable || trip.name) && (
+      {trip && (
         <div className="trip">
           <div className="split">
-            <span><b>{trip.name ?? 'A trip'}</b><small className="small">{span}</small></span>
+            <span><b>{tripTitle(trip, model)}</b><small className="small">{trip.from === trip.to ? 'A trip of one day' : `Trip, ${formatTripDays(trip)}`}</small></span>
             {editable && !naming && <button className="text-button" onClick={() => setNaming(true)}>{trip.name ? 'Rename' : 'Name this trip'}</button>}
           </div>
           {naming && <NameForm current={trip.name ?? ''} placeholder="Goa, March" label="Name of the trip" onSave={name => nameTrip(trip, name)} onDone={() => setNaming(false)} />}
+          {trip.from !== trip.to && <button className="text-button" onClick={() => onTrip(day)}>See the whole trip</button>}
         </div>
       )}
     </section>
@@ -122,11 +126,11 @@ function Row({ entry, later, onChoose, naming, onName, canName }: {
   )
 }
 
-export function Day({ model, day, onDay, notes }: { model: Model; day: DayKey; onDay: (day: DayKey) => void; notes?: ReactNode }) {
+export function Day({ model, day, onDay, onTrip, notes }: { model: Model; day: DayKey; onDay: (day: DayKey) => void; onTrip: (day: DayKey) => void; notes?: ReactNode }) {
   const { data, spots, spotOf, daysWithData } = model
   const story = useMemo(() => tellDay(data, day, spots, spotOf), [data, day, spots, spotOf])
-  const [minute, setMinute] = useState(DAY_MINUTES)
-  const [playing, setPlaying] = useState(false)
+  const replay = useReplay(DAY_MINUTES, PLAY_STEP)
+  const { minute } = replay
   const [focus, setFocus] = useState<Entry['at']>()
   // The row whose form is open, and its place. A new name can join the place with one nearby, which moves the rows up,
   // and then the form must not stay open under another place.
@@ -145,33 +149,15 @@ export function Day({ model, day, onDay, notes }: { model: Model; day: DayKey; o
   const [shown, setShown] = useState(day)
   if (shown !== day) {
     setShown(day)
-    setMinute(DAY_MINUTES)
-    setPlaying(false)
+    replay.moveTo(DAY_MINUTES)
     setNaming(undefined)
     setFocus(undefined)
     setChoosing(false)
   }
 
-  // Ends by itself at midnight, so no timer keeps running in the background.
-  const running = playing && minute < DAY_MINUTES
-  useEffect(() => {
-    if (!running) return
-    const timer = setInterval(() => setMinute(m => Math.min(DAY_MINUTES, m + PLAY_STEP)), 100)
-    return () => clearInterval(timer)
-  }, [running])
-
-  const play = () => {
-    if (running) return setPlaying(false)
-    if (minute >= DAY_MINUTES) setMinute(Math.max(0, (story.entries[0]?.minute ?? 0) - 30))
-    setPlaying(true)
-  }
-
   const before = daysWithData.findLast(d => d < day)
   const after = daysWithData.find(d => d > day)
   const yearAgo = [addDays(day, -365), addDays(day, -364)].find(d => daysWithData.includes(d))
-  const here = minute < DAY_MINUTES ? placeAt(story.route, minute) : undefined
-  const saved = placeAt(story.route.filter(p => !p.photo), minute)
-  const stopNow = story.stops.findLast(s => s.from <= minute)
   const hasAnything = story.entries.length > 0 || story.record || story.screenSeconds !== undefined || story.allDay.length > 0
 
   const map = story.route.length > 0 && (
@@ -197,25 +183,17 @@ export function Day({ model, day, onDay, notes }: { model: Model; day: DayKey; o
     <>
       <Stage map={map || undefined} top={dates}>
         {!map && <p className="small">{hasAnything ? 'No places were saved on this day, so there is no map.' : 'Nothing was saved on this day.'}</p>}
-        {story.entries.length > 0 && (
-          <div className="scrub">
-            <button onClick={play} aria-label={running ? 'Pause' : 'Play the day'}>
-              <svg width="20" height="20" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><path d={running ? 'M4 3h3.500v12H4zM10.500 3H14v12h-3.500z' : 'M5 2.800v12.400L15 9z'} /></svg>
-            </button>
-            <input type="range" min={0} max={DAY_MINUTES} step={5} value={minute} onChange={e => { setPlaying(false); setMinute(Number(e.target.value)) }} aria-label="Time of day" aria-valuetext={minute < DAY_MINUTES ? formatClock(minute) : 'Whole day'} />
-            <output>{minute < DAY_MINUTES ? formatClock(minute) : 'Whole day'}</output>
-          </div>
-        )}
+        {story.entries.length > 0 && <Replay replay={replay} beginning={story.entries[0].minute - 30} what="day" say={formatClock} />}
         {hasAnything && <Lanes story={story} minute={minute} />}
-        {minute < DAY_MINUTES && <p className="card-note">{stopNow && saved ? `Last saved place: ${stopNow.spot.name}, at ${formatClock(saved.minute)}` : here ? `Last photo at ${formatClock(here.minute)}` : 'No place saved yet at this time'}</p>}
+        {minute < DAY_MINUTES && <p className="card-note">{lastSeen(story, minute, formatClock)}</p>}
       </Stage>
       {notes}
 
-      {!hasAnything && <DayNotes key={day} model={model} day={day} />}
+      {!hasAnything && <DayNotes key={day} model={model} day={day} onTrip={onTrip} />}
       {hasAnything && (
         <>
-          <Facts story={story} />
-          <DayNotes key={day} model={model} day={day} />
+          <Facts story={story} withPhotos={!data.isSample} />
+          <DayNotes key={day} model={model} day={day} onTrip={onTrip} />
 
           {story.entries.length > 0 && (
             <section className="card">
@@ -230,8 +208,7 @@ export function Day({ model, day, onDay, notes }: { model: Model; day: DayKey; o
                     naming={naming?.row === e.id && naming.spot === e.spot?.id}
                     onName={open => setNaming(open && e.spot ? { row: e.id, spot: e.spot.id } : undefined)}
                     onChoose={() => {
-                      setPlaying(false)
-                      setMinute(e.minute)
+                      replay.moveTo(e.minute)
                       if (e.at) setFocus({ ...e.at })
                       scrollTo({ top: 0, behavior: 'smooth' })
                     }}

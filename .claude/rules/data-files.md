@@ -27,6 +27,11 @@ paths:
   tenth of a second, and only the loading notice listens.
 - Never drop a line silently. Count it and add a sentence to `problems`, with what to change in the shortcut. The
   Data tab shows it.
+- The words after `event` in a places file become moments on the Day tab (`src/stats/moments.ts`). A new word with a
+  meaning of its own changes that file, its tests, the list in `docs/files.md` and the guide for Save places.
+- The same photo can come with two times, because Shortcuts writes them in the phone's current time zone. `mergePhotos` in
+  `merge.ts` keeps one, chosen by its position and not by the order of the files. It also compares with stored photos.
+- Points with the same key are merged, not replaced, so an event survives another save in the same second.
 - Phones write numbers and dates in their region's way. `parseNumber` needs to know what it reads, because `5,321`
   is five thousand steps but five and a bit kilometers.
 - Loading the same folder again must change nothing, in any order of files. When files disagree, compare their

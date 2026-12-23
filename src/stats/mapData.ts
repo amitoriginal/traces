@@ -52,18 +52,12 @@ function screenByPlace(model: Model, from: DayKey, placeOf: (pointKey: string) =
  * for single places. Some data is only known for a whole day, and then it stays with whole areas.
  */
 export function mapBubbles(model: Model, layer: Layer, close: boolean): Bubble[] {
-  const { data, period: p, lastDay, areas, areaOfDay, spots, spotOf, steps, screen, lastPlaceDay } = model
+  const { data, period: p, lastDay, areas, areaOfDay, areaOfSave, spots, spotOf, steps, screen, lastPlaceDay } = model
   const inPeriod = data.points.filter(point => point.day >= p.from && point.day <= lastPlaceDay)
   const hasHours = data.screen.some(r => r.byHour && r.date >= p.from && r.date <= lastDay)
   const useSpots = close && (layer === 'time' || layer === 'photos' || (layer === 'screen' && hasHours))
 
-  const areaOfSpot = new Map<string, string>()
-  const areaOfPoint = (key: string) => {
-    const spotId = spotOf.get(key)!
-    if (!areaOfSpot.has(spotId)) areaOfSpot.set(spotId, model.areaOf(spots.get(spotId)!))
-    return areaOfSpot.get(spotId)!
-  }
-  const placeOf = useSpots ? (key: string) => spotOf.get(key)! : areaOfPoint
+  const placeOf = (key: string) => (useSpots ? spotOf : areaOfSave).get(key)!
 
   const visits = new Map<string, { days: Set<DayKey>; photos: number }>()
   for (const point of inPeriod) {

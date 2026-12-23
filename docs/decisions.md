@@ -22,8 +22,8 @@ Turned down:
 
 ## It shows what Apple's Health app doesn't
 
-Step charts alone are no reason to open another app. The app therefore opens on the day replay, the map comes second,
-and the step charts sit under Trends. Before adding a chart, check whether Health already has it.
+Step charts alone are no reason to open another app. The app therefore opens on the day replay, the diary and the map
+come next, and the step charts sit under Trends. Before adding a chart, check whether Health already has it.
 
 ## React, ECharts, MapLibre and Dexie
 
@@ -111,7 +111,7 @@ loaded data deletes it too.
 ## Overlapping saves repair gaps
 
 An iPhone regularly skips a run, so saves overlap or can be repeated. Save steps saves the last 60 days on every run,
-and Save photo places and Save calendar the last seven days, not only today. Save places adds one line per save,
+Save photo places the last 14 days each week, and Save calendar the last seven days, not only today. Save places adds one line per save,
 and a missing day of screen time gets a button in the Data tab. The rules for files that disagree are in
 [files.md](files.md).
 
@@ -241,6 +241,61 @@ and Save to Files puts it in the Traces folder. Loading the folder reads it like
   saved along with it.
 - **A place without a name is called by its kind.** That name follows to another kind, and None takes it away while the
   form is open. A name the person gave always stays (`nameWithKind` in `src/data/entries.ts`).
+
+## A diary that writes itself
+
+Any past day could be opened from the start, but only by its date and one at a time. The owner asked on 23 December 2026
+what would make that a better diary, and chose all five ideas: every day in a list, all days at a place, a page for each
+trip, moments such as sleep on the timeline, and the way to a day's photos.
+
+- **A tab of its own.** The list is another way to choose a day, but it is long, and it has to stay where someone left it.
+  With it there are five tabs, as many as Apple's own tab bar shows on an iPhone before it hides some under More.
+- **It comes back to where it was left.** Whoever opens a day from the list wants the next line afterwards. Every other
+  screen starts at the top.
+- **A few months are drawn at a time** (`src/screens/Diary.tsx`). All days at once took over half a second for one year
+  in Safari's engine on Windows, and a diary only grows. Three months are drawn first and more as the end comes near, so
+  ten years open as fast as one.
+- **Home is left out** of a day's line next to other named places, because it is part of nearly every day.
+- **A search needs every word,** so "lisbon march 2025" works. A word is looked for in names of places and areas, trips,
+  notes, marks and the calendar, without accents and capitals. Dates count as whole words, or "mar" on the way to
+  "market" would show every March. A month together with a number is a date and looked for nowhere else, or "6 march"
+  would find a note about 6 friends. The result says how many days there are, and when the first and the last one was.
+- **All days at a place are the ones the Map counts,** photos included, so the two never disagree. The list covers all
+  time, whatever period the Map shows, because a first visit is only true over all time.
+- **A trip is told like a day** (`tellTrip` in `src/stats/diary.ts`): the same map and the same player, with its days run
+  on in one line of time. Without a name, a trip is called by the areas it went to. Its steps and kilometers say for how
+  many of its days they are known, and "so far" while the trip goes on.
+- **The search text is forgotten with the app.** Only the part of the diary and the open trip are remembered, because the
+  app keeps no loaded data outside its database.
+
+## Words from other shortcuts become moments
+
+Save places writes down any word that another shortcut hands it, such as `sleep`, `wake up` or `Car connected`. Since
+23 December 2026 the Day tab shows them (`src/stats/moments.ts`). Two words that belong together make a time: a night, or
+a ride. If one of the two is missing, the app shows the other alone and claims no time. Two that lie too far apart belong
+to different nights or rides, so a sleep ends after 16 hours at most and a ride after 6. The hours are those that really
+passed, also over a flight or a clock change. A night says "after going to sleep" and not "of sleep", because the phone
+only knows when it was told so.
+
+## Photos stay in Photos
+
+Traces knows when and where photos were taken, and never sees a picture. The button on a day and on a trip hands the
+start of the day to the shortcut Show photos, which opens the Photos app at the first picture from then on. That saves
+nothing and copies nothing, however many pictures a day has. The date goes with the phone's time zone (`startOfDay` in
+`src/data/dates.ts`), because a date alone may be read as midnight in another zone.
+
+On a day without photos it opens the next later one. The shortcut could look for the end of the day as well, but then it
+would end with nothing to open, and Photos shows the date of every picture anyway. So the button says "at this day".
+
+Turned down: picking photos into the page, which would load every picture into the app, and showing all of a day's photos
+inside Shortcuts, which has to load each one first. The second stays as the way out if Photos can't be swiped from there.
+
+## A screen that fails leaves a way back
+
+An independent review on 23 December 2026 found that one photo with a wrong date could empty the whole app, and that it
+stayed empty after opening it again, because the app remembers for three hours where someone was. The cause is fixed. Since
+then `src/ui/Rescue.tsx` also stands around everything: if any screen can't be drawn, it says so, forgets the place, and
+offers a button that opens the app again. The data isn't touched.
 
 ## Marked days stay out of comparisons
 

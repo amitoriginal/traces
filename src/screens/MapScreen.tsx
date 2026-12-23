@@ -5,6 +5,7 @@ import { KIND_NAMES } from '../data/entries'
 import type { DayKey } from '../data/types'
 import type { MapWindow } from '../map/DataMap'
 import type { Model } from '../model'
+import { daysAt, type PlaceRef } from '../stats/diary'
 import { mapBubbles, type Bubble, type Layer } from '../stats/mapData'
 import { LensRow } from '../ui/LensRow'
 import { NameForm } from '../ui/NameForm'
@@ -22,9 +23,10 @@ const LAYERS: Record<Layer, { name: string; title: string; color: string; note: 
   photos: { name: 'Photos', title: 'Where you took photos', color: 'var(--photos)', note: 'Photos that have a location.', empty: 'No photo locations in this period.' },
 }
 
+const fullDay = (day: DayKey) => formatDay(day, { day: 'numeric', month: 'short', year: 'numeric' })
 const dayCount = (b: Bubble) => `${b.days} ${b.days === 1 ? 'day' : 'days'}`
 
-export function MapScreen({ model, onDay, notes }: { model: Model; onDay: (day: DayKey) => void; notes?: ReactNode }) {
+export function MapScreen({ model, onDay, onPlace, notes }: { model: Model; onDay: (day: DayKey) => void; onPlace: (place: PlaceRef) => void; notes?: ReactNode }) {
   const [layer, setLayer] = useState<Layer>('time')
   const [seen, setSeen] = useState<MapWindow>()
   const [pick, setPick] = useState<Pick<Bubble, 'id' | 'kind'>>()
@@ -38,6 +40,8 @@ export function MapScreen({ model, onDay, notes }: { model: Model; onDay: (day: 
   const bubbles = useMemo(() => all.filter(b => b.kind === 'area' || !seen || (b.lon >= seen.west && b.lon <= seen.east && b.lat >= seen.south && b.lat <= seen.north)).slice(0, MOST_CIRCLES), [all, seen])
   // Looked up apart from the circles, because a chosen area stays open while the map zooms in to single places.
   const chosen = useMemo(() => pick && mapBubbles(model, layer, pick.kind === 'spot').find(b => b.id === pick.id), [model, layer, pick])
+  // All of them, whatever the period, because a first and a last visit are only true over all time.
+  const visits = useMemo(() => (pick ? [...daysAt(model, pick)].sort() : []), [model, pick])
   const about = LAYERS[layer]
   const kind = chosen?.kind === 'spot' ? model.spots.get(chosen.id)?.kind : undefined
   const shownKind = kind && KIND_NAMES[kind].toLowerCase() !== chosen!.name.toLowerCase() ? `${KIND_NAMES[kind]}, ` : ''
@@ -76,7 +80,10 @@ export function MapScreen({ model, onDay, notes }: { model: Model; onDay: (day: 
                 onDone={() => setNaming(false)}
               />
             )}
-            <button className="button wide" onClick={() => onDay(chosen.lastDay)}>Replay {formatDay(chosen.lastDay, { day: 'numeric', month: 'long', year: 'numeric' })}</button>
+            {visits.length > 1 && <p className="small">First on {fullDay(visits[0])}, last on {fullDay(visits.at(-1)!)}</p>}
+            {visits.length > 1
+              ? <button className="button wide" onClick={() => onPlace(pick!)}>See all {visits.length} days here</button>
+              : <button className="button wide" onClick={() => onDay(chosen.lastDay)}>Replay {fullDay(chosen.lastDay)}</button>}
           </div>
         ) : (
           <p className="small">{bubbles.length ? `${close || layer === 'steps' ? 'Tap a circle for details.' : 'Tap a circle for details, or zoom in to see single places.'}` : all.length ? 'Nothing here. Move the map or zoom out.' : about.empty}</p>

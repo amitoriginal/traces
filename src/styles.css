@@ -43,6 +43,7 @@
   --places: #079e7f;
   --events: #6a4ce2;
   --photos: #bc8005;
+  --moments: #a03a8c;
   /* The two cities someone lives in, a third one, the way between them, and anywhere else. Color-blind eyes see them apart too. */
   --home: #cf3f6f;
   --city: #1a8fa8;
@@ -98,6 +99,7 @@
     --places: #00a888;
     --events: #9887ef;
     --photos: #d28e05;
+    --moments: #c765b4;
     --home: #e8537f;
     --city: #2fa3bd;
     --third: #98a32c;
@@ -721,6 +723,7 @@ a.button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  text-align: center;
   color: var(--ink);
   text-decoration: none;
 }
@@ -2101,6 +2104,10 @@ html:not(.native-switch) .switch input:checked::after {
   margin-top: 12px;
 }
 
+.card > .button.wide:first-child {
+  margin-top: 0;
+}
+
 /* Day */
 
 .day-picker {
@@ -2137,6 +2144,7 @@ html:not(.native-switch) .switch input:checked::after {
   gap: 8px;
   font-size: 0.94rem;
   font-weight: 600;
+  text-align: center;
 }
 
 .day-title svg,
@@ -2442,6 +2450,182 @@ html:not(.native-switch) .switch input:checked::after {
   justify-content: flex-start;
 }
 
+/* Diary */
+
+.search {
+  display: flex;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+/* The ring goes around the whole field, not only around the part that takes the text. */
+.search:focus-within {
+  outline: 2px solid var(--steps);
+  outline-offset: 2px;
+}
+
+.search > svg {
+  flex: none;
+  margin-left: 16px;
+  color: var(--ink-2);
+  pointer-events: none;
+}
+
+.search input {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 16px 0 10px;
+  border: 0;
+  border-radius: 999px;
+  outline: none;
+  background: none;
+  /* With smaller text an iPhone zooms the page in when typing starts. */
+  font-size: max(16px, 0.94rem);
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.search input::placeholder {
+  color: var(--ink-2);
+  opacity: 1;
+}
+
+.search input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.search button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--ink-2);
+}
+
+/* A month that was chosen in the menu stands below the title and its menu. */
+.month {
+  scroll-margin-top: calc(env(safe-area-inset-top) + 70px);
+}
+
+.found .facts {
+  margin-top: 4px;
+}
+
+.day-row {
+  display: grid;
+  grid-template-columns: 2.4rem minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+
+.day-date {
+  display: grid;
+  justify-items: center;
+  line-height: 1.15;
+}
+
+.day-date small {
+  font-size: 0.72rem;
+  color: var(--ink-2);
+}
+
+.day-date b {
+  font-size: 1.2rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.day-what {
+  display: grid;
+  gap: 1px;
+  align-content: center;
+  min-height: 2.2rem;
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.day-where b {
+  font-weight: 600;
+}
+
+.day-where i {
+  color: var(--ink-2);
+  font-size: 0.8rem;
+  font-style: normal;
+}
+
+.day-where b + i {
+  margin-left: 6px;
+}
+
+/* What the person wrote stands apart from what was saved, and keeps to a few lines. The whole note is in the day. */
+.day-quote {
+  display: -webkit-box;
+  margin-top: 3px;
+  padding-left: 9px;
+  border-left: 2px solid var(--axis);
+  font-size: 0.86rem;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+/* With very large text a line holds only a few words. */
+@container app (width < 17rem) {
+  .day-quote {
+    -webkit-line-clamp: 6;
+  }
+}
+
+.month > h2 {
+  margin-bottom: 8px;
+}
+
+.month > .list + .trip-days,
+.month > .trip-days + .list,
+.month > .trip-days + .trip-days {
+  margin-top: 12px;
+}
+
+.trip-days > .list {
+  margin-top: 8px;
+}
+
+.trip-days {
+  margin-inline: -10px;
+  padding: 6px 10px 12px;
+  border-radius: 20px;
+  background: var(--wash);
+}
+
+.trip-days > .plain-row svg,
+.list .plain-row.split > svg {
+  flex: none;
+  align-self: center;
+  color: var(--ink-2);
+}
+
+/* The arrow at the end of a row stays on its line, however long the name is. */
+.plain-row.split:has(> svg) {
+  flex-wrap: nowrap;
+}
+
+.trip-title {
+  flex-wrap: wrap;
+}
+
+.trip-title > div {
+  flex: 1 1 min(100%, 9.5rem);
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
 /* Data */
 
 .stack {
@@ -2576,6 +2760,10 @@ html:not(.native-switch) .switch input:checked::after {
   display: block;
 }
 
+.day-notes .trip > .text-button {
+  margin-top: 4px;
+}
+
 .day-notes .trip .split > span {
   min-width: 0;
   overflow-wrap: break-word;
@@ -2700,7 +2888,7 @@ html:not(.native-switch) .switch input:checked::after {
   align-content: center;
   justify-items: center;
   gap: 1px;
-  font-size: clamp(11px, 0.64rem, 22px);
+  font-size: clamp(11px, 0.64rem, 19px);
   font-weight: 600;
   line-height: 1.25;
 }

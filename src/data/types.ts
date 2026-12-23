@@ -25,6 +25,8 @@ export interface PlacePoint {
   weather?: string
   battery?: string
   song?: string
+  /** What happened, in the words another shortcut handed on, such as "sleep" or "Car connected". */
+  event?: string
 }
 
 export interface CalendarEvent {

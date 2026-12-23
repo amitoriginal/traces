@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Chevron } from '../ui/parts'
+import { Head } from '../ui/parts'
 
 /** Marks a value that is inserted in Shortcuts, as opposed to text that is typed. */
 const V = ({ children }: { children: ReactNode }) => <mark>{children}</mark>
@@ -54,6 +54,9 @@ const GUIDES: Guide[] = [
         <p>Add weather, battery or the song that is playing to the end of the same line. Start each with its name:</p>
         <pre> | weather <V>Weather Conditions › Temperature</V> <V>Weather Conditions › Condition</V> | battery <V>Battery Level</V> | song <V>Current Song › Title</V></pre>
         <p>The values come from <b>Get Current Weather</b>, <b>Get Battery Level</b> and <b>Get Current Song</b>, placed before the Text.</p>
+        <p>The Day tab can also show when you went to sleep, woke up or got into the car. At the top, add <b>Receive</b> Text input, and if there’s no input: Continue. Then add this to the end of the line:</p>
+        <pre> | event <V>Shortcut Input</V></pre>
+        <p>Let your other shortcuts and automations hand it a word: add a <b>Text</b> such as “sleep”, “wake up”, “Car connected” or “Car disconnected”, then <b>Run Shortcut</b>: Save places, with that Text as its input.</p>
       </>
     ),
     check: <p>Run it twice. This month’s file, such as places-2026-12.txt, should have two lines, each with a date, two numbers and a city.</p>,
@@ -148,14 +151,16 @@ const GUIDES: Guide[] = [
       <>
         <li>
           <b>Find Photos</b>
-          <ul><li>Date Taken is in the last 7 days</li></ul>
+          <ul>
+            <li>Date Taken is in the last 14 days</li>
+            <li>Is Not a Screenshot</li>
+          </ul>
         </li>
         <li>
-          <b>Repeat with Each</b>: Photos. Put these three inside:
+          <b>Repeat with Each</b>: Photos. Put these two inside:
           <ul>
             <li><b>Get Details of Images</b>: Location of <V>Repeat Item</V></li>
-            <li><b>If</b> <V>Location</V> has any value</li>
-            <li><b>Text</b>, on one line inside the If:</li>
+            <li><b>Text</b>, on one line:</li>
           </ul>
           <pre><V>Repeat Item › Date Taken</V> | <V>Location › Latitude</V> | <V>Location › Longitude</V></pre>
           <ul><li>Tap the date. Date Format: ISO 8601, Include ISO 8601 Time: on</li></ul>
@@ -166,9 +171,14 @@ const GUIDES: Guide[] = [
         {SAVE_FILE}
       </>
     ),
-    run: <p>Time of Day, once a week, at a time you normally use your iPhone. Only dates and positions are saved, not the pictures.</p>,
-    history: <p>For older photos, do one year at a time: change “is in the last 7 days” to “is between 1 January and 31 December”, and the name to photos-2025. Run it, then change both back. A large library can take several minutes.</p>,
-    check: <p>The file should have one line for each photo that has a location.</p>,
+    run: <p>Time of Day, once a week, at a time you normally use your iPhone. It looks back 14 days, so a missed week loses nothing. Only dates and positions are saved, not the pictures.</p>,
+    history: (
+      <>
+        <p>For older photos, duplicate it, and name the copy “Save photos year”. At the top, add <b>Ask for Input</b>: Text, “Which year?”. Then a <b>Text</b>: <V>Provided Input</V>-01-01, <b>Get Dates from Input</b>, and <b>Set Variable</b>: year start. Then <b>Adjust Date</b>: add 1 year to <V>year start</V>, and <b>Set Variable</b>: year end. Set Date Taken is between <V>year start</V> and <V>year end</V>, and set the name to photos-<V>Provided Input</V> instead of the date.</p>
+        <p>Type the year in four digits, such as 2025, and run it once for each year with photos. It takes a while, so keep Shortcuts open.</p>
+      </>
+    ),
+    check: <p>The file should have one line for each photo: a date and two numbers. Photos without a location have only the date.</p>,
   },
   {
     title: '5. Save calendar',
@@ -198,15 +208,32 @@ const GUIDES: Guide[] = [
     history: <p>For past events, change “7 days” to “2 years” and the name to calendar-history. Run it once, then change both back.</p>,
     check: <p>The file should have one line for each event, with two dates and a title.</p>,
   },
+  {
+    title: '6. Show photos',
+    actions: (
+      <>
+        <li><b>Receive</b> Text input. If there’s no input: Continue</li>
+        <li><b>Get Dates from Input</b>: <V>Shortcut Input</V></li>
+        <li>
+          <b>Find Photos</b>
+          <ul>
+            <li>Date Taken is between <V>Dates</V> and <V>Current Date</V></li>
+            <li>Sort by: Date Taken, Order: Oldest First</li>
+            <li>Limit: on, Get 1 Photo</li>
+          </ul>
+        </li>
+        <li><b>Open Photo</b>: <V>Photos</V></li>
+      </>
+    ),
+    run: <p>Only from Traces. The Day tab and each trip have a button that runs it by name, so name it exactly “Show photos”. It opens Photos at the first picture from that day on. It saves nothing, and no picture comes into Traces.</p>,
+    check: <p>Open a day with photos in the Day tab, and tap <b>Open Photos at this day</b>. Photos should open at the first picture of that day.</p>,
+  },
 ]
 
 export function Setup({ guides, onGuides, onBack }: { guides: string[]; onGuides: (open: string[]) => void; onBack: () => void }) {
   return (
     <>
-      <header className="head back">
-        <button className="button glass" onClick={onBack} aria-label="Back"><Chevron to="left" /></button>
-        <div className="head-title"><h1>Save your data</h1></div>
-      </header>
+      <Head title="Save your data" onBack={onBack} />
 
       <section className="card guide">
         <h2>Before you start</h2>
@@ -239,7 +266,7 @@ export function Setup({ guides, onGuides, onBack }: { guides: string[]; onGuides
           <li>Run each shortcut once by hand and choose <b>Always Allow</b>. A locked iPhone cannot show these questions later.</li>
           <li>On iOS 27, open the shortcut, tap <b>Edit</b>, then <b>Automation</b>, and choose when it runs. Then, under Info › Privacy, turn on <b>Allow Running When Locked</b>.</li>
           <li>On iOS 26, use the <b>Automation</b> tab instead: tap +, choose when it runs, then <b>Run Immediately</b>.</li>
-          <li>The steps shortcuts are the exception: they need no automation, because the Data tab shows a button that runs the right one when your steps are behind.</li>
+          <li>The steps shortcuts and Show photos need no automation, because Traces has buttons that run them.</li>
         </ol>
       </section>
     </>

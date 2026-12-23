@@ -21,7 +21,7 @@ means other people wrote about it. **Tested** means it was tried with this app o
 |---|---|---|
 | Most triggers can run without asking | Shortcuts can save by themselves | [Apple](https://support.apple.com/guide/shortcuts/add-automations-apdfbdbd7123/ios) |
 | **Health can't be read from 10 minutes after locking until the next unlock** | Steps are saved by hand, from the Data tab, never at a fixed time | [Apple](https://support.apple.com/guide/security/sec88be9900f/web) |
-| A link can run a shortcut by its name and hand it text: `shortcuts://run-shortcut` | The Data tab's buttons run Save steps, Save steps year after a long break, and Save screen time for a missing day | [Apple](https://support.apple.com/guide/shortcuts/run-a-shortcut-from-a-url-apd624386f42/ios), for iOS 27 |
+| A link can run a shortcut by its name and hand it text: `shortcuts://run-shortcut` | The Data tab's buttons run Save steps, Save steps year after a long break, and Save screen time for a missing day. A day and a trip have one that runs Show photos | [Apple](https://support.apple.com/guide/shortcuts/run-a-shortcut-from-a-url-apd624386f42/ios), for iOS 27 |
 | A locked iPhone can't show permission questions, so the shortcut just stops | Run every shortcut once by hand | [Reported](https://note.com/corestudio/n/nc13765a3c47e?hl=en) |
 | iOS 27 has a switch for each shortcut named Allow Running When Locked | It is part of the setup steps | [Apple](https://support.apple.com/guide/shortcuts/add-automations-apdfbdbd7123/ios) |
 | Location works from a locked phone | Places are saved at fixed times | [Reported](https://note.com/corestudio/n/nc13765a3c47e?hl=en) on iOS 27.0 |
@@ -35,14 +35,18 @@ means other people wrote about it. **Tested** means it was tried with this app o
 | A date handed from an If into the date filter of Find Health Samples found nothing. Fixed "in the last 7 days" and "in the last 60 days" worked. "In the last 20 years" ran for over 2 minutes and then failed with "A problem occurred" | Save steps searches the last 60 days, and Save steps year one calendar year at a time | **Tested** on 22 December 2026 |
 | A date made inside a shortcut, from a year typed when it asks, works in the date filter of Find Health Samples. The date that found nothing came out of an If | Save steps year asks for the year and searches from 1 January of it to 1 January of the next | **Tested** on 22 December 2026 |
 | Grouped by day, each day carries the time of its first sample, such as 9:16, not midnight. The first day of "the last 60 days" began hours before the moment 60 days earlier, so the search seems to start at midnight | The app reads only the date. It still drops a file's first day, which an overlapping file has | **Tested** on 22 December 2026 |
+| Find Photos, with a repeat over the photos, gives the date and position of each. A photo without a location leaves its position empty | Save photo places needs no If, and the app takes such photos as normal | **Tested** on 23 December 2026. A year with fewer than a thousand photos took long, but finished |
 | Siri builds a shortcut from a description, but gets loops with variables wrong | Describe each hour from the day itself, and combine the repeat's results | **Tested** on 22 December 2026: twice it used the day for every hour and combined an empty list, and once numbered the hours 1 to 24 |
 | Siri builds a new shortcut from a description. Whether it can change one that exists isn't known | Delete the old shortcut first, then describe it again ([shortcuts.md](shortcuts.md)) | Seen on 18 and 22 December 2026 |
+| The action Open Photo, new in iOS 27, opens one photo in the Photos app | Show photos leads from a day to its pictures, and they stay in Photos | Listed by [9to5Mac](https://9to5mac.com/2026/09/29/ios-27s-shortcuts-app-adds-35-new-improved-actions-heres-whats-new/) and [MacRumors](https://www.macrumors.com/guide/ios-27-shortcuts/). Not tried yet, nor whether the pictures around it can be reached from there |
 | The iPhone keeps about four weeks of screen time, and writes it in the phone's language | Start early, and expect other unit names | [Reported](https://getfinit.com/blog/export-screen-time-data) |
 | Large amounts of data need a switch in Settings, Apps, Shortcuts, Advanced | May be needed for a run that saves a long history of steps | [Apple](https://support.apple.com/guide/shortcuts/adjust-privacy-settings-apd961a4fc65/ios) |
 
 ## Not available
 
-- **Sleep** needs an Apple Watch ([Apple](https://support.apple.com/en-us/108906)).
+- **Sleep** needs an Apple Watch ([Apple](https://support.apple.com/en-us/108906)). What the Day tab shows as sleep is the
+  time between two words, `sleep` and `wake up`, that other shortcuts hand to Save places. It says nothing about the sleep
+  itself.
 - **Heart rate, blood oxygen and cardio fitness** need a watch or another wearable
   ([Sahha](https://sahha.ai/blog/apple-health-without-apple-watch/)).
 - **Mood entries in Health** can't be read by Shortcuts ([reported](https://github.com/huw/Emocore/pull/11)).

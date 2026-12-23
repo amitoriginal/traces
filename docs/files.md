@@ -78,20 +78,32 @@ steps
 
 ## Places: `places…`
 
-One place per line: date, latitude, longitude and city. Weather, battery and song can follow in any order. Other
-fields, such as `charger`, `focus` and `event` from the Save places shortcut, stay in the file but aren't read yet.
+One place per line: date, latitude, longitude and city. Weather, battery, song and event can follow in any order. Other
+fields, such as `charger` and `focus` from the Save places shortcut, stay in the file but aren't read yet.
 
 ```text places-2026-12.txt
 2026-12-16T08:00:00 | 52.36639 | 4.90339 | Amsterdam
 2026-12-16T13:00:00 | 52.34026 | 4.87383 | Amsterdam | weather 9°C Light rain | battery 64% | song Blue in Green
 2026-12-16T19:00:00 | 52.36671 | 4.90443
 2026-12-16T22:45:00 | 52.36671 | 4.90443 | Amsterdam | battery 81 | charger Yes | focus Do Not Disturb | event sleep
+2026-12-17T07:05:00 | 52.36671 | 4.90443 | Amsterdam | battery 100 | charger No | focus  | event wake up
+2026-12-17T08:24:00 | 52.36671 | 4.90443 | Amsterdam | battery 97 | charger No | focus  | event Car connected
+2026-12-17T08:47:00 | 52.34026 | 4.87383 | Amsterdam | battery 99 | charger Yes | focus  | event Car disconnected
 ```
 
 - One file per month, such as `places-2026-12.txt`. The shortcut makes the name from the date. Names starting with
   `location` are read too, as earlier setups made them.
 - A save when leaving and one when arriving make the time of a journey exact. Otherwise it can look longer than it was.
 - Saves within 200 meters of each other count as one place, and within about 30 km as one area.
+- **An event** is a word that another shortcut hands to Save places. The Day tab lists it as it was written, such as
+  `alarm stopped`, except for these (`src/stats/moments.ts`):
+  - `sleep` or `bedtime`, and `wake up`, `woke up` or `awake`, show as *Went to sleep* and *Woke up*. The time between
+    the two is shown as sleep, if both were saved and lie at most 16 hours apart.
+  - A text that ends in `connected` or `on` lasts until the same text with `disconnected` or `off`, if that comes on the
+    same day. So `Car connected` and `Car disconnected` become one ride. If they lie more than 6 hours apart, saves are
+    missing in between, and both stand on their own. `on` and `off` have no such limit.
+  - The same event within five minutes counts once, because two triggers can save it.
+  - Two saves in the same second at the same place are one, and it keeps the event that either of them has.
 
 ## Photo places: `photos…`
 
@@ -100,7 +112,15 @@ One photo per line. Only dates and positions are saved, not the pictures.
 ```text photos-2026-12-16.txt
 2026-12-13T15:20:00 | 48.2082 | 16.3738
 2026-12-13T15:31:00 | 48.2091 | 16.3752
+2026-12-13T18:02:00 |  | 
 ```
+
+- A photo without a location, such as one that someone sent, leaves its position empty. That is no problem, unless no
+  photo in the file has one.
+- Photos count as places only on days without any other save, because a photo can come from someone else's phone.
+- A photo counts once, however many files have it. Shortcuts writes its time in the zone where the phone is at that
+  moment, so after a trip abroad two files can hold two times for the same photo. The one that fits its position stays.
+- A photo dated in the future comes from a camera with a wrong clock. It is no visit and no trip.
 
 ## Screen time: `screentime-<day>`
 

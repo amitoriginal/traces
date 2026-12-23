@@ -1,4 +1,11 @@
 import { toDayKey } from '../data/dates'
+import type { DayKey } from '../data/types'
+
+/** Texts in one line, such as "Home, Work and Gym". Of a long list only the first ones are named. */
+export function listed(texts: string[], most = Infinity) {
+  const shown = texts.length > most ? [...texts.slice(0, most), `${texts.length - most} more`] : texts
+  return shown.length > 1 ? `${shown.slice(0, -1).join(', ')} and ${shown.at(-1)}` : shown.join('')
+}
 
 export const formatCount = (n: number) => Math.round(n).toLocaleString()
 
@@ -30,3 +37,10 @@ export function formatVersion(at: string) {
 
 /** A moment as the phone shows it, such as 18 December, 8:15 pm. */
 export const formatMoment = (at: string) => new Date(at).toLocaleString(undefined, { day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' })
+
+/** The days of a trip in the phone's own way, such as "14 – 17 Nov". The year is added where nothing else says it. */
+export function formatTripDays({ from, to }: { from: DayKey; to: DayKey }, withYear = false) {
+  const year = withYear || from.slice(0, 4) !== to.slice(0, 4)
+  const style = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', ...(year ? { year: 'numeric' } : {}), timeZone: 'UTC' })
+  return style.formatRange(new Date(`${from}T00:00:00Z`), new Date(`${to}T00:00:00Z`))
+}

@@ -68,7 +68,7 @@ it('lists the days of a month and the months in between', () => {
 describe('opening the app again', () => {
   const store = new Map<string, string>()
   const hour = 60 * 60 * 1000
-  const place = { tab: 'trends', part: 'screen', range: 365, day: '2026-12-03', setup: true, guides: ['1. Save places'], scroll: 420 } as const
+  const place = { tab: 'trends', part: 'screen', diary: { part: 'trips', trip: '2026-11-14' }, range: 365, day: '2026-12-03', setup: true, guides: ['1. Save places'], scroll: 420 } as const
   beforeEach(() => {
     store.clear()
     vi.stubGlobal('localStorage', { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => store.set(k, v) })
@@ -88,7 +88,7 @@ describe('opening the app again', () => {
 
   it('keeps the screen and the period after a long break, but not an old day', () => {
     rememberPlace({ ...place, guides: [...place.guides] }, 1000)
-    expect(recallPlace(1000 + 5 * hour)).toEqual({ ...START, tab: 'trends', part: 'screen', range: 365 })
+    expect(recallPlace(1000 + 5 * hour)).toEqual({ ...START, tab: 'trends', part: 'screen', diary: { part: 'trips' }, range: 365 })
   })
 
   it('starts from the beginning when nothing usable was saved', () => {

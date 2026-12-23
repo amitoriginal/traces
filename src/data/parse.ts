@@ -158,10 +158,10 @@ export function makePoint(time: string, day: string, lat: number, lon: number, s
 }
 
 /** Extras are written with their name in front, such as "weather 12°C Cloudy", so their order does not matter. */
-const EXTRA = /^(weather|battery|song)\s*:?\s+(.+)$/i
+const EXTRA = /^(weather|battery|song|event)\s*:?\s+(.+)$/i
 
 function readExtras(fields: string[]) {
-  const extras: Pick<PlacePoint, 'weather' | 'battery' | 'song'> = {}
+  const extras: Pick<PlacePoint, 'weather' | 'battery' | 'song' | 'event'> = {}
   for (const field of fields) {
     const m = field.match(EXTRA)
     if (m) extras[m[1].toLowerCase() as keyof typeof extras] = m[2]
@@ -174,8 +174,14 @@ export function parsePlaces(text: string, source: 'log' | 'photo'): ParsedFile {
   const out = empty(source === 'log' ? 'location' : 'photos')
   let badDates = 0
   let badLines = 0
+  let placeless = 0
   for (const line of linesOf(text)) {
     const [time = '', latText = '', lonText = '', ...more] = line.split('|').map(part => part.trim())
+    // Photos often have no location, such as one that someone sent, so their lines are complete without it.
+    if (source === 'photo' && !latText && !lonText && isIsoDate(time)) {
+      placeless++
+      continue
+    }
     const city = more[0] && !EXTRA.test(more[0]) ? more[0] : undefined
     const lat = parseNumber(latText, 'decimal')
     const lon = parseNumber(lonText, 'decimal')
@@ -183,6 +189,8 @@ export function parsePlaces(text: string, source: 'log' | 'photo'): ParsedFile {
     else if (!isIsoDate(time)) badDates++
     else out.points.push({ ...makePoint(time, time.slice(0, 10), lat, lon!, source, city), ...readExtras(more) })
   }
+  // Not one location in the whole file means that the shortcut doesn't hand them over.
+  if (placeless && !out.points.length) out.problems.push(`No photo here has a location. In the shortcut, check that latitude and longitude come from the photo's location.`)
   if (badDates) out.problems.push(`${badDates} ${badDates === 1 ? 'save has a date' : 'saves have dates'} that could not be read. ${ISO_HINT}`)
   if (badLines) out.problems.push(`${badLines} ${badLines === 1 ? 'line has' : 'lines have'} no usable position and ${badLines === 1 ? 'was' : 'were'} skipped.`)
   return out
@@ -197,10 +205,10 @@ const UNIT_SECONDS: [RegExp, number][] = [
 
 /**
  * The version of the reader. Raise it whenever reading or storing a file gives something different, as the tidy app
- * names and the year files of steps did, so the next load reads every file again instead of skipping the ones that
- * haven't changed.
+ * names, the year files of steps and the events of places did, so the next load reads every file again instead of
+ * skipping the ones that haven't changed.
  */
-export const READER = 3
+export const READER = 5
 
 /** Marks that set the direction of text. They can't be seen, and Apple puts one before some app names. */
 const INVISIBLE = /[\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g

@@ -9,7 +9,7 @@ import type { Area } from '../stats/areas'
 import { journeysBetween, minutesByKind, minutesPer, partsOf, partsWithin, photosOn, savesOf, startOf, stretchesOf, typicalDay, usualJourney, weekendCity, weeksOf, wholeDays, type Journey, type Part, type TypicalPart, type Whereabouts } from '../stats/cities'
 import { mean, type DayValue } from '../stats/daily'
 import { DAY_MINUTES } from '../stats/day'
-import { formatCount, formatDuration, formatSpan } from '../ui/format'
+import { formatCount, formatDuration, formatSpan, listed } from '../ui/format'
 import { Card, Chevron, Empty, Select } from '../ui/parts'
 
 /** A year of lines still fits on a phone. */
@@ -21,7 +21,6 @@ const FEW_DAYS = 10
 const MOST_SPOTS = 3
 
 const dayCount = (n: number, kind = 'day') => `${n} ${kind}${n === 1 ? '' : 's'}`
-const listed = (texts: string[]) => (texts.length > 1 ? `${texts.slice(0, -1).join(', ')} and ${texts.at(-1)}` : texts.join(''))
 
 interface City { area: Area; color: string; days: DayKey[] }
 

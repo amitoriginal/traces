@@ -5,7 +5,7 @@
 My iPhone knows where I go, how far I walk and how long I stare at it on the way.
 It has never once brought this up, so I built a web page that does.
 
-![Three screens of the app: a day on a 3D map, a map of places, and weeks between two cities](docs/screenshot.webp)
+![Three screens of the app: a day on a 3D map, the diary, and weeks between two cities](docs/screenshot.webp)
 
 <sub>The person in the pictures is made up, and so is the long way home every Friday. Map by [OpenFreeMap](https://openfreemap.org) © [OpenMapTiles](https://www.openmaptiles.org/), data from [OpenStreetMap](https://www.openstreetmap.org/copyright). Country borders from
 [Natural Earth](https://www.naturalearthdata.com/), whose maps are free for anyone.</sub>
@@ -15,8 +15,11 @@ you can look around before telling it anything about yourself.
 
 ## What you get
 
-- **Day:** replay any day on a map, with its meetings, photos and screen time. Press play and watch yourself go to
+- **Day:** replay any day on a map, with its meetings, photos, sleep and screen time. Press play and watch yourself go to
   work and come back. The plot is thin, but the lead is excellent.
+- **Diary:** every day you've had, in one long list that you never had to write. Scroll through your months, or ask it
+  when you were last in Madrid. Each trip gets a page with its own map, and pressing play on that is cheaper than going
+  again.
 - **Map:** where you spend your days, walk, take photos and scroll. At least two of these are the sofa.
 - **Cities,** in Trends: for everyone who works in one city and lives in another. Every week in colors, both cities side by side,
   and exactly how much of your life happens on the way between them. Sit down first. A third city gets its own color.
