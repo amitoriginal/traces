@@ -1,9 +1,10 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { backupSaved, chooseHome, db, deleteEverything, loadFiles, markDay, nameSpot, nameTrip, readEntries, readHome, writeNote } from '../src/data/db'
+import { backupSaved, chooseHome, db, deleteEverything, hide, loadFiles, markDay, nameSpot, nameTrip, readEntries, readHome, showAgain, writeNote } from '../src/data/db'
 import { READER } from '../src/data/parse'
-import { countEntries } from '../src/data/entries'
+import { countEntries, toBackupText } from '../src/data/entries'
 import { readSetting, setSetting } from '../src/data/settings'
+import type { Hidden } from '../src/data/types'
 
 const file = (name: string, text: string) => new File([text], name)
 
@@ -167,6 +168,37 @@ describe('names and notes', () => {
     expect(await db.tripNames.toArray()).toEqual([{ day: '2026-11-12', name: 'Vienna, the conference' }])
     await nameSpot({ id: 'office', lat: 38.72, lon: -9.14 }, 'Office', 'work')
     expect(await db.spotNames.toArray()).toEqual([{ id: 'office', lat: 38.72, lon: -9.14, name: 'Office', kind: 'work' }])
+  })
+
+  describe('and what was hidden from On this day', () => {
+    const day: Hidden = { id: '2025-05-03', from: '2025-05-03', to: '2025-05-03' }
+    const place: Hidden = { id: '38.7,-9.1', kind: 'area', lat: 38.72, lon: -9.14 }
+    const changedAt = async () => (await db.meta.get('entriesChangedAt'))?.value
+
+    it('come back from a backup after everything was deleted', async () => {
+      await hide(day)
+      await hide(place)
+      const entries = await readEntries()
+      expect(entries.hidden).toEqual([day, place])
+      const saved = file('backup.json', toBackupText(entries, new Date().toISOString()))
+      await deleteEverything()
+      expect((await readEntries()).hidden).toEqual([])
+      expect((await loadFiles([saved])).backup).toMatchObject({ used: true, entries: '1 hidden day and 1 hidden place' })
+      expect((await readEntries()).hidden).toEqual([day, place])
+    })
+
+    it('are changes like any other, so an older backup undoes neither hiding nor showing again', async () => {
+      const older = (hidden: Hidden[]) => file('backup.json', toBackupText({ areaNames: [], spotNames: [], dayNotes: [], tripNames: [], hidden }, '2026-12-16T21:00:00Z'))
+      await hide(day)
+      expect(await changedAt()).toBeTruthy()
+      expect((await loadFiles([older([])])).backup?.used).toBe(false)
+      expect((await readEntries()).hidden).toEqual([day])
+      await db.meta.delete('entriesChangedAt')
+      await showAgain(day.id)
+      expect(await changedAt()).toBeTruthy()
+      expect((await loadFiles([older([day])])).backup?.used).toBe(false)
+      expect((await readEntries()).hidden).toEqual([])
+    })
   })
 
   it('take a place\'s name away again when it is empty, and leave others alone', async () => {

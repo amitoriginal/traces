@@ -5,6 +5,7 @@ import type { Model } from '../model'
 import { areaList, type Area } from './areas'
 import { savesOf, type Trip } from './cities'
 import { DAY_MINUTES, lastDayOf, tellDay, type RoutePoint, type Stop } from './day'
+import { specialsOf, type Special } from './special'
 import type { Spot } from './spots'
 
 /** One day as a line in the diary. */
@@ -20,6 +21,8 @@ export interface DiaryDay {
   /** Titles from the calendar. */
   events: string[]
   trip?: Trip
+  /** What made it different from the days before, the most special first. */
+  specials: Special[]
   /** Everything that can be searched, without capitals and accents. */
   search: string
 }
@@ -40,8 +43,8 @@ const dateWords = (day: DayKey) => [
   String(Number(day.slice(8))), day.slice(0, 4), ...MONTHS[Number(day.slice(5, 7)) - 1], ...WEEKDAYS[((daysBetween(MONDAY, day) % 7) + 7) % 7],
 ]
 
-/** Every day with any data, newest first. */
-export function diaryOf(model: Model): DiaryDay[] {
+/** Every day with any data, newest first. Screens take it from the model, which works it out only once. */
+export function diaryOf(model: Omit<Model, 'diary' | 'range' | 'period'>): DiaryDay[] {
   const { data, areaOfDay, areaOfSave, spotOf, spots, notes, tripOf } = model
   const areas = new Map(model.areas.map(a => [a.id, a]))
   const records = new Map(data.days.map(d => [d.date, d]))
@@ -55,7 +58,7 @@ export function diaryOf(model: Model): DiaryDay[] {
     const last = lastDayOf(e)
     for (let day = e.day; day <= last && day <= newest; day = addDays(day, 1)) events.set(day, [...(events.get(day) ?? []), e.title])
   }
-  return model.daysWithData.toReversed().map(day => {
+  const lines = model.daysWithData.map(day => {
     const saved = saves.get(day) ?? []
     const named = [...new Set(saved.map(s => s.spot))].map(id => spots.get(id)!).filter(s => s.named)
     // Home is part of nearly every day, so it is only named on a day without any other named place.
@@ -78,6 +81,8 @@ export function diaryOf(model: Model): DiaryDay[] {
     const words = [...[...line.areas, ...(main ? [main] : [])].map(a => (a.named ? a.name : a.city)), ...named.flatMap(s => [s.name, s.kind ? KIND_NAMES[s.kind] : '']), line.trip?.name, note, mark && MARK_NAMES[mark], ...line.events]
     return { ...line, search: plain(words.filter(Boolean).join('\n')) }
   })
+  const specials = specialsOf(model, lines, saves)
+  return lines.map(line => ({ ...line, specials: specials.get(line.day) ?? [] })).reverse()
 }
 
 const wordsOf = (text: string) => plain(text).split(/[\s,]+/).filter(Boolean)
@@ -85,16 +90,34 @@ const isNumber = (word: string) => /^\d+$/.test(word)
 /** Whether a text contains a word. A number counts only as a word of its own, or 1 would find every "Q1" and "1:1". */
 const contains = (text: string, word: string) => (isNumber(word) ? text.split(/[\s,;.()]+/).includes(word) : text.includes(word))
 
-/**
- * The days that contain every word, in a name, a trip, a note or the calendar, or in the date itself, such as "lisbon
- * march 2025". A month together with a number is a date, so those two are looked for nowhere else.
- */
-export function findDays(diary: DiaryDay[], text: string): DiaryDay[] {
+/** Only with one of these words is a search about what made days different. Otherwise "home" would find the days farthest from it. */
+const SPECIAL = new Set(['new', 'again', 'farthest', 'longest', 'most', 'twice', 'first', 'earliest', 'latest', 'least', 'without'])
+
+/** Whether a day contains every word, with what else counts for it. */
+function matcher(text: string) {
   const words = wordsOf(text)
   const isMonth = (word: string) => MONTHS.some(month => month.includes(word))
   const isDate = words.some(isMonth) && words.some(isNumber)
-  const fits = (d: DiaryDay, word: string) => dateWords(d.day).includes(word) || (!(isDate && (isMonth(word) || isNumber(word))) && contains(d.search, word))
-  return words.length ? diary.filter(d => words.every(w => fits(d, w))) : diary
+  return (d: DiaryDay, more = '') => words.every(word => dateWords(d.day).includes(word) || (!(isDate && (isMonth(word) || isNumber(word))) && (contains(d.search, word) || contains(more, word))))
+}
+
+/** What made a day different, and in a search the thing that it was about. */
+export function specialFor(d: DiaryDay, text = ''): Special | undefined {
+  const asked = wordsOf(text).some(word => SPECIAL.has(word))
+  return (asked ? d.specials.find(s => matcher(text)(d, plain(s.what))) : undefined) ?? d.specials[0]
+}
+
+/**
+ * The days that contain every word, in a name, a trip, a note or the calendar, or in the date itself, such as "lisbon
+ * march 2025". A month together with a number is a date, so those two are looked for nowhere else. "Most steps" and the
+ * like find the days that were different in that way.
+ */
+export function findDays(diary: DiaryDay[], text: string): DiaryDay[] {
+  const words = wordsOf(text)
+  if (!words.length) return diary
+  const fits = matcher(text)
+  const asked = words.some(word => SPECIAL.has(word))
+  return diary.filter(d => fits(d) || (asked && d.specials.some(s => fits(d, plain(s.what)))))
 }
 
 /** The events that a search was about, so the line of a day can say why it was found. */

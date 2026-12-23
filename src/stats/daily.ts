@@ -1,5 +1,5 @@
 import { addDays, daysBetween, isWeekend, toDayKey, weekday, weekStart } from '../data/dates'
-import type { Dataset, DayKey } from '../data/types'
+import type { Dataset, DayKey, PlacePoint } from '../data/types'
 
 export type Range = 30 | 90 | 365 | 'all'
 export interface DayValue { date: DayKey; value: number }
@@ -50,6 +50,59 @@ export function change(series: DayValue[], p: Period): number | undefined {
   if (now.length < p.days * 0.7 || then.length < p.days * 0.7) return undefined
   const base = mean(then.map(d => d.value))
   return base ? mean(now.map(d => d.value)) / base - 1 : undefined
+}
+
+/** 52 weeks back, every day falls on the same weekday, so weekends are compared with weekends. */
+const YEAR_BACK = 52 * 7
+
+/** Two averages of the same weeks, a year apart, and the number of days that are known in both. */
+export interface YearApart { now: number; then: number; days: number }
+
+/**
+ * The same weeks of the year before, for a period of at most a year. Only days that are known in both years count, so a
+ * month without data doesn't make summer look like winter. Below half of the period, nothing is said.
+ */
+export function yearBefore(series: DayValue[], p: Period): YearApart | undefined {
+  if (p.days > 366) return undefined
+  const known = new Map(series.map(d => [d.date, d.value]))
+  const pairs = within(series, p).flatMap(({ date, value }) => {
+    const then = known.get(addDays(date, -YEAR_BACK))
+    return then === undefined ? [] : [{ value, then }]
+  })
+  if (pairs.length < p.days / 2) return undefined
+  const then = mean(pairs.map(d => d.then))
+  return then ? { now: mean(pairs.map(d => d.value)), then, days: pairs.length } : undefined
+}
+
+/** The year that those weeks lie in, or nothing when they run over a New Year. */
+export function yearOfWeeksBefore({ from, to }: Period): string | undefined {
+  const [first, last] = [from, to].map(d => addDays(d, -YEAR_BACK).slice(0, 4))
+  return first === last ? first : undefined
+}
+
+export interface Change { share: number; from: string }
+
+/** The change against the period just before. Where that one has too many gaps, the same weeks of the year before take its place. */
+export function changeOf(series: DayValue[], p: Period): Change | undefined {
+  const share = change(series, p)
+  if (share !== undefined) return { share, from: `the ${p.days} days before` }
+  const apart = yearBefore(series, p)
+  const year = yearOfWeeksBefore(p)
+  return apart && { share: apart.now / apart.then - 1, from: year ? `the same weeks of ${year}` : 'the same weeks a year earlier' }
+}
+
+/** Longer than this without any photo means that a file is missing, and not that none was taken. In days. */
+export const PHOTO_GAP = 21
+
+/** The number of photos on each day. A day without any is zero, but only between two photos that lie close enough together. */
+export function photoSeries(points: PlacePoint[], lastDay: DayKey): DayValue[] {
+  const count = new Map<DayKey, number>()
+  for (const p of points) if (p.source === 'photo' && p.day <= lastDay) count.set(p.day, (count.get(p.day) ?? 0) + 1)
+  return [...count.keys()].sort().flatMap((date, i, days) => {
+    const apart = i ? daysBetween(days[i - 1], date) : Infinity
+    const none = apart <= PHOTO_GAP + 1 ? Array.from({ length: apart - 1 }, (_, k) => ({ date: addDays(days[i - 1], k + 1), value: 0 })) : []
+    return [...none, { date, value: count.get(date)! }]
+  })
 }
 
 export type BucketSize = 'day' | 'week' | 'month'

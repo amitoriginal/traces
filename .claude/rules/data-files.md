@@ -47,7 +47,7 @@ paths:
 - `db.meta` also holds settings, and deleting the loaded data keeps those. The home city is there too, but it says where
   someone lives, so it is deleted with the data. Compare tables by name, because
   `db.tables` does not contain the same object as `db.meta`.
-- Names and notes (`areaNames`, `spotNames`, `dayNotes`, `tripNames` and the home city) change only through the writers
+- Names and notes (`areaNames`, `spotNames`, `dayNotes`, `tripNames`, `hidden` and the home city) change only through the writers
   in `db.ts`. Each one calls `touch()`, and the time it keeps (`entriesChangedAt`) decides whether a backup may replace
   them (`shouldRestore` in `entries.ts`). They are deleted with the loaded data, and so are both of their times.
 - `backup.json` is a file format like the others: a change to it also changes `docs/files.md`, `test-data/Traces`

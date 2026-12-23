@@ -1,7 +1,23 @@
 import { useState, type ReactNode } from 'react'
-import type { Range } from '../stats/daily'
+import type { Change, Range } from '../stats/daily'
 import { formatPercent } from './format'
 import { LensRow } from './LensRow'
+import { switchToUpdate, useUpdate } from './update'
+
+/** Stands next to the title of every tab, but only when a new version waits. */
+function UpdateButton() {
+  const ready = useUpdate() === 'ready'
+  return (
+    <span role="status">
+      {ready && (
+        <button className="button glass update" onClick={switchToUpdate} aria-label="Update to the new version">
+          <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 9a6 6 0 1 1-1.800-4.300L15 6.500M15 2.500v4h-4" /></svg>
+          Update
+        </button>
+      )}
+    </span>
+  )
+}
 
 /** The title of a screen, with its menus at the right. A page that was opened from another one starts with a way back. */
 export function Head({ title, sample, onBack, children }: { title: string; sample?: boolean; onBack?: () => void; children?: ReactNode }) {
@@ -12,6 +28,7 @@ export function Head({ title, sample, onBack, children }: { title: string; sampl
         <h1>{title}</h1>
         {sample && <span className="tag">Sample</span>}
       </div>
+      {!onBack && <UpdateButton />}
       {children && <div className="head-tools">{children}</div>}
     </header>
   )
@@ -85,16 +102,16 @@ export function Switch({ label, checked, onChange }: { label: string; checked: b
   )
 }
 
-/** The change against the period before. Only marked as good where more is clearly better. */
-export function Delta({ share, days, moreIsGood = false }: { share?: number; days: number; moreIsGood?: boolean }) {
-  if (share === undefined) return <p className="delta">Not enough data to compare with the {days} days before</p>
+/** A change in percent, such as "▼ 26%". Only marked as good where more is clearly better. */
+export function Share({ share, moreIsGood = false }: { share: number; moreIsGood?: boolean }) {
   const flat = Math.round(share * 100) === 0
-  return (
-    <p className="delta">
-      <b className={share > 0 && !flat && moreIsGood ? 'good' : undefined}>{flat ? 'No change' : `${share > 0 ? '▲' : '▼'} ${formatPercent(share)}`}</b>
-      {' '}from the {days} days before
-    </p>
-  )
+  return <b className={share > 0 && !flat && moreIsGood ? 'good' : undefined}>{flat ? 'No change' : `${share > 0 ? '▲' : '▼'} ${formatPercent(share)}`}</b>
+}
+
+/** The change against an earlier time, below the number of the chosen period. */
+export function Delta({ change, days, moreIsGood }: { change?: Change; days: number; moreIsGood?: boolean }) {
+  if (!change) return <p className="delta">Not enough data to compare with the {days} days before</p>
+  return <p className="delta"><Share share={change.share} moreIsGood={moreIsGood} /> from {change.from}</p>
 }
 
 export function Tile({ label, value, note }: { label: string; value: string; note?: string }) {

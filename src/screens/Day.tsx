@@ -1,14 +1,17 @@
 import { lazy, Suspense, useCallback, useMemo, useRef, useState, type ReactNode } from 'react'
-import { addDays, formatClock, formatDay, startOfDay } from '../data/dates'
+import { formatClock, formatDay, startOfDay } from '../data/dates'
 import { markDay, nameSpot, nameTrip, writeNote } from '../data/db'
 import { KIND_NAMES, MARK_NAMES, MARKS } from '../data/entries'
 import type { DayKey, DayMark } from '../data/types'
 import type { Model } from '../model'
 import { DAY_MINUTES, lastSeen, tellDay, type DayStory, type Entry, type EntryKind } from '../stats/day'
 import { tripTitle } from '../stats/diary'
+import type { Special } from '../stats/special'
 import { Calendar } from '../ui/Calendar'
+import { Star } from '../ui/DayRow'
 import { formatCount, formatDuration, formatTripDays } from '../ui/format'
 import { NameForm, NoteForm } from '../ui/NameForm'
+import { OnThisDay } from '../ui/OnThisDay'
 import { Chevron, Select } from '../ui/parts'
 import { Replay, useReplay } from '../ui/Replay'
 import { runShortcut, SHOW_PHOTOS } from '../ui/shortcuts'
@@ -18,6 +21,8 @@ const DayMap = lazy(() => import('../map/DayMap'))
 
 const KIND_COLORS: Record<EntryKind, string> = { moment: 'var(--moments)', stop: 'var(--places)', event: 'var(--events)', photos: 'var(--photos)', screen: 'var(--screen)' }
 const PLAY_STEP = 10
+/** Of more things that made a day different, only the most special ones are named. */
+const MOST_SPECIAL = 3
 const percent = (minutes: number) => `${(minutes / DAY_MINUTES) * 100}%`
 const MARK_OPTIONS: [string, string][] = [['', 'None'], ...MARKS.map((m): [string, string] => [m, MARK_NAMES[m]])]
 
@@ -55,6 +60,19 @@ function Facts({ story, withPhotos }: { story: DayStory; withPhotos: boolean }) 
       {facts.length > 0 && <dl className="facts">{facts.map(([value, label]) => <div key={label}><dd>{value}</dd><dt>{label}</dt></div>)}</dl>}
       {story.allDay.length > 0 && <p className="card-note">All day: {story.allDay.join(', ')}</p>}
       {withPhotos && <a className="button wide" href={runShortcut(SHOW_PHOTOS, startOfDay(story.day))}>Open Photos at this day</a>}
+    </section>
+  )
+}
+
+/** What made this day different from the ones before. Most days have nothing to say here. */
+function Different({ specials }: { specials: Special[] }) {
+  if (!specials.length) return null
+  return (
+    <section className="card">
+      <div className="card-head"><h2>What made it different</h2></div>
+      <ul className="list">
+        {specials.slice(0, MOST_SPECIAL).map(s => <li key={s.kind} className="finding"><Star /><div><h3>{s.title}</h3>{s.detail && <p>{s.detail}</p>}</div></li>)}
+      </ul>
     </section>
   )
 }
@@ -126,7 +144,15 @@ function Row({ entry, later, onChoose, naming, onName, canName }: {
   )
 }
 
-export function Day({ model, day, onDay, onTrip, notes }: { model: Model; day: DayKey; onDay: (day: DayKey) => void; onTrip: (day: DayKey) => void; notes?: ReactNode }) {
+export function Day({ model, day, today, onDay, onTrip, notes }: {
+  model: Model
+  day: DayKey
+  /** Given when the newest day is shown, as when the app opens. Then the memories are those of today. */
+  today?: DayKey
+  onDay: (day: DayKey) => void
+  onTrip: (day: DayKey) => void
+  notes?: ReactNode
+}) {
   const { data, spots, spotOf, daysWithData } = model
   const story = useMemo(() => tellDay(data, day, spots, spotOf), [data, day, spots, spotOf])
   const replay = useReplay(DAY_MINUTES, PLAY_STEP)
@@ -157,7 +183,11 @@ export function Day({ model, day, onDay, onTrip, notes }: { model: Model; day: D
 
   const before = daysWithData.findLast(d => d < day)
   const after = daysWithData.find(d => d > day)
-  const yearAgo = [addDays(day, -365), addDays(day, -364)].find(d => daysWithData.includes(d))
+  const specials = useMemo(() => model.diary().find(d => d.day === day)?.specials ?? [], [model, day])
+  const goBackTo = (earlier: DayKey) => {
+    onDay(earlier)
+    scrollTo(0, 0)
+  }
   const hasAnything = story.entries.length > 0 || story.record || story.screenSeconds !== undefined || story.allDay.length > 0
 
   const map = story.route.length > 0 && (
@@ -188,11 +218,13 @@ export function Day({ model, day, onDay, onTrip, notes }: { model: Model; day: D
         {minute < DAY_MINUTES && <p className="card-note">{lastSeen(story, minute, formatClock)}</p>}
       </Stage>
       {notes}
+      {today && <OnThisDay key={today} model={model} date={today} onDay={goBackTo} />}
 
       {!hasAnything && <DayNotes key={day} model={model} day={day} onTrip={onTrip} />}
       {hasAnything && (
         <>
           <Facts story={story} withPhotos={!data.isSample} />
+          <Different specials={specials} />
           <DayNotes key={day} model={model} day={day} onTrip={onTrip} />
 
           {story.entries.length > 0 && (
@@ -226,7 +258,7 @@ export function Day({ model, day, onDay, onTrip, notes }: { model: Model; day: D
           )}
         </>
       )}
-      {yearAgo && <button className="button wide" onClick={() => { onDay(yearAgo); scrollTo(0, 0) }}>See a year earlier</button>}
+      {!today && <OnThisDay key={day} model={model} date={day} withOrdinary onDay={goBackTo} />}
     </>
   )
 }

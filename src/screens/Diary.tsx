@@ -5,7 +5,7 @@ import { KIND_NAMES } from '../data/entries'
 import type { DayKey } from '../data/types'
 import type { Model } from '../model'
 import type { Trip } from '../stats/cities'
-import { daysAt, diaryOf, eventsFound, findDays, tripTitle, type DiaryDay } from '../stats/diary'
+import { daysAt, eventsFound, findDays, specialFor, tripTitle, type DiaryDay } from '../stats/diary'
 import { DayRow } from '../ui/DayRow'
 import { formatCount, formatTripDays } from '../ui/format'
 import { Chevron, Choice, DIARY_PARTS, Head, Select } from '../ui/parts'
@@ -34,7 +34,7 @@ interface DiaryProps {
 /** All days as a list to scroll and search, or one trip. */
 export function Diary(props: DiaryProps) {
   const { model, view, onView, onDay } = props
-  const diary = useMemo(() => diaryOf(model), [model])
+  const diary = model.diary()
   const trip = view.trip ? model.tripOf(view.trip) : undefined
   if (!trip) return <DiaryList {...props} diary={diary} />
   return <TripPage key={trip.from} model={model} diary={diary} trip={trip} onTrip={t => onView({ ...view, trip: t.from })} onBack={() => onView({ ...view, trip: undefined })} onDay={onDay} />
@@ -52,7 +52,7 @@ function Month({ month, days, text, model, onDay, onTrip }: { month: string; day
     if (last && last.trip === trip) last.days.push(d)
     else blocks.push({ trip, days: [d] })
   }
-  const rows = (list: DiaryDay[]) => list.map(d => <DayRow key={d.day} line={d} also={text ? eventsFound(d, text) : undefined} onDay={onDay} />)
+  const rows = (list: DiaryDay[]) => list.map(d => <DayRow key={d.day} line={d} special={specialFor(d, text)} also={text ? eventsFound(d, text) : undefined} onDay={onDay} />)
   return (
     <section className="card month" data-month={month}>
       <h2>{formatDay(`${month}-01`, { month: 'long', year: 'numeric' })}</h2>

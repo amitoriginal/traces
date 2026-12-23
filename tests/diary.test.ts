@@ -9,7 +9,7 @@ import { daysAt, diaryOf, eventsFound, findDays, tellTrip, tripTitle } from '../
 import { mapBubbles } from '../src/stats/mapData'
 import { listed } from '../src/ui/format'
 
-const dataset = (part: Partial<Dataset>): Dataset => ({ isSample: false, days: [], points: [], screen: [], events: [], areaNames: [], spotNames: [], dayNotes: [], tripNames: [], ...part })
+const dataset = (part: Partial<Dataset>): Dataset => ({ isSample: false, days: [], points: [], screen: [], events: [], areaNames: [], spotNames: [], dayNotes: [], tripNames: [], hidden: [], ...part })
 const VIENNA = '48.2082 | 16.3738 | Vienna'
 const OFFICE = '48.2300 | 16.4100 | Vienna'
 const GRAZ = '47.0707 | 15.4395 | Graz'

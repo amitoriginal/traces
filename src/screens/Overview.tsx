@@ -4,10 +4,10 @@ import { formatDay } from '../data/dates'
 import type { DayKey } from '../data/types'
 import type { Model } from '../model'
 import { daysPerArea, inLine } from '../stats/areas'
-import { buckets, bucketSize, change, mean, within } from '../stats/daily'
+import { buckets, bucketSize, changeOf, mean, within, yearBefore, yearOfWeeksBefore } from '../stats/daily'
 import type { Insight } from '../stats/insights'
 import { formatCount, formatDuration, formatThousands } from '../ui/format'
-import { Card, Delta, Empty, Tile } from '../ui/parts'
+import { Card, Delta, Empty, Share, Tile } from '../ui/parts'
 
 const MARKS: Record<Insight['verdict'], { path: string; name: string }> = {
   clear: { path: 'M5 10.500l3.500 3.500L15 7', name: 'Clear pattern' },
@@ -30,8 +30,39 @@ function Finding({ insight }: { insight: Insight }) {
   )
 }
 
+const oneDecimal = (n: number) => n.toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+
+/** The same weeks a year earlier, for everything that is known in both years. Nothing at all before there is such a year. */
+function YearBefore({ model: { period: p, steps, floors, photos, screen } }: { model: Model }) {
+  const year = yearOfWeeksBefore(p)
+  const rows = [
+    { name: 'Steps a day', series: steps, format: formatCount, moreIsGood: true },
+    { name: 'Floors a day', series: floors, format: oneDecimal, moreIsGood: true },
+    { name: 'Screen time a day', series: screen, format: formatDuration },
+    { name: 'Photos', series: photos, format: formatCount, isTotal: true },
+  ].flatMap(({ series, isTotal, ...row }) => {
+    const apart = yearBefore(series, p)
+    if (!apart) return []
+    const [now, then] = [apart.now, apart.then].map(value => row.format(isTotal ? value * apart.days : value))
+    return [{ ...row, now, then, share: apart.now / apart.then - 1 }]
+  })
+  if (!rows.length) return null
+  return (
+    <Card title={year ? `Compared with ${year}` : 'Compared with a year earlier'} note="The same weeks in both years, with only the days that are known in both.">
+      <ul className="list">
+        {rows.map(row => (
+          <li key={row.name} className="versus-year">
+            <span><b>{row.name}</b><small className="small">{row.now} now, {row.then} {year ? `in ${year}` : 'then'}</small></span>
+            <Share share={row.share} moreIsGood={row.moreIsGood} />
+          </li>
+        ))}
+      </ul>
+    </Card>
+  )
+}
+
 export function Overview({ model, onDay }: { model: Model; onDay: (day: DayKey) => void }) {
-  const { period: p, steps, distance, floors, screen, areas, areaOfDay, lastPlaceDay, unfinished, insights } = model
+  const { period: p, range, steps, distance, floors, screen, areas, areaOfDay, lastPlaceDay, unfinished, insights } = model
   const size = bucketSize(p.days)
   const bars = useMemo(() => buckets(steps, p), [steps, p])
   const average = (rows: typeof steps) => {
@@ -56,7 +87,7 @@ export function Overview({ model, onDay }: { model: Model; onDay: (day: DayKey) 
         {stepAverage === undefined ? <Empty what="steps" /> : (
           <>
             <p className="big">{formatCount(stepAverage)}</p>
-            <Delta share={change(steps, p)} days={p.days} moreIsGood />
+            {range !== 'all' && <Delta change={changeOf(steps, p)} days={p.days} moreIsGood />}
             <DailyBars buckets={bars} size={size} kind="steps" format={formatCount} axisFormat={formatThousands} axisStep={1000} unit="steps" label={`Steps, average ${formatCount(stepAverage)} a day`} onOpen={onDay} />
           </>
         )}
@@ -68,6 +99,8 @@ export function Overview({ model, onDay }: { model: Model; onDay: (day: DayKey) 
         <Tile label="Screen time a day" value={screenAverage === undefined ? 'No data' : formatDuration(screenAverage)} />
         <Tile label="Areas visited" value={formatCount(daysByArea.size)} note={main && `Mostly ${inLine(main)}`} />
       </div>
+
+      <YearBefore model={model} />
 
       <Card title="What stands out" note="Based on the last 12 months, whatever period is chosen above.">
         {insights.length ? <ul className="list">{insights.map(i => <Finding key={i.id} insight={i} />)}</ul> : <p className="small">This needs at least five weeks of steps.</p>}

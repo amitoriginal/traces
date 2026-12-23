@@ -1,13 +1,14 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { memo, useState } from 'react'
+import { memo, useRef, useState } from 'react'
 import { catchUp, type CatchUp } from '../data/catchUp'
 import { addDays, formatDay } from '../data/dates'
-import { backupSaved, db, deleteEverything } from '../data/db'
+import { backupSaved, db, deleteEverything, showAgain } from '../data/db'
 import { countEntries, describeEntries, toBackupText } from '../data/entries'
 import { setSetting, useSetting } from '../data/settings'
 import { STREETS_NOTE } from '../map/MapFrame'
 import type { DayKey, FileNote } from '../data/types'
 import type { Model } from '../model'
+import { nameOfHidden } from '../stats/onThisDay'
 import { shareBackup } from '../ui/backup'
 import { BUILT } from '../built'
 import { formatMoment, formatVersion } from '../ui/format'
@@ -15,9 +16,32 @@ import type { FileLoader } from '../ui/loader'
 import { Card, Glyph, Switch } from '../ui/parts'
 import { Promises } from '../ui/Privacy'
 import { runShortcut, SAVE_SCREEN_TIME, SAVE_STEPS, SAVE_STEPS_YEAR } from '../ui/shortcuts'
+import { lookForUpdate, switchToUpdate, useUpdate, type UpdateState } from '../ui/update'
 import { useToday } from '../ui/useToday'
 
 const DAYS = 30
+
+const UPDATE_WORDS: Partial<Record<UpdateState, string>> = {
+  looking: 'Checking…',
+  downloading: 'Downloading a new version…',
+  newest: 'This is the newest version.',
+  ready: 'A new version is ready.',
+  unreachable: 'Could not check. Connect to the internet and try again.',
+}
+
+/** A Home Screen app has no reload button, so it looks for a new version here, and by itself now and then. */
+function CheckForUpdates() {
+  const state = useUpdate()
+  if (state === 'none') return null
+  return (
+    <>
+      <p className="small" role="status">{UPDATE_WORDS[state]}</p>
+      {state === 'ready'
+        ? <button className="button" onClick={switchToUpdate}>Update</button>
+        : <button className="button" onClick={lookForUpdate} disabled={state === 'looking' || state === 'downloading'}>Check for updates</button>}
+    </>
+  )
+}
 
 function Coverage({ model }: { model: Model }) {
   const { lastDay, steps, screen, data } = model
@@ -103,6 +127,29 @@ function YourEntries({ model, backup }: { model: Model; backup: BackupSaving }) 
       <div className="stack"><button className="button" onClick={save} disabled={!count || state === 'saving'}>Save a backup</button></div>
       <p className="small" role="status">{note ?? BACKUP_STEPS}</p>
     </Card>
+  )
+}
+
+/** What someone hid from "On this day", so each of it can come back. */
+function HiddenMemories({ model }: { model: Model }) {
+  const { hidden } = model.data
+  // The pressed row is gone afterwards, so the focus goes to the title of the list.
+  const title = useRef<HTMLElement>(null)
+  if (!hidden.length) return null
+  return (
+    <section className="card">
+      <details>
+        <summary ref={title}>{hidden.length} hidden from On this day</summary>
+        <ul className="list">
+          {hidden.map(h => (
+            <li key={h.id} className="split">
+              <span>{nameOfHidden(model, h)}</span>
+              <button className="text-button" onClick={async () => { await showAgain(h.id); title.current?.focus({ preventScroll: true }) }} aria-label={`Show again: ${nameOfHidden(model, h)}`}>Show again</button>
+            </li>
+          ))}
+        </ul>
+      </details>
+    </section>
   )
 }
 
@@ -205,6 +252,7 @@ export function DataScreen({ model, loader, onSetup }: { model: Model; loader: F
       )}
 
       {!model.data.isSample && <YourEntries model={model} backup={backup} />}
+      <HiddenMemories model={model} />
 
       <Card title="Street map">
         <Switch label="Show streets on maps" checked={streets ?? true} onChange={on => setSetting('streets', on)} />
@@ -220,6 +268,7 @@ export function DataScreen({ model, loader, onSetup }: { model: Model; loader: F
         <h2 id="about-title">About Traces</h2>
         <p>Where the days go.</p>
         <p className="small">Version {formatVersion(BUILT)}</p>
+        <CheckForUpdates />
       </section>
 
       {/* Privacy stands out here, in the app's own green, because it is why Traces exists. */}

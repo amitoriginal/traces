@@ -20,6 +20,8 @@ const PAIR = /^(.+?) (connected|disconnected|on|off)$/i
 export interface Moment {
   minute: number
   until?: number
+  /** How many minutes really passed until then, also when the clock changed in between. */
+  lasted?: number
   title: string
   detail?: string
   at: { lat: number; lon: number }
@@ -61,13 +63,17 @@ function saidAround(points: PlacePoint[], day: DayKey): Said[] {
   })
 }
 
+/** A sleep that ended on this day. It can have begun the evening before, and then `bed` is negative. `slept` is what really passed. */
+export interface Night { bed: number; up: number; slept: number }
+
 /**
  * The events of a day, and the times asleep that fall on it. Sleep lies between "sleep" and the next "wake up", so it is
- * only known when both were saved. One that began the evening before starts at midnight here.
+ * only known when both were saved. In `sleeps`, one that began the evening before starts at midnight.
  */
-export function momentsOf(points: PlacePoint[], day: DayKey): { moments: Moment[]; sleeps: { from: number; to: number }[] } {
+export function momentsOf(points: PlacePoint[], day: DayKey): { moments: Moment[]; sleeps: { from: number; to: number }[]; nights: Night[] } {
   const moments: Moment[] = []
   const sleeps: { from: number; to: number }[] = []
+  const nights: Night[] = []
   const running = new Map<string, { shown: Moment; began: number; today: boolean; ended?: number }>()
   let asleep: Said | undefined
   for (const said of saidAround(points, day)) {
@@ -83,7 +89,10 @@ export function momentsOf(points: PlacePoint[], day: DayKey): { moments: Moment[
       add('Went to sleep')
     } else if (kind === 'wake') {
       const slept = asleep && moment - asleep.moment <= LONGEST_SLEEP ? moment - asleep.moment : undefined
-      if (asleep && slept !== undefined) sleeps.push({ from: asleep.minute, to: minute })
+      if (asleep && slept !== undefined) {
+        sleeps.push({ from: asleep.minute, to: minute })
+        if (today) nights.push({ bed: asleep.minute, up: minute, slept })
+      }
       asleep = undefined
       add('Woke up', slept !== undefined ? `${formatSpan(slept)} after going to sleep` : undefined)
     } else if (kind === 'start') {
@@ -92,6 +101,7 @@ export function momentsOf(points: PlacePoint[], day: DayKey): { moments: Moment[
       if (last?.ended !== undefined && moment - last.ended <= SAME_MOMENT) {
         last.ended = undefined
         delete last.shown.until
+        delete last.shown.lasted
       } else running.set(about, { shown: add(text), began: moment, today })
     } else if (kind === 'end') {
       // An end belongs to its start on the same day. After too long a time, the end of one and the start of another
@@ -101,11 +111,13 @@ export function momentsOf(points: PlacePoint[], day: DayKey): { moments: Moment[
       if (today && start?.today && start.ended === undefined && moment - start.began <= longest) {
         start.ended = moment
         start.shown.until = minute
+        start.shown.lasted = Math.round(moment - start.began)
       } else add(text)
     } else add(text)
   }
   return {
     moments: moments.map(m => ({ ...m, title: m.title[0].toUpperCase() + m.title.slice(1) })),
     sleeps: sleeps.map(s => ({ from: Math.max(0, s.from), to: Math.min(DAY, s.to) })).filter(s => s.to > s.from),
+    nights,
   }
 }

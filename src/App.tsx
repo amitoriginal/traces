@@ -148,7 +148,7 @@ export function App() {
                 {shown === 'day' && latest && shownDay !== latest && <button className="button glass" onClick={() => replay(latest)}>{latest === today ? 'Today' : 'Latest day'}</button>}
               </Head>
             )}
-            {shown === 'day' && <Day key={isSample ? 'sample' : 'own'} model={model} day={shownDay} onDay={setDay} onTrip={showTrip} notes={notes} />}
+            {shown === 'day' && <Day key={isSample ? 'sample' : 'own'} model={model} day={shownDay} today={shownDay >= newest ? today : undefined} onDay={setDay} onTrip={showTrip} notes={notes} />}
             {shown === 'diary' && <Diary model={model} view={diary} onView={setDiary} onDay={replay} scrollRef={diaryScroll} notes={notes} />}
             {shown === 'map' && <MapScreen model={model} onDay={replay} onPlace={showPlace} notes={notes} />}
             {shown === 'trends' && <>{notes}<Trends model={model} part={part} onPart={setPart} onDay={replay} /></>}

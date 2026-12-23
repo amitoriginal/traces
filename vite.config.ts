@@ -28,16 +28,31 @@ function localOnly(): Plugin {
   }
 }
 
+/** The moment of building, which is the version of the app. */
+const BUILT = new Date().toISOString()
+
+/** Publishes the version next to the app, so a running copy can tell whether a newer one is really there. */
+function versionFile(): Plugin {
+  return {
+    name: 'version-file',
+    apply: 'build',
+    generateBundle() {
+      this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ built: BUILT }) })
+    },
+  }
+}
+
 export default defineConfig({
   // Relative paths, so the app works at any address, including a GitHub Pages project page.
   base: './',
-  // The moment of building, shown at the end of the Data tab.
-  define: { __BUILT__: JSON.stringify(new Date().toISOString()) },
+  define: { __BUILT__: JSON.stringify(BUILT) },
   plugins: [
     react(),
     localOnly(),
+    versionFile(),
     VitePWA({
-      registerType: 'autoUpdate',
+      // A new version waits until the app says so (src/ui/update.ts).
+      registerType: 'prompt',
       injectRegister: 'script-defer',
       includeAssets: ['apple-touch-icon.png', 'icon.svg'],
       manifest: {
@@ -59,6 +74,8 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,png,svg,json}'],
         maximumFileSizeToCacheInBytes: 6_000_000,
+        // Must always come from the network, or it would say what the copy on the phone says.
+        globIgnores: ['**/version.json'],
       },
     }),
   ],

@@ -16,7 +16,7 @@ export function isIsoDate(text: string) {
 }
 
 /** Days are handled in UTC so that clock changes never add or drop one. */
-const dayNumber = (day: DayKey) => Math.round(Date.parse(`${day}T00:00:00Z`) / DAY_MS)
+export const dayNumber = (day: DayKey) => Math.round(Date.parse(`${day}T00:00:00Z`) / DAY_MS)
 
 export const addDays = (day: DayKey, n: number): DayKey =>
   new Date((dayNumber(day) + n) * DAY_MS).toISOString().slice(0, 10)
@@ -69,6 +69,11 @@ export function minutesOf(time: string, isUtc = false) {
 export const formatClock = (minutes: number) =>
   new Date(Date.UTC(2000, 0, 1, 0, minutes)).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' })
 
+/** Kept, because the browser needs far longer to make one than to use it, and ten years of days need hundreds of dates. */
+const formats = new Map<string, Intl.DateTimeFormat>()
+
 export function formatDay(day: DayKey, options: Intl.DateTimeFormatOptions = { weekday: 'short', day: 'numeric', month: 'short' }) {
-  return new Date(`${day}T00:00:00Z`).toLocaleDateString(undefined, { ...options, timeZone: 'UTC' })
+  const key = JSON.stringify(options)
+  if (!formats.has(key)) formats.set(key, new Intl.DateTimeFormat(undefined, { ...options, timeZone: 'UTC' }))
+  return formats.get(key)!.format(new Date(`${day}T00:00:00Z`))
 }

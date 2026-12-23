@@ -46,7 +46,7 @@ A push to `main` publishes the app to https://amitoriginal.github.io/traces/ (`.
   route. A value based on few days says so. A pattern is never called a cause.
 - **Plain words on screen.** Simple and professional: short sentences, no jargon and no jokes. A *save* is one entry from a shortcut, a *place* is a
   single spot, and an *area* is about the size of a city. *Names and notes* are everything the person enters in the
-  app: names and kinds of places, notes, marked days, trip names and the home city.
+  app: names and kinds of places, notes, marked days, trip names, the home city and what they hid from On this day.
 - **One row of tabs per screen.** Tabs choose what to look at. A setting such as the period is a menu at the top right.
 - **Loading lives in the Data tab only.** The other screens have no Load button.
 - **Glass as in Apple's own apps.** Buttons, menus, bars and panels are glass: a frosted pane, a hairline and a soft shadow.
@@ -77,6 +77,8 @@ A push to `main` publishes the app to https://amitoriginal.github.io/traces/ (`.
   map while it is hidden, and it can't store files for offline use.
 - To test touch on charts, let the test browser use an iPhone's user agent. In Edge, ECharts ignores a moving finger.
 - `test-data/Traces` holds made-up files to load.
+- Safari's engine on Windows takes 15.6 ms for every request to the database, a tick of Windows' clock, so a folder with
+  a year of days loads for half a minute there. An iPhone has no such tick. Use a small folder, or measure in Edge.
 - A first visit opens with a welcome screen over everything, while the sample data is shown. Close it, or set
   `welcomed` to `yes` in `localStorage` before the page loads, to test anything else.
 
@@ -86,8 +88,9 @@ A push to `main` publishes the app to https://amitoriginal.github.io/traces/ (`.
   `new Date(day)`, or clock changes add and drop days.
 - City names can be long. Try one with 18 letters, also at double text size.
 - The newest day is usually unfinished. Averages end at `lastDay`, and places run on to `lastPlaceDay`.
-- After publishing, an open app keeps running the old version, even after a reload. The new one starts once the
-  app was closed completely. The version at the end of the Data tab is the time the running copy was built, in the
+- After publishing, an open app keeps running the old version, even after a reload. The new one is downloaded next to it
+  and starts with a tap on **Update**, or once the app was closed completely (`src/ui/update.ts`). To test that, serve one
+  build and then another from the same address. The version at the end of the Data tab is the time the running copy was built, in the
   phone's own time, such as `2026.12.22.1012`.
 - Each build carries its own time, so a local build never has the same file names as the published one. To check
   what is live, compare the version at the end of the Data tab, not the file names.

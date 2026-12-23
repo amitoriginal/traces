@@ -84,7 +84,7 @@ describe('areas', () => {
 
   it('groups points into the cities of the made-up trips', () => {
     const { areas, areaOfDay } = findAreas(data.points, [])
-    expect(areas.map(a => a.name).sort()).toEqual(['Coimbra', 'Lagos', 'Lisbon', 'Madrid', 'Paris', 'Porto'])
+    expect(areas.map(a => a.name).sort()).toEqual(['Coimbra', 'Lagos', 'Lisbon', 'Madrid', 'Paris', 'Porto', 'Seville'])
     expect(areas[0].name).toBe('Lisbon')
     expect(areaOfDay.size).toBe(421)
   })

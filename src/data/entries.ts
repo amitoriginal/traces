@@ -1,6 +1,6 @@
 import { listed } from '../ui/format'
-import { isIsoDate } from './dates'
-import type { AreaName, Backup, DayMark, DayNote, Entries, PlaceKind, TripName } from './types'
+import { daysBetween, isIsoDate } from './dates'
+import type { AreaName, Backup, DayMark, DayNote, Entries, Hidden, PlaceKind, TripName } from './types'
 
 /** Written into every backup, so a file from another app is never taken for one. */
 const MARKER = 'Traces'
@@ -27,21 +27,24 @@ export function nameWithKind(name: string, before: PlaceKind | undefined, after:
 export const MARK_NAMES: Record<DayMark, string> = { holiday: 'Holiday', leave: 'Leave', sick: 'Sick' }
 export const MARKS = Object.keys(MARK_NAMES) as DayMark[]
 
-export const noEntries = (): Entries => ({ areaNames: [], spotNames: [], dayNotes: [], tripNames: [] })
+export const noEntries = (): Entries => ({ areaNames: [], spotNames: [], dayNotes: [], tripNames: [], hidden: [] })
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString()} ${n === 1 ? one : many}`
 
-/** Each name, note, mark and trip counts once, and so does the home city. */
+/** Each name, note, mark, trip and hidden day or place counts once, and so does the home city. */
 export function countEntries(e: Entries) {
   const notes = e.dayNotes.filter(d => d.note).length
   const marks = e.dayNotes.filter(d => d.mark).length
-  return e.spotNames.length + e.areaNames.length + (e.home ? 1 : 0) + notes + marks + e.tripNames.length
+  return e.spotNames.length + e.areaNames.length + (e.home ? 1 : 0) + notes + marks + e.tripNames.length + e.hidden.length
 }
 
 /** The entries in words, such as "4 place names, your home city and 2 notes". */
 export function describeEntries(e: Entries) {
   const notes = e.dayNotes.filter(d => d.note).length
   const marks = e.dayNotes.filter(d => d.mark).length
+  // A hidden trip counts with each of its days.
+  const hiddenDays = e.hidden.reduce((sum, h) => sum + ('from' in h ? daysBetween(h.from, h.to) + 1 : 0), 0)
+  const hiddenPlaces = e.hidden.filter(h => 'kind' in h).length
   return listed([
     e.spotNames.length > 0 && plural(e.spotNames.length, 'place name'),
     e.areaNames.length > 0 && plural(e.areaNames.length, 'area name'),
@@ -49,6 +52,8 @@ export function describeEntries(e: Entries) {
     notes > 0 && plural(notes, 'note'),
     marks > 0 && plural(marks, 'marked day'),
     e.tripNames.length > 0 && plural(e.tripNames.length, 'trip name'),
+    hiddenDays > 0 && plural(hiddenDays, 'hidden day'),
+    hiddenPlaces > 0 && plural(hiddenPlaces, 'hidden place'),
   ].filter(t => typeof t === 'string'))
 }
 
@@ -63,6 +68,7 @@ export function toBackupText(e: Entries, savedAt: string) {
     areas: e.areaNames,
     days: e.dayNotes,
     trips: e.tripNames,
+    ...(e.hidden.length ? { hidden: e.hidden } : {}),
   }
   return `${JSON.stringify(backup, null, 1)}\n`
 }
@@ -88,6 +94,12 @@ function readDay(v: unknown): DayNote | undefined {
 
 const readTrip = (v: unknown): TripName | undefined =>
   isObject(v) && isDay(v.day) && isText(v.name, NAME_LENGTH) ? { day: v.day, name: v.name.trim() } : undefined
+
+function readHidden(v: unknown): Hidden | undefined {
+  if (!isObject(v) || !isText(v.id, 40)) return undefined
+  if (isDay(v.from) && isDay(v.to) && v.from <= v.to) return { id: v.id, from: v.from, to: v.to }
+  return isPosition(v) && (v.kind === 'area' || v.kind === 'spot') ? { id: v.id, kind: v.kind, lat: v.lat as number, lon: v.lon as number } : undefined
+}
 
 /** Reads a backup. What cannot be read is counted and reported, never dropped without a word. */
 export function parseBackup(text: string): { backup?: Backup; problems: string[] } {
@@ -118,6 +130,7 @@ export function parseBackup(text: string): { backup?: Backup; problems: string[]
     areaNames: all(raw.areas, v => readName(v, false)),
     dayNotes: all(raw.days, readDay),
     tripNames: all(raw.trips, readTrip),
+    hidden: all(raw.hidden, readHidden),
   }
   return { backup, problems: skipped ? [`${plural(skipped, 'entry', 'entries')} could not be read and ${skipped === 1 ? 'was' : 'were'} skipped.`] : [] }
 }

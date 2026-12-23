@@ -253,6 +253,20 @@ dd {
   padding: 0;
 }
 
+/* A new version is there. Its color is the one of everything that can be done, so it stands out next to the title. */
+.button.update {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 15px 0 12px;
+  color: var(--tint-on-glass);
+}
+
+/* The title takes the room, so the button stands right behind it and the menus stay at the edge. */
+.head > [role='status'] {
+  margin-right: auto;
+}
+
 /* Where content slides under the glass it softens, but its color still comes through. */
 .edge {
   position: fixed;
@@ -913,6 +927,10 @@ a.button {
 
 .about p {
   color: var(--ink-2);
+}
+
+.about .button {
+  margin-top: 8px;
 }
 
 /* Tinted in the app's green, the only card that is. Lightly, so small gray text keeps its 4.5:1 contrast. */
@@ -1685,12 +1703,14 @@ td:first-child {
 
 .finding {
   display: grid;
-  grid-template-columns: 20px 1fr;
+  grid-template-columns: 1.2rem 1fr;
   gap: 10px;
 }
 
 .finding svg {
-  margin-top: 2px;
+  width: 1.2rem;
+  height: 1.2rem;
+  margin-top: 0.05rem;
 }
 
 .finding p {
@@ -2558,6 +2578,101 @@ html:not(.native-switch) .switch input:checked::after {
   color: var(--ink-2);
   font-size: 0.8rem;
   font-style: normal;
+}
+
+/* What made a day different. The words stay in one column when they need two lines. */
+.day-special {
+  display: flex;
+  gap: 5px;
+  font-size: 0.86rem;
+}
+
+.day-special svg {
+  flex: none;
+  /* As large as the text, and in the middle of its first line. */
+  width: 1em;
+  height: 1em;
+  margin-top: 0.2em;
+}
+
+/* What something was, now and a year ago, and the change at the right. With large text it moves below. */
+.versus-year {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 12px;
+}
+
+.versus-year > span {
+  flex: 1 1 min(100%, 11rem);
+}
+
+.versus-year small {
+  display: block;
+}
+
+.versus-year b {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.versus-year > b {
+  white-space: nowrap;
+}
+
+.versus-year > b.good {
+  color: var(--good);
+}
+
+/* The heading takes the focus only so a screen reader goes on from there. It can't be pressed, so it needs no ring. */
+.card-head h2:focus {
+  outline: none;
+}
+
+/* A day of an earlier year, and next to it the button that hides it. The year needs more room than a date. */
+.memory {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.memory .day-row {
+  grid-template-columns: 3rem minmax(0, 1fr);
+}
+
+.memory .day-date {
+  justify-items: start;
+}
+
+.memory .text-button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  margin-right: -6px;
+  padding: 0 12px;
+  color: var(--ink-2);
+}
+
+.hide {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+/* One below the other, because names of places and trips are long. */
+.hide .button {
+  flex-basis: 100%;
+  padding-block: 8px;
+}
+
+.hidden-now {
+  min-height: 44px;
+  margin-top: 6px;
+}
+
+.hidden-now > .text-button,
+.list > .split > .text-button {
+  flex: none;
 }
 
 .day-where b + i {

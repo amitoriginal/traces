@@ -14,7 +14,7 @@ const today = toDayKey(new Date())
 const yesterday = addDays(today, -1)
 const model = (lines: string[], areaNames: AreaName[] = []) => {
   const { points } = parsePlaces(lines.join('\n'), 'log')
-  const data: Dataset = { isSample: false, days: [], points, screen: [], events: [], areaNames, spotNames: [], dayNotes: [], tripNames: [] }
+  const data: Dataset = { isSample: false, days: [], points, screen: [], events: [], areaNames, spotNames: [], dayNotes: [], tripNames: [], hidden: [] }
   return buildModel(data, 'all' as never)!
 }
 

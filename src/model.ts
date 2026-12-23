@@ -2,12 +2,14 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useMemo, useState } from 'react'
 import { loadCityNames, type NameNear } from './data/cityNames'
 import { db, readHome } from './data/db'
+import { noEntries } from './data/entries'
 import { makeSample } from './data/sample'
 import { addDays, daysBetween, toDayKey } from './data/dates'
 import type { Dataset, DayKey, DayMark, DayNote, DayRecord } from './data/types'
 import { findAreas, type Area } from './stats/areas'
 import { chosenHome, homeOf, isEveryday, mainCities, tripsOf, type Trip } from './stats/cities'
-import { lastFullDay, period, type DayValue, type Period, type Range } from './stats/daily'
+import { lastFullDay, period, photoSeries, type DayValue, type Period, type Range } from './stats/daily'
+import { diaryOf, type DiaryDay } from './stats/diary'
 import { findInsights, type Insight } from './stats/insights'
 import { findSpots, type Spot } from './stats/spots'
 
@@ -15,7 +17,7 @@ import { findSpots, type Spot } from './stats/spots'
 export function useDataset(): Dataset | undefined {
   const stored = useLiveQuery(async (): Promise<Dataset> => {
     try {
-      const [days, points, screen, events, areaNames, spotNames, dayNotes, tripNames, saved, home] = await Promise.all([
+      const [days, points, screen, events, areaNames, spotNames, dayNotes, tripNames, hidden, saved, home] = await Promise.all([
         db.days.orderBy('date').toArray(),
         db.points.orderBy('day').toArray(),
         db.screen.orderBy('date').toArray(),
@@ -24,13 +26,14 @@ export function useDataset(): Dataset | undefined {
         db.spotNames.toArray(),
         db.dayNotes.toArray(),
         db.tripNames.toArray(),
+        db.hidden.toArray(),
         db.meta.get('savedAt'),
         readHome(),
       ])
-      return { isSample: false, days, points, screen, events, areaNames, spotNames, dayNotes, tripNames, home, savedAt: saved?.value }
+      return { isSample: false, days, points, screen, events, areaNames, spotNames, dayNotes, tripNames, hidden, home, savedAt: saved?.value }
     } catch (error) {
       console.error('Stored data could not be opened', error)
-      return { isSample: false, days: [], points: [], screen: [], events: [], areaNames: [], spotNames: [], dayNotes: [], tripNames: [] }
+      return { isSample: false, days: [], points: [], screen: [], events: [], ...noEntries() }
     }
   }, [])
   return useMemo(() => {
@@ -52,6 +55,7 @@ export interface Model {
   floors: DayValue[]
   /** Seconds of screen time for each day. */
   screen: DayValue[]
+  photos: DayValue[]
   /** The day that was still in progress at the last save. */
   unfinished?: DayRecord & { isToday: boolean }
   areas: Area[]
@@ -63,6 +67,8 @@ export interface Model {
   /** The other city of everyday life, and a third one visited now and then, from the last twelve months. */
   city?: Area
   third?: Area
+  /** Home and the other city, once enough days are spent there. Days anywhere else are days away. */
+  everyday: Set<string>
   homeChosen: boolean
   spots: Map<string, Spot>
   /** The single place each save belongs to. */
@@ -76,6 +82,8 @@ export interface Model {
   /** Days in a row away from both main cities. */
   trips: Trip[]
   tripOf: (day: DayKey) => Trip | undefined
+  /** Every day as a line of the diary, newest first. It is worked out when a screen first asks for it, and then kept. */
+  diary: () => DiaryDay[]
 }
 
 function series(days: DayRecord[], field: 'steps' | 'distanceKm' | 'floors', lastDay: DayKey): DayValue[] {
@@ -104,23 +112,26 @@ function analyze(data: Dataset, nameNear?: NameNear) {
   const lastPlaceDay = data.points.reduce((max, p) => (p.day > max && p.day <= today ? p.day : max), lastDay)
   const { city, third } = home ? mainCities(areas, areaOfDay, home, lastPlaceDay) : {}
   // Days in a second city that is rarely visited are days away, so they can be a trip.
-  const everyday = city && isEveryday(areaOfDay, city.id, lastPlaceDay) ? city : undefined
+  const second = city && isEveryday(areaOfDay, city.id, lastPlaceDay) ? city : undefined
   // A camera with a wrong clock can date a photo years ahead, and nobody has been on that trip yet.
   const sofar = new Map([...areaOfDay].filter(([day]) => day <= today))
-  const trips = home ? tripsOf(sofar, home.id, everyday?.id, data.tripNames) : []
+  const trips = home ? tripsOf(sofar, home.id, second?.id, data.tripNames) : []
   const tripByDay = new Map(trips.flatMap(t => daysOfTrip(t).map(day => [day, t] as const)))
   const marked = new Map(data.dayNotes.flatMap(n => (n.mark ? [[n.day, n.mark] as const] : [])))
   const daysWithData = [...new Set([...data.days.map(d => d.date), ...data.points.map(p => p.day), ...data.screen.map(r => r.date), ...data.events.map(e => e.day)])].filter(d => d <= today).sort()
   const newest = data.days.at(-1)
-  return {
-    data, lastDay, lastPlaceDay, steps, screen, areas, areaOfDay, areaOfSave, home, city, third, homeChosen: Boolean(chosenHome(areas, data.home)), spots, spotOf, daysWithData,
+  const base = {
+    data, lastDay, lastPlaceDay, steps, screen, areas, areaOfDay, areaOfSave, home, city, third, everyday: new Set([home, second].flatMap(a => a?.id ?? [])), homeChosen: Boolean(chosenHome(areas, data.home)), spots, spotOf, daysWithData,
     notes: new Map(data.dayNotes.map(n => [n.day, n])), marked, trips, tripOf: (day: DayKey) => tripByDay.get(day),
     distance: series(data.days, 'distanceKm', lastDay),
     floors: series(data.days, 'floors', lastDay),
+    photos: photoSeries(data.points, lastDay),
     unfinished: newest && (newest.inProgress || newest.date > lastDay) ? { ...newest, isToday: newest.date === today } : undefined,
     insights: findInsights({ steps, screen, lastDay, areas, home, areaOfDay, marked: new Set(marked.keys()) }),
     firstDay: [data.days[0]?.date, data.points[0]?.day, screen[0]?.date].filter(d => d !== undefined).sort()[0] ?? lastDay,
   }
+  let lines: DiaryDay[] | undefined
+  return { ...base, diary: () => (lines ??= diaryOf(base)) }
 }
 
 /** Without a chosen period, it starts at 90 days, or at 30 when there is not much data yet. */

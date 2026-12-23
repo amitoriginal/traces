@@ -51,7 +51,7 @@ export function Movement({ model, onDay }: { model: Model; onDay: (day: DayKey) 
                   <button className="plain-row split" onClick={() => onDay(d.date)}>
                     <span>
                       <h3>{formatDay(d.date, fullDay)}</h3>
-                      <small className="small">{[placeOf(d.date), marked.has(d.date) && MARK_NAMES[marked.get(d.date)!], km !== undefined && `${km.toFixed(1)} km`, floorCount !== undefined && `${floorCount} floors`].filter(Boolean).join(' · ')}</small>
+                      <small className="small">{[placeOf(d.date), marked.has(d.date) && MARK_NAMES[marked.get(d.date)!], km !== undefined && `${km.toFixed(1)} km`, floorCount !== undefined && `${floorCount} ${floorCount === 1 ? 'floor' : 'floors'}`].filter(Boolean).join(' · ')}</small>
                     </span>
                     <b>{formatCount(d.value)}</b>
                   </button>

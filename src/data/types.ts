@@ -104,6 +104,9 @@ export interface TripName {
   name: string
 }
 
+/** What the person doesn't want to be reminded of: days in a row, or every day at an area or a single place. */
+export type Hidden = { id: string } & ({ from: DayKey; to: DayKey } | { kind: 'area' | 'spot'; lat: number; lon: number })
+
 /** Everything the person entered in the app, as opposed to what came from files. */
 export interface Entries {
   home?: { lat: number; lon: number }
@@ -111,6 +114,7 @@ export interface Entries {
   spotNames: AreaName[]
   dayNotes: DayNote[]
   tripNames: TripName[]
+  hidden: Hidden[]
 }
 
 /** The entries as saved in a backup file, and when that was. */

@@ -5,11 +5,16 @@ paths:
   - "src/ui/DayRow.tsx"
   - "src/stats/diary.ts"
   - "src/stats/moments.ts"
+  - "src/stats/special.ts"
+  - "src/stats/onThisDay.ts"
+  - "src/stats/hidden.ts"
+  - "src/ui/OnThisDay.tsx"
 ---
 
 # The diary
 
-Why it works this way is in [docs/decisions.md](../../docs/decisions.md), under *A diary that writes itself*.
+Why it works this way is in [docs/decisions.md](../../docs/decisions.md), under *A diary that writes itself*, *What made a
+day different* and *On this day*.
 
 ## Keep these, they each fixed a real problem
 
@@ -27,9 +32,26 @@ Why it works this way is in [docs/decisions.md](../../docs/decisions.md), under 
   `moments.ts`). They differ after a flight and when the clocks change.
 - **Names of months and weekdays are made once.** Asking the browser for each of thousands of days is slow.
 
+## What made a day different
+
+- Most checks are one call of `record` in `special.ts`: the values of all known days, how long a gap may be, and the
+  words. A new kind also goes into `ORDER`, and a word that people would search it by into `SPECIAL` in `diary.ts`.
+- `what` holds the words without a date and is what the search reads. "Since 8 Feb" stays out, or a search for February
+  would find days that only mention it.
+- A value for a day that isn't over is only allowed when more of it can't make the line untrue. Photos can, steps can't.
+- Test a new check on real files too, in a temporary test, and read every line. Checks that looked right on paper said
+  the same thing three times in a week.
+- A star must hold against everything Traces knows, also single saves and photos on days with saves. They bring no star,
+  but they go into the comparison: `lastAt` for places, and the last argument of `record` for the most of all.
+- What is hidden is found again with `hiddenNow`, never by a distance of your own.
+- `model.diary()` is worked out once and kept. The Day tab needs it when the app opens, so it has to stay fast. With ten
+  years of days the app opens in 0.7 s on a laptop. `formatDay` keeps its formatters for the same reason.
+
 ## Also
 
-- `tests/review4.test.ts` holds everything an independent review found here. Each test fails without its fix.
+- `tests/review4.test.ts` and `tests/review5.test.ts` hold what independent reviews found here. Each test fails without its
+  fix. `tests/limits.test.ts` holds the limits below which a star says nothing, and `tests/madeUp.ts` the made-up person.
+- A test that passes says little until it fails with the code broken on purpose. Break the line and look.
 - The days at a place must be the ones the Map counts. `tests/diary.test.ts` compares the two for every place of the sample.
 - Everything that leads into the diary goes through `showTrip` and `showPlace` in `src/App.tsx`. A tap on the open tab
   leaves a trip or a place first, and goes to the top after that.

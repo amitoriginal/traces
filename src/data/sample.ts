@@ -14,6 +14,8 @@ const TRIPS = [
   { city: 'Paris', lat: 48.8566, lon: 2.3522, startsAgo: 139, days: 9 },
   { city: 'Madrid', lat: 40.4168, lon: -3.7038, startsAgo: 199, days: 5 },
   { city: 'Madrid', lat: 40.4168, lon: -3.7038, startsAgo: 283, days: 6 },
+  // A year ago, so "On this day" has something to tell on any date.
+  { city: 'Seville', lat: 37.3891, lon: -5.9845, startsAgo: 367, days: 5 },
 ]
 type City = typeof HOME
 /** Everyday places, as offsets in degrees from the middle of their city. */
@@ -192,5 +194,5 @@ export function makeSample(today: DayKey = toDayKey(new Date()), length = 420): 
     { day: addDays(today, -1), note: 'Tried the new café by the market.' },
   ]
   const tripNames = [{ day: addDays(today, -TRIPS[0].startsAgo + 1), name: 'Madrid, the conference' }]
-  return { isSample: true, days, points, screen, events, areaNames: [], spotNames, dayNotes, tripNames, home: HOME, savedAt: `${today}T16:00:00Z` }
+  return { isSample: true, days, points, screen, events, areaNames: [], spotNames, dayNotes, tripNames, hidden: [], home: HOME, savedAt: `${today}T16:00:00Z` }
 }

@@ -179,6 +179,17 @@ Trends asks a short list of questions, such as weekends against weekdays. Checki
 mostly find coincidences. A comparison needs at least 10 days of each kind. The likely range comes from redrawing whole
 weeks, because neighboring days resemble each other.
 
+## Compared with the same weeks a year earlier
+
+A change in Trends is measured against the period just before. Whoever had a gap there read "Not enough data", even with
+all of last year loaded. Now the same weeks of the year before take its place (`changeOf` in `src/stats/daily.ts`), and a
+card in the Overview shows the numbers of both years. The owner chose this on 23 December 2026.
+
+- **52 weeks back** and not 365 days, so that every weekend meets a weekend.
+- **Only days known in both years count.** Otherwise a gap in one of them would compare autumn with winter.
+- **At least half of the period** has to be known in both years, or nothing is said.
+- **No distance,** because it rises and falls with the steps.
+
 ## Published with GitHub Pages
 
 The code is public and the data isn't part of it. Pages is free for public code and has the HTTPS that offline use
@@ -188,6 +199,25 @@ GitHub Pro for Pages, and the website would stay public anyway.
 Everything under one `github.io` account shares a single storage area in the browser. Another page published by the
 same account could read what this app stored. Publish nothing there that you don't trust, or give the app its own
 domain.
+
+## An Update button at the top of every tab
+
+The app runs from a copy on the phone, so it works without internet. A new version is downloaded next to that copy and
+waits until the old one was closed completely, because the files of two versions must not mix. On the Home Screen that
+hardly ever happens, and there is no reload button. The owner missed it on 23 December 2026, and chose the place for it.
+
+- **The button stands next to the title of every tab, and only when a new version waits.** One tap switches to it and
+  loads the page again, on the same tab and with the same data (`src/ui/update.ts`). Pages with a way back, such as a
+  trip, go without it.
+- **Check for updates** stands below the version at the end of the Data tab. It says when this is the newest version, and
+  when there is no connection.
+- **It compares the versions first** (`version.json`). Safari downloads an app again when only the certificate of its
+  website has changed, and then the button would change nothing.
+- **If the switch fails,** which others have seen in Safari, the copy on the phone is thrown away after four seconds and
+  the page comes from the network. The loaded data lies elsewhere and stays. Without internet the copy is kept, because it
+  is the only one. `version.json` tells whether there is a connection, since it is never part of the copy.
+- **It looks by itself** when the app starts, and when someone comes back to it after a quarter of an hour or more.
+- **Nothing switches by itself.** The page would load again under someone's fingers, and a form could lose what was typed.
 
 ## Steps by hand, screen time at 11:00
 
@@ -247,9 +277,10 @@ starting with `location` are read too, so earlier saves still count.
 
 ## Names and notes stay in the app, with a backup file
 
-Everything the person enters is stored only in this browser: names and kinds of places, notes, marked days, trip names
-and the home city. A web page can't write into iCloud Drive, so **Save a backup** hands `backup.json` to the share menu,
-and Save to Files puts it in the Traces folder. Loading the folder reads it like any other file.
+Everything the person enters is stored only in this browser: names and kinds of places, notes, marked days, trip names,
+the home city and what they hid from On this day. A web page can't write into iCloud Drive, so **Save a backup** hands
+`backup.json` to the share menu, and Save to Files puts it in the Traces folder. Loading the folder reads it like any
+other file.
 
 - **A backup replaces the entries only when they are older,** compared as moments. A change made since is never undone,
   not even one that removed everything.
@@ -288,6 +319,56 @@ trip, moments such as sleep on the timeline, and the way to a day's photos.
   many of its days they are known, and "so far" while the trip goes on.
 - **The search text is forgotten with the app.** Only the part of the diary and the open trip are remembered, because the
   app keeps no loaded data outside its database.
+
+## What made a day different
+
+A line with a star says what set a day apart, in the diary and on the Day tab (`src/stats/special.ts`). The owner liked this
+idea best and asked for more than the first four checks. Research on 23 December 2026 led to one rule for every kind of
+data instead of a list of rules: **when was it last like this?** The app goes back day by day until one had at least as
+much. What lies longest ago says most. Swarm told its users such things after each visit, and its makers
+[wrote that people love them](https://foursquare.tumblr.com/post/85232472353/mayorships-and-more-how-swarm-is-going-to-make).
+
+- **It says little.** A day in the diary gets one line, and the Day tab three at most. In
+  [a study of three months](https://doi.org/10.1080/07370024.2017.1302334), hiding more than half of an app's findings raised
+  the share that people found interesting to 81%.
+- **It has to be 60 days ago.** With 30, three days of one week in real files all had the most steps since the same date.
+  With 60, about one day in 17 gets a line. Only where someone's data begins are 30 days enough, because nothing can lie
+  longer ago there. That does not hold after a gap, or each gap would be followed by a day with "the most".
+- **It never looks across missing days,** because one of them could have had more. It then says "in 75 days" and names no
+  date. Steps, places and screen time are saved every day, so one missing day is enough. Photos, rides and words such as
+  `sleep` aren't there every day, so for them only a longer silence counts as a gap (`GAP`). A trip has a length only when
+  the days right before and after it are known.
+- **"New in Traces" and not "for the first time",** because the app doesn't know what came before its data. The one day
+  that nothing has beaten has the most "in Traces" too, but not while photos tell of a longer trip or a farther place.
+- **Neutral words.** There is no "fewest steps" and no "most screen time", because both would sound like blame, and nothing
+  that has to be kept up.
+- **A visit is more than one save.** On a journey, a single save in the middle would make every town a visited one. Still,
+  a single save or a photo counts as having been there, so nothing is "new" that the search can already find.
+- **Back at a café** is only known while places are saved every day. Before that, only the days with a photo there are
+  known, and "again, last in July" was once said of an office that someone went to every weekday.
+- **A whole day at home** needs saves all through it, no photo from elsewhere, and steps that are known and few. Three
+  saves in the morning and the evening were not enough: the day between them was spent at the office.
+- **Getting up for a moment** doesn't end a night. Whoever was up for more than two hours in between had no clear one, and
+  then nothing is said.
+- **The second city counts as a distance.** Who works 270 km from home isn't far away at 100 km.
+
+Turned down by the owner: the weather, which anyone can look up, and the calendar, which they hardly use.
+
+## On this day
+
+What happened on this date in earlier years stands right below the map while the newest day is shown, as it is when the
+app opens. It is always about today's date, also when the files are older. Below any other day it is about that day's date,
+and there it took the place of the button "See a year earlier".
+
+- **A date with nothing to tell** gives way to the day of that week that has most: own words first, then what was special,
+  a trip, and photos. The date below the year says so.
+- **An ordinary day** only shows below a day that someone chose to look at, as the way a year back. A day at a place of
+  every week is an ordinary one. Otherwise the gym would fill nearly every date.
+- **Everything can be hidden,** because not every memory is welcome: the day, its trip, or every day at a place. Undo
+  stands right below, and the Data tab lists what is hidden. The diary keeps all of it, but no star speaks of a hidden
+  place or names a hidden day. On a day marked as sick only someone's own words count, and not the long night.
+- **What is hidden is the place itself,** found again as the closest one to its position (`src/stats/hidden.ts`). A circle
+  around it was tried first. With a café next door to home, it hid every day at home as well.
 
 ## Words from other shortcuts become moments
 
