@@ -1,8 +1,8 @@
 # Where the project stands
 
-Last updated on 22 December 2026. Correct this file whenever something below changes.
+Last updated on 23 December 2026. Correct this file whenever something below changes.
 
-The app is called Traces and lives at https://amitoriginal.github.io/traces/, last published on 22 December 2026.
+The app is called Traces and lives at https://amitoriginal.github.io/traces/, last published on 23 December 2026.
 
 ## What works, and where it was checked
 
@@ -21,7 +21,7 @@ The app is called Traces and lives at https://amitoriginal.github.io/traces/, la
 | Cities: weeks in colors, two main cities and a third, journeys and stops, and choosing the home city | Automatic tests, and a laptop at iPhone size with made-up files |
 | The welcome screen of a first visit with the privacy promises, the welcome above the sample data, and the end of the Data tab: About Traces with the version, which is the time of the build, and the Private by design card | A laptop at iPhone size, light and dark and with double text |
 | Progress while files load, with a bar, also for a made-up folder of 813 files | A laptop at iPhone size |
-| Loading a whole folder forgets files deleted from it, and an empty year file of steps is no problem | Automatic tests |
+| Loading a whole folder forgets files deleted from it, and an empty year file of steps is no problem | Automatic tests, and the published app on a laptop with made-up files |
 | Loading skips files that haven't changed, Read all files again, and the backup reminder in the Data tab | Automatic tests, and a laptop at iPhone size, light and dark |
 | The blue box at the top of the Data tab: steps that are behind, with a button that runs Save steps, or Save steps year, with the year to type, when no steps are saved or the gap is over two months, and a missing day of screen time, with a button that hands Save screen time that day | Automatic tests, and a laptop at iPhone size, light and dark and with double text |
 | Tidy screen time app names: invisible marks removed, User Authentication, CoreServicesUIAgent and Setup left out, InCallService counted as Phone | Automatic tests, and a real file from the iPhone |

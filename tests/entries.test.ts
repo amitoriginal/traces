@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { countEntries, describeEntries, parseBackup, shouldRestore, toBackupText } from '../src/data/entries'
+import { countEntries, describeEntries, nameWithKind, parseBackup, shouldRestore, toBackupText } from '../src/data/entries'
 import type { Entries } from '../src/data/types'
 
 const ENTRIES: Entries = {
@@ -14,6 +14,26 @@ const ENTRIES: Entries = {
 }
 
 const backupOf = (fields: object) => JSON.stringify({ backup: 'Traces', version: 1, savedAt: '2026-12-18T12:00:00Z', ...fields })
+
+describe('the name of a place when its kind is picked', () => {
+  it('stays when the person gave it one', () => {
+    expect(nameWithKind('Canal flat', undefined, 'home')).toBe('Canal flat')
+    expect(nameWithKind('Canal flat', 'home', 'work')).toBe('Canal flat')
+    expect(nameWithKind('Canal flat', 'home', undefined)).toBe('Canal flat')
+  })
+
+  it('is the kind when there is none, also after another pick, and goes again with None', () => {
+    expect(nameWithKind('', undefined, 'work')).toBe('Work')
+    expect(nameWithKind('', 'work', 'sport')).toBe('Sport')
+    expect(nameWithKind('', 'sport', undefined)).toBe('')
+  })
+
+  it('follows the kind when it only says the old one, but a typed name is never taken away', () => {
+    expect(nameWithKind('work', 'work', 'sport')).toBe('Sport')
+    expect(nameWithKind('Work', 'work', undefined)).toBe('Work')
+    expect(nameWithKind('Work', undefined, 'home')).toBe('Work')
+  })
+})
 
 describe('a backup', () => {
   it('gives back exactly what was saved', () => {

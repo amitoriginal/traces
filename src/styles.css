@@ -2492,6 +2492,8 @@ html:not(.native-switch) .switch input:checked::after {
 .name-form input,
 .note-form textarea {
   flex: 1;
+  /* Without a width of its own, a field asks for about 20 letters, which with large text is wider than the screen. */
+  width: 100%;
   min-width: 0;
   min-height: 44px;
   padding: 0 18px;

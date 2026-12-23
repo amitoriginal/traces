@@ -61,6 +61,9 @@ const FileTable = memo(function FileTable({ files }: { files: FileNote[] }) {
 
 type BackupState = 'idle' | 'saving' | 'downloaded' | 'failed'
 
+/** Every backup holds everything, so the old file can go. Keep Both does no harm either: the newest one counts. */
+const BACKUP_STEPS = 'In the menu that opens, choose Save to Files, then the Traces folder. If your iPhone asks, choose Replace.'
+
 /** Saving a backup of names and notes. The reminder at the top and the card further down share it, so both see one state. */
 function useBackup(model: Model) {
   const times = useLiveQuery(async () => ({ changed: (await db.meta.get('entriesChangedAt'))?.value, saved: (await db.meta.get('backupSavedAt'))?.value }), [])
@@ -98,7 +101,7 @@ function YourEntries({ model, backup }: { model: Model; backup: BackupSaving }) 
       <p className="small">{count ? `${what.charAt(0).toUpperCase()}${what.slice(1)}.` : 'Nothing yet. Name places in the Day or Map tab, and write notes about days in the Day tab.'}</p>
       {times?.saved && <p className="small">Last backup {formatMoment(times.saved)}.{changedSince && ' There are changes since then.'}</p>}
       <div className="stack"><button className="button" onClick={save} disabled={!count || state === 'saving'}>Save a backup</button></div>
-      <p className="small" role="status">{note ?? 'In the menu that opens, choose Save to Files, then the Traces folder.'}</p>
+      <p className="small" role="status">{note ?? BACKUP_STEPS}</p>
     </Card>
   )
 }
@@ -146,7 +149,7 @@ function CatchUpLines({ model, backup }: { model: Model; backup: BackupSaving })
           <button className="button" onClick={backup.save} disabled={backup.state === 'saving'}>Save a backup</button>
         </div>
       )}
-      {(backup.behind || backup.note) && <p className="small" role="status">{backup.note ?? 'In the menu that opens, choose Save to Files, then the Traces folder.'}</p>}
+      {(backup.behind || backup.note) && <p className="small" role="status">{backup.note ?? BACKUP_STEPS}</p>}
     </div>
   )
 }

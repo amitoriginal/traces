@@ -128,7 +128,9 @@ export function Day({ model, day, onDay, notes }: { model: Model; day: DayKey; o
   const [minute, setMinute] = useState(DAY_MINUTES)
   const [playing, setPlaying] = useState(false)
   const [focus, setFocus] = useState<Entry['at']>()
-  const [naming, setNaming] = useState<string>()
+  // The row whose form is open, and its place. A new name can join the place with one nearby, which moves the rows up,
+  // and then the form must not stay open under another place.
+  const [naming, setNaming] = useState<{ row: string; spot: string }>()
 
   const [choosing, setChoosing] = useState(false)
   // The pressed day disappears with the calendar, so the date takes over. Otherwise VoiceOver starts again at the top.
@@ -225,8 +227,8 @@ export function Day({ model, day, onDay, notes }: { model: Model; day: DayKey; o
                     entry={e}
                     later={e.minute > minute}
                     canName={e.kind === 'stop' && !data.isSample}
-                    naming={naming === e.id}
-                    onName={open => setNaming(open ? e.id : undefined)}
+                    naming={naming?.row === e.id && naming.spot === e.spot?.id}
+                    onName={open => setNaming(open && e.spot ? { row: e.id, spot: e.spot.id } : undefined)}
                     onChoose={() => {
                       setPlaying(false)
                       setMinute(e.minute)

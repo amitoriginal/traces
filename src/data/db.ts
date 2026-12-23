@@ -207,14 +207,14 @@ type Position = Pick<AreaName, 'id' | 'lat' | 'lon'>
 async function rename(table: Table<AreaName, string>, radiusKm: number, { id, lat, lon }: Position, name: string, kind?: PlaceKind) {
   await db.transaction('rw', table, db.meta, async () => {
     await table.filter(old => distanceKm(old.lat, old.lon, lat, lon) <= radiusKm).delete()
-    await table.put({ id, lat, lon, name, ...(kind ? { kind } : {}) })
+    if (name) await table.put({ id, lat, lon, name, ...(kind ? { kind } : {}) })
     await touch()
   })
 }
 
 export const nameArea = (area: Position, name: string) => rename(db.areaNames, AREA_KM, area, name)
 
-/** The same for a single place, such as home or work, which can also be given a kind. */
+/** The same for a single place, such as home or work, which can also be given a kind. An empty name takes it away. */
 export const nameSpot = (spot: Position, name: string, kind?: PlaceKind) => rename(db.spotNames, SPOT_KM, spot, name, kind)
 
 /** Remembers which city is home. */

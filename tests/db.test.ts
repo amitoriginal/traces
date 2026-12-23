@@ -168,4 +168,11 @@ describe('names and notes', () => {
     await nameSpot({ id: 'office', lat: 38.72, lon: -9.14 }, 'Office', 'work')
     expect(await db.spotNames.toArray()).toEqual([{ id: 'office', lat: 38.72, lon: -9.14, name: 'Office', kind: 'work' }])
   })
+
+  it('take a place\'s name away again when it is empty, and leave others alone', async () => {
+    await nameSpot({ id: 'office', lat: 38.72, lon: -9.14 }, 'Work', 'work')
+    await nameSpot({ id: 'gym', lat: 38.75, lon: -9.14 }, 'Gym', 'sport')
+    await nameSpot({ id: 'office', lat: 38.72, lon: -9.14 }, '')
+    expect((await db.spotNames.toArray()).map(n => n.name)).toEqual(['Gym'])
+  })
 })

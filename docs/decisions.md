@@ -233,8 +233,14 @@ and Save to Files puts it in the Traces folder. Loading the folder reads it like
 - **A backup replaces the entries only when they are older,** compared as moments. A change made since is never undone,
   not even one that removed everything.
 - **Entries from before backups existed carry no time,** so a backup only fills an app that has none.
-- **Of two backups the newest counts,** so choosing Keep Both instead of Replace does no harm.
+- **Every backup holds everything,** so the app says to choose Replace when the iPhone asks. Keep Both does no harm
+  either, because of two backups the newest counts.
 - **Deleting the loaded data deletes them too,** like the home city. The backup in the folder brings them back.
+- **A kind saves as soon as it is picked,** like Mark the day, as the owner chose on 23 December 2026. It needed Save
+  before, and a kind picked without it was lost. A name still needs Save, but one that is typed when a kind is picked is
+  saved along with it.
+- **A place without a name is called by its kind.** That name follows to another kind, and None takes it away while the
+  form is open. A name the person gave always stays (`nameWithKind` in `src/data/entries.ts`).
 
 ## Marked days stay out of comparisons
 

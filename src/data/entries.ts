@@ -14,6 +14,15 @@ export const KIND_NAMES: Record<PlaceKind, string> = { home: 'Home', work: 'Work
 export const KIND_TIME: Record<PlaceKind, string> = { home: 'At home', work: 'At work', family: 'With family', friends: 'With friends', sport: 'Sport' }
 export const KINDS = Object.keys(KIND_NAMES) as PlaceKind[]
 
+/**
+ * The name a place gets when its kind is picked. A place without a name is called by its kind, and a name that only says
+ * the old kind follows to the new one. Any other name stays. Empty means that the place has no name.
+ */
+export function nameWithKind(name: string, before: PlaceKind | undefined, after: PlaceKind | undefined) {
+  const saysKind = before !== undefined && name.toLowerCase() === KIND_NAMES[before].toLowerCase()
+  return after && (!name || saysKind) ? KIND_NAMES[after] : name
+}
+
 export const MARK_NAMES: Record<DayMark, string> = { holiday: 'Holiday', leave: 'Leave', sick: 'Sick' }
 export const MARKS = Object.keys(MARK_NAMES) as DayMark[]
 
