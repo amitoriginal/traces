@@ -11,7 +11,7 @@ import { lastFullDay } from '../src/stats/daily'
 
 const today = toDayKey(new Date())
 const yesterday = addDays(today, -1)
-const dataset = (part: Partial<Dataset>): Dataset => ({ isSample: false, days: [], points: [], screen: [], events: [], areaNames: [], spotNames: [], dayNotes: [], tripNames: [], hidden: [], ...part })
+const dataset = (part: Partial<Dataset>): Dataset => ({ isSample: false, days: [], points: [], screen: [], events: [], areaNames: [], spotNames: [], dayNotes: [], tripNames: [], ...part })
 const place = (day: string, lat = 47.38, lon = 8.54) => makePoint(`${day}T09:00:00Z`, day, lat, lon, 'log', 'Zurich')
 
 beforeEach(deleteEverything)

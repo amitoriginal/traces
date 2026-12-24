@@ -1,6 +1,6 @@
 import { isIsoDate, toDayKey } from './dates'
 import { parseBackup } from './entries'
-import type { CalendarEvent, DayRecord, FileKind, ParsedFile, PlacePoint, PointSource, ScreenRecord } from './types'
+import type { CalendarEvent, DayKey, DayRecord, FileKind, ParsedFile, PlacePoint, PointSource, ScreenRecord } from './types'
 
 const ISO_HINT = 'In the shortcut, tap the date and set Date Format to ISO 8601.'
 
@@ -175,8 +175,10 @@ export function parsePlaces(text: string, source: 'log' | 'photo'): ParsedFile {
   let badDates = 0
   let badLines = 0
   let placeless = 0
+  const photos = new Map<string, string>()
   for (const line of linesOf(text)) {
     const [time = '', latText = '', lonText = '', ...more] = line.split('|').map(part => part.trim())
+    if (source === 'photo' && isIsoDate(time)) photos.set(`${time}|${latText}|${lonText}`, time)
     // Photos often have no location, such as one that someone sent, so their lines are complete without it.
     if (source === 'photo' && !latText && !lonText && isIsoDate(time)) {
       placeless++
@@ -189,11 +191,24 @@ export function parsePlaces(text: string, source: 'log' | 'photo'): ParsedFile {
     else if (!isIsoDate(time)) badDates++
     else out.points.push({ ...makePoint(time, time.slice(0, 10), lat, lon!, source, city), ...readExtras(more) })
   }
-  // Not one location in the whole file means that the shortcut doesn't hand them over.
-  if (placeless && !out.points.length) out.problems.push(`No photo here has a location. In the shortcut, check that latitude and longitude come from the photo's location.`)
+  if (photos.size) out.photos = { count: photos.size, ...reached([...photos.values()]) }
+  // Not one location in the whole file can mean that the shortcut doesn't hand them over. With a few photos it can be chance.
+  if (placeless && !out.points.length) out.problems.push(`${photos.size === 1 ? 'The only photo here has no location.' : `None of the ${photos.size} photos here has a location.`} If that can’t be right, check in the shortcut that latitude and longitude come from the photo's location.`)
   if (badDates) out.problems.push(`${badDates} ${badDates === 1 ? 'save has a date' : 'saves have dates'} that could not be read. ${ISO_HINT}`)
   if (badLines) out.problems.push(`${badLines} ${badLines === 1 ? 'line has' : 'lines have'} no usable position and ${badLines === 1 ? 'was' : 'were'} skipped.`)
   return out
+}
+
+/**
+ * Up to which day a file of photos goes. A shortcut that goes through a year of photos can stop halfway, and then this is
+ * the day to go on from. It is only known when the photos came in order, the oldest first. Otherwise nobody can tell what
+ * is missing. A camera with a wrong clock can be ahead of today, and that is no day to go on from.
+ */
+function reached(times: string[]): { upTo?: DayKey } {
+  const today = toDayKey(new Date())
+  const known = times.filter(time => time.slice(0, 10) <= today)
+  const isInOrder = known.every((time, i) => !i || Date.parse(time) >= Date.parse(known[i - 1]))
+  return known.length && isInOrder ? { upTo: known.map(time => time.slice(0, 10)).sort().at(-1) } : {}
 }
 
 /** Short and long unit names, so an unknown one is reported instead of being counted wrongly. */
@@ -208,7 +223,7 @@ const UNIT_SECONDS: [RegExp, number][] = [
  * names, the year files of steps and the events of places did, so the next load reads every file again instead of
  * skipping the ones that haven't changed.
  */
-export const READER = 5
+export const READER = 6
 
 /** Marks that set the direction of text. They can't be seen, and Apple puts one before some app names. */
 const INVISIBLE = /[\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g

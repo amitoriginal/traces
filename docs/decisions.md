@@ -256,6 +256,14 @@ saved again. A first run in early January also takes last year. A Save steps his
 first, until the owner dropped it on 22 December 2026, because Save steps year already covers it with one shortcut
 fewer.
 
+Save photos year saves each photo at once, into one file for each day it is started from. Its first version saved after
+the last photo, like Save steps year, but it looks up every photo one by one. On 24 December 2026 it ran for about an
+hour and then failed, and nothing was left. Now a run can stop anywhere: Loaded files says up to which day its file
+goes, and the next run starts there. It lists the file that changed last first, or that one would stand below hundreds of
+screen time. It only names a day when the photos are in order, because otherwise the way on could skip most of a year without
+a word. Photos that come twice count once. One file for each month was the other way, but
+Siri gets loops wrong that work out dates, and one that asks for a month needs twelve runs a year.
+
 Screen time is different, because the iPhone keeps only about four weeks of it. It saves itself every day at 11:00,
 when the phone is more likely to be in use than at 6:00. When the newest saved day is older than the day before yesterday, the
 Data tab shows the next day, with a button that hands Save screen time that day. A gap before the newest saved day
@@ -319,10 +327,9 @@ starting with `location` are read too, so earlier saves still count.
 
 ## Names and notes stay in the app, with a backup file
 
-Everything the person enters is stored only in this browser: names and kinds of places, notes, marked days, trip names,
-the home city and what they hid from On this day. A web page can't write into iCloud Drive, so **Save a backup** hands
-`backup.json` to the share menu, and Save to Files puts it in the Traces folder. Loading the folder reads it like any
-other file.
+Everything the person enters is stored only in this browser: names and kinds of places, notes, marked days, trip names
+and the home city. A web page can't write into iCloud Drive, so **Save a backup** hands `backup.json` to the share menu,
+and Save to Files puts it in the Traces folder. Loading the folder reads it like any other file.
 
 - **A backup replaces the entries only when they are older,** compared as moments. A change made since is never undone,
   not even one that removed everything.
@@ -410,11 +417,10 @@ and there it took the place of the button "See a year earlier".
   a trip, and photos. The date below the year says so.
 - **An ordinary day** only shows below a day that someone chose to look at, as the way a year back. A day at a place of
   every week is an ordinary one. Otherwise the gym would fill nearly every date.
-- **Everything can be hidden,** because not every memory is welcome: the day, its trip, or every day at a place. Undo
-  stands right below, and the page Names and notes lists what is hidden. The diary keeps all of it, but no star speaks of a hidden
-  place or names a hidden day. On a day marked as sick only someone's own words count, and not the long night.
-- **What is hidden is the place itself,** found again as the closest one to its position (`src/stats/hidden.ts`). A circle
-  around it was tried first. With a café next door to home, it hid every day at home as well.
+- **Being sick is no memory.** On a day marked as sick only someone's own words count, and not the long night.
+- **Nothing can be hidden.** For a day, three dots next to each year offered to hide the day, its trip or every day at a
+  place, as other apps with memories do for days that nobody wants to be reminded of. The owner asked on 24 December 2026
+  why, and dropped it. The app has one person, who had no use for it, and the card is simpler without the dots.
 
 ## A page for each year
 
@@ -518,6 +524,10 @@ An independent review on 23 December 2026 found that one photo with a wrong date
 stayed empty after opening it again, because the app remembers for three hours where someone was. The cause is fixed. Since
 then `src/ui/Rescue.tsx` also stands around everything: if any screen can't be drawn, it says so, forgets the place, and
 offers a button that opens the app again. The data isn't touched.
+
+Since 24 December 2026, the app also says when it can't open its storage, and that nothing was deleted. Before, it showed the
+made-up person and asked for files, as if everything were gone. When another window with an older version holds the storage, it
+asks to close that one, and then goes on by itself.
 
 ## Marked days stay out of comparisons
 

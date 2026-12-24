@@ -15,7 +15,7 @@ export const WORK = { id: 'o', lat: 48.23, lon: 16.41, name: 'Office', kind: 'wo
 export const MORNING_NOON_NIGHT = ['09', '15', '21']
 
 export const dataset = (part: Partial<Dataset>): Dataset => ({
-  isSample: false, days: [], points: [], screen: [], events: [], areaNames: [], spotNames: [], dayNotes: [], tripNames: [], hidden: [], ...part,
+  isSample: false, days: [], points: [], screen: [], events: [], areaNames: [], spotNames: [], dayNotes: [], tripNames: [], ...part,
   ...(part.points ? { points: [...part.points].sort((a, b) => a.time.localeCompare(b.time)) } : {}),
 })
 /** So many days in a row, with what each of them holds. */
@@ -35,7 +35,4 @@ export const modelOf = (part: Partial<Dataset>, nameNear?: NameNear) => buildMod
 export const plain = (text: string) => text.replaceAll('\u00a0', ' ')
 /** What made each day different, by day, as the title and the number behind it. */
 export const stars = (part: Partial<Dataset>): Record<DayKey, string[]> => Object.fromEntries(modelOf(part).diary().map(d => [d.day, d.specials.map(s => plain(s.detail ? `${s.title} | ${s.detail}` : s.title))]))
-export const memories = (part: Partial<Dataset>, day: DayKey) => {
-  const model = modelOf(part)
-  return onThisDay(model, model.diary(), day)
-}
+export const memories = (part: Partial<Dataset>, day: DayKey) => onThisDay(modelOf(part).diary(), day)

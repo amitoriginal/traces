@@ -1,11 +1,10 @@
 import { memo, useContext, useEffect, useRef, useState } from 'react'
 import { BUILT } from '../built'
-import { deleteEverything, showAgain } from '../data/db'
+import { deleteEverything } from '../data/db'
 import { setSetting, useSetting } from '../data/settings'
 import type { FileNote } from '../data/types'
 import { STREETS_NOTE } from '../map/MapFrame'
 import type { Model } from '../model'
-import { nameOfHidden } from '../stats/onThisDay'
 import { counted, formatMoment, formatVersion } from '../ui/format'
 import { CAN_PICK_FOLDER, LoadNotice, type FileLoader } from '../ui/loader'
 import { Card, DATA_PAGES, Glyph, Head, Switch, update, type DataPage } from '../ui/parts'
@@ -88,41 +87,13 @@ function LoadedFiles({ loader }: { loader: FileLoader }) {
 
 function NamesAndNotes({ model }: { model: Model }) {
   const { backupAt, state, count, what, changedSince, behind, note, save } = useBackup(model)
-  const { hidden } = model.data
-  // The pressed row is gone afterwards, so the focus goes to the title of the list, or of the page once that is empty.
-  const title = useRef<HTMLHeadingElement>(null)
   return (
-    <>
-      <Card title="Backup" note="Names and notes are kept only in this app. When you load the Traces folder, a newer backup there restores them, for example on a new phone.">
-        <p className="small">{count ? `${what.charAt(0).toUpperCase()}${what.slice(1)}.` : 'Nothing yet. Name places in the Day or Map tab, and write notes about days in the Day tab.'}</p>
-        {count > 0 && backupAt && <p className="small">Last backup {formatMoment(backupAt)}.{changedSince && ' There are changes since then.'}</p>}
-        <div className="stack"><button className="button" onClick={save} disabled={!count || state === 'saving'}>Save a backup</button></div>
-        <p className="small" role="status">{note ?? (behind ? BACKUP_STEPS : count > 0 && 'Your last backup holds all of them.')}</p>
-      </Card>
-      {hidden.length > 0 && (
-        <section className="card">
-          <div className="card-head"><h2 ref={title} tabIndex={-1}>Hidden from On this day</h2></div>
-          <ul className="list">
-            {hidden.map(h => (
-              <li key={h.id} className="split">
-                <span>{nameOfHidden(model, h)}</span>
-                <button
-                  className="text-button"
-                  aria-label={`Show again: ${nameOfHidden(model, h)}`}
-                  onClick={async () => {
-                    await showAgain(h.id)
-                    const next = hidden.length > 1 ? title.current : document.querySelector('h1')
-                    next?.focus({ preventScroll: true })
-                  }}
-                >
-                  Show again
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-    </>
+    <Card title="Backup" note="Names and notes are kept only in this app. When you load the Traces folder, a newer backup there restores them, for example on a new phone.">
+      <p className="small">{count ? `${what.charAt(0).toUpperCase()}${what.slice(1)}.` : 'Nothing yet. Name places in the Day or Map tab, and write notes about days in the Day tab.'}</p>
+      {count > 0 && backupAt && <p className="small">Last backup {formatMoment(backupAt)}.{changedSince && ' There are changes since then.'}</p>}
+      <div className="stack"><button className="button" onClick={save} disabled={!count || state === 'saving'}>Save a backup</button></div>
+      <p className="small" role="status">{note ?? (behind ? BACKUP_STEPS : count > 0 && 'Your last backup holds all of them.')}</p>
+    </Card>
   )
 }
 

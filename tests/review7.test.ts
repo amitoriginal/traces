@@ -30,7 +30,7 @@ describe('what the question before deleting knows', () => {
   })
 
   it('doesn\'t mind a file without anything in it, nor a backup, whose entries are all here', async () => {
-    const backup = file('backup.json', toBackupText({ areaNames: [], spotNames: [], dayNotes: [{ day: '2026-12-14', note: 'A walk' }], tripNames: [], hidden: [] }, '2026-12-14T20:00:00Z'))
+    const backup = file('backup.json', toBackupText({ areaNames: [], spotNames: [], dayNotes: [{ day: '2026-12-14', note: 'A walk' }], tripNames: [] }, '2026-12-14T20:00:00Z'))
     await load([monday, empty, backup])
     expect((await readStored()).files.map(f => f.found)).toEqual([expect.any(String), 'Nothing', expect.any(String)])
     await load([monday])

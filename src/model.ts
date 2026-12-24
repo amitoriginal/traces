@@ -17,7 +17,7 @@ import { findSpots, type Spot } from './stats/spots'
 export function useDataset(): Dataset | undefined {
   const stored = useLiveQuery(async (): Promise<Dataset> => {
     try {
-      const [days, points, screen, events, areaNames, spotNames, dayNotes, tripNames, hidden, saved, home] = await Promise.all([
+      const [days, points, screen, events, areaNames, spotNames, dayNotes, tripNames, saved, home] = await Promise.all([
         db.days.orderBy('date').toArray(),
         db.points.orderBy('day').toArray(),
         db.screen.orderBy('date').toArray(),
@@ -26,11 +26,10 @@ export function useDataset(): Dataset | undefined {
         db.spotNames.toArray(),
         db.dayNotes.toArray(),
         db.tripNames.toArray(),
-        db.hidden.toArray(),
         db.meta.get('savedAt'),
         readHome(),
       ])
-      return { isSample: false, days, points, screen, events, areaNames, spotNames, dayNotes, tripNames, hidden, home, savedAt: saved?.value }
+      return { isSample: false, days, points, screen, events, areaNames, spotNames, dayNotes, tripNames, home, savedAt: saved?.value }
     } catch (error) {
       console.error('Stored data could not be opened', error)
       return { isSample: false, days: [], points: [], screen: [], events: [], ...noEntries() }

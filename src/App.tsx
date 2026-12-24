@@ -15,7 +15,7 @@ import { KeptHere, type Kept } from './ui/kept'
 import { LoadNotice, useFileLoader } from './ui/loader'
 import { Head, RangePicker, TAB_NAMES, TabBar, type DataPage, type Tab, type TrendsPart } from './ui/parts'
 import { recallPlace, rememberPlace, rememberWelcomed, wasWelcomed, type DiaryView } from './ui/place'
-import { StoredHere, useStored } from './ui/stored'
+import { StoredHere, useHeldElsewhere, useStored } from './ui/stored'
 import { useToday } from './ui/useToday'
 import { useWayBack } from './ui/wayBack'
 import { Welcome } from './ui/Welcome'
@@ -40,6 +40,7 @@ interface Here {
 export function App() {
   const data = useDataset()
   const stored = useStored()
+  const isHeldElsewhere = useHeldElsewhere()
   const [last] = useState(() => recallPlace())
   const [range, setRange] = useState<Range | undefined>(last.range)
   // A map is about where someone has ever been, and Trends about how things are now. So each keeps a period of its own.
@@ -150,7 +151,17 @@ export function App() {
     },
   })
 
-  if (!model || !ready || !stored) return null
+  if (!model || !ready || !stored) {
+    return isHeldElsewhere && (
+      <main className="app">
+        <Head title="Traces" />
+        <section className="card" role="status">
+          <h2>Open in another window</h2>
+          <p>Close the other window with Traces, and it goes on here. Nothing is lost.</p>
+        </section>
+      </main>
+    )
+  }
 
   const go = (next: Tab) => {
     if (loader.state.status === 'done') loader.dismiss()
@@ -236,7 +247,15 @@ export function App() {
   const notes = (
     <>
       <LoadNotice loader={loader} />
-      {isSample && loader.state.status !== 'reading' && (
+      {stored.failed && (
+        <div className="notice" role="status">
+          <div>
+            <p><b>Traces could not open its storage.</b> Nothing was deleted, but until it opens, you see sample data.</p>
+            <p>Close other windows with Traces. Check that the iPhone has free space and that Private Browsing is off. Then open Traces again.</p>
+          </div>
+        </div>
+      )}
+      {isSample && !stored.failed && loader.state.status !== 'reading' && (
         <div className="notice welcome">
           <img src="./icon.svg" alt="" width={44} height={44} />
           <div>

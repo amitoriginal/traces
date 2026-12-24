@@ -1,11 +1,6 @@
-import { addDays, formatDay, isIsoDate } from '../data/dates'
-import type { DayKey, Hidden } from '../data/types'
-import type { Model } from '../model'
-import { formatTripDays } from '../ui/format'
-import { inLine, type Area } from './areas'
-import type { Trip } from './cities'
-import { tripTitle, type DiaryDay } from './diary'
-import { hiddenArea, hiddenNow, hiddenSpot } from './hidden'
+import { addDays, isIsoDate } from '../data/dates'
+import type { DayKey } from '../data/types'
+import type { DiaryDay } from './diary'
 
 /** So many days before and after the date still count as that week. */
 const AROUND = 3
@@ -48,8 +43,7 @@ const more = (a: DiaryDay, b: DiaryDay) =>
  * What happened on a date in every earlier year, the last one first. When the date itself has nothing to tell, the day of
  * that week that has most is taken, and an ordinary day only when the whole week is one.
  */
-export function onThisDay(model: Parameters<typeof hiddenNow>[0], diary: DiaryDay[], date: DayKey): Memory[] {
-  const { isDay: isHidden } = hiddenNow(model)
+export function onThisDay(diary: DiaryDay[], date: DayKey): Memory[] {
   const byDay = new Map(diary.map(d => [d.day, d]))
   const first = Number(diary.at(-1)?.day.slice(0, 4) ?? Infinity)
   const memories: Memory[] = []
@@ -58,45 +52,15 @@ export function onThisDay(model: Parameters<typeof hiddenNow>[0], diary: DiaryDa
     // Below 29 February stands the 28th of another year, and then the card has to say so.
     const exact = same.slice(4) === date.slice(4)
     const line = byDay.get(same)
-    const itself = line && !isHidden(same) ? line : undefined
-    if (itself && tells(itself)) {
-      memories.push({ line: itself, exact, plain: false })
+    if (line && tells(line)) {
+      memories.push({ line, exact, plain: false })
       continue
     }
     // The nearest days come first, so of two with as much to tell the nearer one wins.
-    const week = Array.from({ length: AROUND * 2 }, (_, i) => byDay.get(addDays(same, (i % 2 ? 1 : -1) * (Math.floor(i / 2) + 1)))).filter(d => d !== undefined && tells(d) && !isHidden(d.day))
+    const week = Array.from({ length: AROUND * 2 }, (_, i) => byDay.get(addDays(same, (i % 2 ? 1 : -1) * (Math.floor(i / 2) + 1)))).filter(d => d !== undefined && tells(d))
     const best = week.sort((a, b) => more(a!, b!))[0]
     if (best) memories.push({ line: best, exact: false, plain: false })
-    else if (itself) memories.push({ line: itself, exact, plain: true })
+    else if (line) memories.push({ line, exact, plain: true })
   }
   return memories
-}
-
-/** By its own name and not only the city nearby, or two areas near one city would look the same. */
-const everyDay = (area: Area) => `Every day ${area.named ? 'in ' : ''}${inLine(area)}`
-
-/** What was hidden, in words: a day, the days of a trip, or a place by its name today. */
-export function nameOfHidden({ areas, spots, tripOf, ...model }: Pick<Model, 'areas' | 'areaOfDay' | 'spots' | 'tripOf'>, hidden: Hidden): string {
-  if ('from' in hidden) {
-    const { from, to } = hidden
-    if (from === to) return formatDay(from, { day: 'numeric', month: 'long', year: 'numeric' })
-    const trip = tripOf(from)
-    return [trip && tripTitle(trip, { areas, ...model }), formatTripDays(hidden, true)].filter(Boolean).join(', ')
-  }
-  const spot = hiddenSpot(spots, hidden)
-  if (spot) return `Every day at ${spot.named ? spot.name : 'a place without a name'}`
-  const area = hiddenArea(areas, hidden)
-  return area ? everyDay(area) : 'Every day at a place that is gone'
-}
-
-/** What the person can leave out when they don't want to see a memory again, and how each one is called. */
-export function hideChoices({ everyday }: Pick<Model, 'everyday'>, { day, trip, areas, places }: DiaryDay): { name: string; hide: Hidden }[] {
-  const isLong = (t: Trip) => t.from !== t.to
-  return [
-    { name: 'This day', hide: { id: day, from: day, to: day } },
-    ...(trip && isLong(trip) ? [{ name: `The whole trip, ${formatTripDays(trip)}`, hide: { id: `${trip.from}/${trip.to}`, from: trip.from, to: trip.to } }] : []),
-    // Someone's own cities would take nearly every day with them.
-    ...areas.filter(a => !everyday.has(a.id) && (a.named || a.near)).map(a => ({ name: everyDay(a), hide: { id: a.id, kind: 'area' as const, lat: a.lat, lon: a.lon } })),
-    ...places.filter(s => s.kind !== 'home' && s.kind !== 'work').map(s => ({ name: `Every day at ${s.name}`, hide: { id: s.id, kind: 'spot' as const, lat: s.lat, lon: s.lon } })),
-  ]
 }

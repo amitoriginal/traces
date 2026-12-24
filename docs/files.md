@@ -118,6 +118,10 @@ One photo per line. Only dates and positions are saved, not the pictures.
 
 - A photo without a location, such as one that someone sent, leaves its position empty. That is no problem, unless no
   photo in the file has one.
+- Save photos year adds one photo at a time to a file named after the day it starts from, such as
+  `photos-from-2026-01-01.txt`. It can stop halfway, so Loaded files says up to which day a photo file goes, also when the
+  last photos have no location. It names no day when the photos aren't in order, the oldest first, because then nobody can
+  tell what is missing. Photos dated after today don't count for that.
 - Photos count as places only on days without any other save, because a photo can come from someone else's phone.
 - Photos come without a city, so the app says which one they were taken near, from a list of its own.
 - A photo counts once, however many files have it. Shortcuts writes its time in the zone where the phone is at that
@@ -189,8 +193,7 @@ time and space are thinned out.
 Written by the app itself, not by a shortcut. **Save a backup**, under Names and notes in the Data tab, hands it to the share menu, and Save to
 Files puts it in the Traces folder. It holds everything the person entered: the home city, names and kinds of places
 (`home`, `work`, `family`, `friends` or `sport`), names of areas, notes and marks of days (`holiday`, `leave` or `sick`),
-trip names, each kept with one day of its trip, and what they hid from On this day. That is either the days `from` one
-`to` another, or every day at an `area` or a single place (`spot`), kept by its position.
+and trip names, each kept with one day of its trip.
 
 ```json backup.json
 {
@@ -201,15 +204,15 @@ trip names, each kept with one day of its trip, and what they hid from On this d
  "places": [{ "id": "52.3672,4.9046", "lat": 52.3672, "lon": 4.9046, "name": "Canal flat", "kind": "home" }],
  "areas": [],
  "days": [{ "day": "2026-12-10", "note": "Ice skating after work." }, { "day": "2026-12-11", "mark": "sick" }],
- "trips": [{ "day": "2026-12-05", "name": "Berlin, a long weekend" }],
- "hidden": [{ "id": "2026-12-11", "from": "2026-12-11", "to": "2026-12-11" }, { "id": "48.1,11.6", "kind": "area", "lat": 48.1371, "lon": 11.5754 }]
+ "trips": [{ "day": "2026-12-05", "name": "Berlin, a long weekend" }]
 }
 ```
 
 - **A newer backup brings the entries back** when the folder is loaded, after deleting the loaded data or on a new phone.
   It never replaces a change made after it was saved.
 - Keep Both instead of Replace does no harm, such as `backup 2.json`: the newest one counts.
-- `hidden` is left out while nothing is hidden, and backups from before 23 December 2026 don't have it.
+- Backups from 23 and 24 December 2026 can also have `hidden`, for days and places that were hidden from On this day.
+  That option is gone, so the app leaves it alone.
 - An entry that can't be read is counted and reported, and the rest is still used. A backup from a newer version of the
   app is not used at all.
 - Backups saved before 21 December 2026 say `"backup": "My Dashboard"`, the app's old name. They still load.

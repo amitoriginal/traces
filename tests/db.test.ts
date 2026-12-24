@@ -1,10 +1,11 @@
 import 'fake-indexeddb/auto'
+import Dexie from 'dexie'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { backupSaved, chooseHome, db, deleteEverything, hide, loadFiles, markDay, nameSpot, nameTrip, readEntries, readHome, readSkipped, showAgain, skipPlace, writeNote } from '../src/data/db'
+import { backupSaved, chooseHome, db, deleteEverything, loadFiles, markDay, nameSpot, nameTrip, readEntries, readHome, readSkipped, skipPlace, writeNote } from '../src/data/db'
 import { READER } from '../src/data/parse'
-import { countEntries, toBackupText } from '../src/data/entries'
+import { formatDay } from '../src/data/dates'
+import { countEntries } from '../src/data/entries'
 import { readSetting, setSetting } from '../src/data/settings'
-import type { Hidden } from '../src/data/types'
 
 const file = (name: string, text: string) => new File([text], name)
 
@@ -67,6 +68,23 @@ describe('loading again', () => {
     await loadFiles([screen])
     await loadFiles([places(1, 1000)])
     expect(await names()).toEqual(['places-2026-12.txt', 'screentime-2026-12-15.txt'])
+  })
+
+  it('says up to which day a file of photos goes, so a run that stopped halfway can go on from there', async () => {
+    // As Save photos year writes it, photo by photo. The last ones have no location, and one camera is years ahead.
+    const line = (day: string, hour: number) => `${day}T${String(hour).padStart(2, '0')}:00:00 | 48.2082 | 16.3738`
+    const year = (lines: string[], at: number) => saved('photos-from-2026-01-01.txt', lines.join('\n') + '\n', at)
+    const half = [line('2026-01-04', 10), line('2026-02-11', 12), line('2026-03-02', 9), '2026-03-05T18:00:00 |  | ', line('2099-01-01', 12)]
+    const found = async () => (await db.files.get('photos-from-2026-01-01.txt'))?.found.replaceAll('\u00a0', ' ')
+    const upTo = (day: string) => `up to ${formatDay(day, { day: 'numeric', month: 'short', year: 'numeric' })}`
+    expect(await loadFiles([year(half, 1000)])).toMatchObject({ filesRead: 1, placesAdded: 4, problems: [] })
+    // The one of 5 March has no location, but it is saved, so the next run doesn't need it. The one of 2099 is no day to go on from.
+    expect(await found()).toBe(`5 photos, ${upTo('2026-03-05')}`)
+    // Started again from an earlier day, the same photos come once more. Each of them still counts once.
+    expect(await loadFiles([year(half, 1000), saved('photos-from-2026-03-02.txt', [line('2026-03-02', 9), '2026-03-05T18:00:00 |  | ', line('2026-07-20', 15)].join('\n'), 2000)])).toMatchObject({ filesRead: 1, skipped: 1, placesAdded: 1, problems: [] })
+    // And so they do when the same day was typed twice, and the file has them twice.
+    expect(await loadFiles([year([...half, ...half, line('2026-04-01', 8)], 3000)])).toMatchObject({ filesRead: 1, placesAdded: 1, problems: [] })
+    expect(await db.points.count()).toBe(6)
   })
 
   it('tells how far it has come, and when it stores what it found', async () => {
@@ -181,41 +199,31 @@ describe('names and notes', () => {
     expect(await db.spotNames.toArray()).toEqual([{ id: 'office', lat: 38.72, lon: -9.14, name: 'Office', kind: 'work' }])
   })
 
-  describe('and what was hidden from On this day', () => {
-    const day: Hidden = { id: '2025-05-03', from: '2025-05-03', to: '2025-05-03' }
-    const place: Hidden = { id: '38.7,-9.1', kind: 'area', lat: 38.72, lon: -9.14 }
-    const changedAt = async () => (await db.meta.get('entriesChangedAt'))?.value
-
-    it('come back from a backup after everything was deleted', async () => {
-      await hide(day)
-      await hide(place)
-      const entries = await readEntries()
-      expect(entries.hidden).toEqual([day, place])
-      const saved = file('backup.json', toBackupText(entries, new Date().toISOString()))
-      await deleteEverything()
-      expect((await readEntries()).hidden).toEqual([])
-      expect((await loadFiles([saved])).backup).toMatchObject({ used: true, entries: '1 hidden day and 1 hidden place' })
-      expect((await readEntries()).hidden).toEqual([day, place])
-    })
-
-    it('are changes like any other, so an older backup undoes neither hiding nor showing again', async () => {
-      const older = (hidden: Hidden[]) => file('backup.json', toBackupText({ areaNames: [], spotNames: [], dayNotes: [], tripNames: [], hidden }, '2026-12-16T21:00:00Z'))
-      await hide(day)
-      expect(await changedAt()).toBeTruthy()
-      expect((await loadFiles([older([])])).backup?.used).toBe(false)
-      expect((await readEntries()).hidden).toEqual([day])
-      await db.meta.delete('entriesChangedAt')
-      await showAgain(day.id)
-      expect(await changedAt()).toBeTruthy()
-      expect((await loadFiles([older([day])])).backup?.used).toBe(false)
-      expect((await readEntries()).hidden).toEqual([])
-    })
-  })
-
   it('take a place\'s name away again when it is empty, and leave others alone', async () => {
     await nameSpot({ id: 'office', lat: 38.72, lon: -9.14 }, 'Work', 'work')
     await nameSpot({ id: 'gym', lat: 38.75, lon: -9.14 }, 'Gym', 'sport')
     await nameSpot({ id: 'office', lat: 38.72, lon: -9.14 }, '')
     expect((await db.spotNames.toArray()).map(n => n.name)).toEqual(['Gym'])
   })
+})
+
+it('keeps everything else when the table of hidden days goes, which the version of 23 December had', async () => {
+  db.close()
+  await Dexie.delete('traces')
+  const before = new Dexie('traces')
+  before.version(4).stores({ days: 'date', points: 'key, day', screen: '[date+app], date', files: 'name', areaNames: 'id', meta: 'key', events: 'key, day', spotNames: 'id', dayNotes: 'day', tripNames: 'day', hidden: 'id' })
+  await before.open()
+  await before.table('days').put({ date: '2026-12-16', steps: 5321 })
+  await before.table('points').put({ key: 'p', time: '2026-12-16T08:00:00Z', day: '2026-12-16', lat: 38.72, lon: -9.14, source: 'log' })
+  await before.table('screen').put({ date: '2026-12-16', app: 'Mail', seconds: 720 })
+  await before.table('files').put({ name: 'location.txt', kind: 'location', found: '1 save', problems: [], loadedAt: 1 })
+  await before.table('spotNames').put({ id: 'office', lat: 38.72, lon: -9.14, name: 'Office', kind: 'work' })
+  await before.table('dayNotes').put({ day: '2026-12-16', note: 'A walk' })
+  await before.table('hidden').put({ id: '38.7,-9.1', kind: 'area', lat: 38.72, lon: -9.14 })
+  before.close()
+  await db.open()
+  expect([...db.backendDB().objectStoreNames]).not.toContain('hidden')
+  expect(await db.days.toArray()).toEqual([{ date: '2026-12-16', steps: 5321 }])
+  expect(await Promise.all([db.points.count(), db.screen.count(), db.files.count()])).toEqual([1, 1, 1])
+  expect(await readEntries()).toEqual({ areaNames: [], spotNames: [{ id: 'office', lat: 38.72, lon: -9.14, name: 'Office', kind: 'work' }], dayNotes: [{ day: '2026-12-16', note: 'A walk' }], tripNames: [] })
 })

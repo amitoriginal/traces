@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest'
 import type { NameNear } from '../src/data/cityNames'
 import { addDays, formatClock, weekday } from '../src/data/dates'
 import { parsePlaces } from '../src/data/parse'
-import type { DayKey, Hidden, PlacePoint, ScreenRecord } from '../src/data/types'
-import { hideChoices, nameOfHidden, sameDateIn } from '../src/stats/onThisDay'
+import type { DayKey, PlacePoint, ScreenRecord } from '../src/data/types'
+import { inLine } from '../src/stats/areas'
+import { sameDateIn } from '../src/stats/onThisDay'
 import { at, date, GRAZ, HOME, memories, modelOf, MORNING_NOON_NIGHT, OFFICE, photos, plain, run, said, SALZBURG, saves, shot, stars, VIENNA, WORK } from './madeUp'
 
 // What an independent review found in the stars and in On this day, on 23 December 2026. Each test fails without its fix.
@@ -16,74 +17,27 @@ describe('a photo dated to the year 1', () => {
   })
 })
 
-describe('hiding a place', () => {
-  const cafe: Hidden = { id: 'c', kind: 'spot', lat: 48.2105, lon: 16.3775 }
-  const daily = (from: DayKey, count: number) => run(from, count, day => at(day, MORNING_NOON_NIGHT, VIENNA)).flat()
-
-  it('next door to home leaves the days at home alone', () => {
-    const points = [...saves(...daily('2025-06-01', 40), ...at('2025-06-10', ['11'], '48.2105 | 16.3775 | Vienna')), ...photos(...shot('2025-06-10', 2, VIENNA), ...shot('2025-06-20', 2, VIENNA))]
-    const spotNames = [HOME, { id: 'c', lat: 48.2105, lon: 16.3775, name: 'Café Eck' }]
-    expect(memories({ points, spotNames }, '2026-06-10')[0].line.day).toBe('2025-06-10')
-    expect(memories({ points, spotNames, hidden: [cafe] }, '2026-06-10').map(m => [m.line.day, m.plain])).not.toContainEqual(['2025-06-10', false])
-    expect(memories({ points, spotNames, hidden: [cafe] }, '2026-06-20').map(m => m.line.day)).toEqual(['2025-06-20'])
-    // Without its name, it isn't called by the name of the place next door. Without its saves, it is gone and hides nothing.
-    const gone = points.filter(p => !p.key.includes('48.2105'))
-    expect(memories({ points: gone, spotNames, hidden: [{ ...cafe, lat: 48.24 }] }, '2026-06-20').map(m => m.line.day)).toEqual(['2025-06-20'])
-    expect(nameOfHidden(modelOf({ points: gone, spotNames }), { ...cafe, lat: 48.24 })).toBe('Every day at a place that is gone')
-    expect(nameOfHidden(modelOf({ points, spotNames: [HOME] }), cafe)).toBe('Every day at a place without a name')
-  })
-
-  it('finds the closest of two places, when loading more files moved them a little', () => {
-    const points = saves(...run('2025-06-01', 9, day => [...at(day, ['09'], '48.2000 | 16.3738 | Vienna'), ...at(day, ['15'], '48.2027 | 16.3738 | Vienna')]).flat())
-    const spotNames = [{ id: 'a', lat: 48.2, lon: 16.3738, name: 'Bakery' }, { id: 'b', lat: 48.2027, lon: 16.3738, name: 'Cinema' }]
-    expect(nameOfHidden(modelOf({ points, spotNames }), { id: 'x', kind: 'spot', lat: 48.201, lon: 16.3738 })).toBe('Every day at Bakery')
-    expect(nameOfHidden(modelOf({ points, spotNames }), { id: 'x', kind: 'spot', lat: 48.2017, lon: 16.3738 })).toBe('Every day at Cinema')
-  })
-
-  it('in a town nearby leaves the way there alone', () => {
-    // The town is 33 km from home. The office lies between them, 8 km from home, and belongs to the city.
-    const town = '48.2082 | 16.8180 | Marchegg'
-    const office = '48.2082 | 16.4818 | Vienna'
-    const points = [...saves(...run('2025-06-01', 40, day => [...at(day, ['08', '21'], VIENNA), ...at(day, ['12'], office)]).flat(), ...at('2025-06-10', ['10', '11'], town)), ...photos(...shot('2025-06-20', 2, office))]
-    const model = modelOf({ points })
-    const area = model.areas.find(a => a.name === 'Marchegg')!
-    const hidden: Hidden[] = [{ id: area.id, kind: 'area', lat: area.lat, lon: area.lon }]
-    expect(memories({ points, hidden }, '2026-06-20').map(m => m.line.day)).toEqual(['2025-06-20'])
-    expect(nameOfHidden(model, hidden[0])).toBe('Every day in Marchegg')
-  })
-
-  it('keeps the stars silent about it, and about a hidden trip', () => {
-    const flat = '48.2000 | 16.3300 | Vienna'
-    const visits = saves(...run('2026-01-01', 120, (day, i) => [...at(day, MORNING_NOON_NIGHT, VIENNA), ...(i % 9 === 0 ? at(day, ['17'], flat) : [])]).flat())
-    const spotNames = [HOME, { id: 'a', lat: 48.2, lon: 16.33, name: "Anna's flat" }]
-    const tenth = addDays('2026-01-01', 81)
-    expect(stars({ points: visits, spotNames })[tenth]).toEqual([`10th day at Anna's flat in Traces | The first of them was on ${date('2026-01-01')}`])
-    expect(stars({ points: visits, spotNames, hidden: [{ id: 'a', kind: 'spot', lat: 48.2, lon: 16.33 }] })[tenth]).toEqual([])
-
-    // Nor does a day say that a hidden place or town is new, or that someone is back there.
-    const late = saves(...run('2026-01-01', 200, day => [...at(day, MORNING_NOON_NIGHT, day === '2026-03-10' ? GRAZ : VIENNA), ...(['2026-03-20', '2026-07-01'].includes(day) ? at(day, ['17'], flat) : [])]).flat())
-    const [graz, anna]: Hidden[] = [{ id: 'g', kind: 'area', lat: 47.0707, lon: 15.4395 }, { id: 'a', kind: 'spot', lat: 48.2, lon: 16.33 }]
-    const about = (hidden: Hidden[]) => { const all = stars({ points: late, spotNames, hidden }); return ['2026-03-10', '2026-03-20', '2026-07-01'].map(day => all[day].filter(s => /New|again/.test(s))) }
-    expect(about([])).toEqual([['New in Traces: Graz'], ["New in Traces: Anna's flat"], [`Anna's flat again, last on ${date('2026-03-20')}`]])
-    expect(about([graz, anna])).toEqual([[], [], []])
-
-    const trips = saves(...run('2026-01-01', 130, day => at(day, MORNING_NOON_NIGHT, ['2026-01-20', '2026-01-21', '2026-05-05'].includes(day) ? GRAZ : VIENNA)).flat())
-    expect(stars({ points: trips })['2026-05-05']).toContain(`Graz again, last on ${date('2026-01-21')}`)
-    expect(stars({ points: trips, hidden: [{ id: 't', from: '2026-01-20', to: '2026-01-21' }] })['2026-05-05'].filter(s => s.includes('again'))).toEqual([])
-  })
-
-  it('names two areas near one city differently', () => {
+describe('two areas near one city', () => {
+  it('are named differently', () => {
     const near: NameNear = (_lat, lon, taken) => ({ city: 'Berlin', text: taken?.has('near Berlin') ? `near ${lon < 13.3 ? 'Potsdam' : 'Bernau'}` : 'near Berlin' })
     const points = photos(...run('2026-01-01', 40, day => shot(day, 1, '48.2082 | 16.3738')).flat(), ...shot('2026-02-20', 3, '52.6800 | 13.5900'), ...shot('2026-02-20', 2, '52.3900 | 13.0600').map(l => l.replace('T12', 'T14')))
-    const model = modelOf({ points }, near)
-    const choices = hideChoices(model, model.diary().find(d => d.day === '2026-02-20')!)
-    expect(new Set(choices.map(c => c.name)).size).toBe(choices.length)
-    expect(new Set(choices.map(c => nameOfHidden(model, c.hide))).size).toBe(choices.length)
-    expect(choices.length).toBeGreaterThanOrEqual(3)
+    const there = modelOf({ points }, near).diary().find(d => d.day === '2026-02-20')!.areas.map(inLine)
+    expect(there.length).toBeGreaterThanOrEqual(2)
+    expect(new Set(there).size).toBe(there.length)
   })
 })
 
 describe('"new" and "again"', () => {
+  it('are said of a single place and of a trip too', () => {
+    const flat = '48.2000 | 16.3300 | Vienna'
+    const spotNames = [HOME, { id: 'a', lat: 48.2, lon: 16.33, name: "Anna's flat" }]
+    const visits = saves(...run('2026-01-01', 200, day => [...at(day, MORNING_NOON_NIGHT, day === '2026-03-10' ? GRAZ : VIENNA), ...(['2026-03-20', '2026-07-01'].includes(day) ? at(day, ['17'], flat) : [])]).flat())
+    const all = stars({ points: visits, spotNames })
+    expect(['2026-03-10', '2026-03-20', '2026-07-01'].map(day => all[day].filter(s => /New|again/.test(s)))).toEqual([['New in Traces: Graz'], ["New in Traces: Anna's flat"], [`Anna's flat again, last on ${date('2026-03-20')}`]])
+    const trips = saves(...run('2026-01-01', 130, day => at(day, MORNING_NOON_NIGHT, ['2026-01-20', '2026-01-21', '2026-05-05'].includes(day) ? GRAZ : VIENNA)).flat())
+    expect(stars({ points: trips })['2026-05-05']).toContain(`Graz again, last on ${date('2026-01-21')}`)
+  })
+
   const home = (from: DayKey, count: number, except: DayKey[] = []) => run(from, count, day => (except.includes(day) ? [] : at(day, MORNING_NOON_NIGHT, VIENNA))).flat()
   const weekend = [...at('2026-10-31', MORNING_NOON_NIGHT, GRAZ), ...at('2026-11-01', MORNING_NOON_NIGHT, GRAZ)]
 

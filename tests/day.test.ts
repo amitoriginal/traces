@@ -12,7 +12,7 @@ import { findSpots } from '../src/stats/spots'
 import { formatDuration, formatSpan } from '../src/ui/format'
 import { plain } from './madeUp'
 
-const dataset = (part: Partial<Dataset>): Dataset => ({ isSample: false, days: [], points: [], screen: [], events: [], areaNames: [], spotNames: [], dayNotes: [], tripNames: [], hidden: [], ...part })
+const dataset = (part: Partial<Dataset>): Dataset => ({ isSample: false, days: [], points: [], screen: [], events: [], areaNames: [], spotNames: [], dayNotes: [], tripNames: [], ...part })
 const file = (name: string, text: string) => new File([text], name)
 const yesterday = addDays(toDayKey(new Date()), -1)
 

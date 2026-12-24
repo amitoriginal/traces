@@ -43,11 +43,14 @@ paths:
   Overland tracks are the exception. They are written in UTC.
 - The phone holds real data in the `traces` database. To change its tables, add a new `this.version(n)` in
   `db.ts` and leave the older ones alone. Never rename it: the app's storage would start empty, as it did once, when
-  the app moved to its new address and name.
+  the app moved to its new address and name. A table that is no longer needed goes with `stores({ name: null })`, as
+  `hidden` did. A build from before that brings it back, and this version wouldn't delete what is in it then.
+- The storage can fail to open, above all when its tables change. `useStored` says so (`failed`), and `useHeldElsewhere` when
+  another window holds it. Never let that look like an app without data.
 - `db.meta` also holds settings, and deleting the loaded data keeps those. The home city, the places that need no name
   and whether files are gone from the folder are there too, but they belong to the data, so they are deleted with it. Compare tables by name, because
   `db.tables` does not contain the same object as `db.meta`.
-- Names and notes (`areaNames`, `spotNames`, `dayNotes`, `tripNames`, `hidden` and the home city) change only through the writers
+- Names and notes (`areaNames`, `spotNames`, `dayNotes`, `tripNames` and the home city) change only through the writers
   in `db.ts`. Each one calls `touch()`, and the time it keeps (`entriesChangedAt`) decides whether a backup may replace
   them (`shouldRestore` in `entries.ts`). They are deleted with the loaded data, and so are both of their times.
 - `backup.json` is a file format like the others: a change to it also changes `docs/files.md`, `test-data/Traces`

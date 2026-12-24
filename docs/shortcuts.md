@@ -14,7 +14,7 @@ the guides, so change all three together.
 | Save steps | The last 60 days in `health-yyyy-MM-dd.txt`, a new file on each run | About once a week, when the Data tab asks, from its button or in the Shortcuts app | Built with Siri on 22 December. A correct file when run by hand and from the Data tab. A 20-year version ran for over 2 minutes, then failed |
 | Save steps year | One calendar year, asked for when it runs, in `health-yyyy.txt` | Once for each year you want to see, and when the Data tab asks after a long break, which is one of more than two months | Built with Siri on 22 December. A correct file for 2025 |
 | Save photo places | Date and position of the photos of the last 14 days in `photos-yyyy-MM-dd.txt` | Every Sunday morning at 11:30 | Built with Siri on 23 December. A correct file when run by hand. The Sunday run isn't confirmed yet |
-| Save photos year | The same for one calendar year, asked for when it runs, in `photos-yyyy.txt` | Once for each year you want to see, and after two weeks without Save photo places | Built with Siri on 23 December. A correct file for 2025, after a long run |
+| Save photos year | The same for one year from a day that you type, saved photo by photo in `photos-from-yyyy-MM-dd.txt` | Once for each year you want to see, and after two weeks without Save photo places | The first version, built with Siri on 23 December, wrote a correct file for 2025, but failed for 2026 after about an hour. The one below isn't tried yet |
 | Save calendar | `calendar-yyyy-MM-dd.txt` | Every evening, if you use the calendar | Not built. Use the guide in the app |
 | Show photos | Nothing. It opens Photos at the first picture of a day | When you tap its button on a day or a trip | Not built yet |
 
@@ -34,7 +34,7 @@ from a new one.
 
 ### What Siri got wrong before, and what to check
 
-These all happened on 22 December 2026, and the descriptions below are written to avoid them:
+These all happened on 22 and 24 December 2026, and the descriptions below are written to avoid them:
 
 - **A Health search without a unit finds nothing.** Every Find Health Samples needs its unit: count for steps and
   stairs, km for distance.
@@ -42,6 +42,8 @@ These all happened on 22 December 2026, and the descriptions below are written t
   steps, and so did dates made from a year typed when Save steps year asks, so the trouble was the If.
 - **A search over 20 years ran for over 2 minutes and then failed** with "A problem occurred". The steps shortcuts
   search 60 days or one calendar year instead.
+- **An hour of work was lost at its end.** Save photos year looked up a year of photos one by one and saved only after the
+  last one, so an error on the way left nothing. A long shortcut saves as it goes, and can go on from where it stopped.
 - **A search whose type didn't fit its unit.** Running Save steps asked to select a unit for the distance search and
   offered only count. Check each search: Steps and Flights Climbed with count, Walking + Running Distance with km.
 - **The same description doesn't give the same shortcut.** A 12-month version of Save steps, since dropped, differed
@@ -170,26 +172,43 @@ with an empty position, which Traces takes as normal. Check that the search says
 and that latitude and longitude come from the location of the Repeat Item. On its first run, allow all photos and choose
 **Always Allow**.
 
-**Save photos year** does the same for one calendar year, and asks which one, like Save steps year. Run it once for each
-year with photos.
+**Save photos year** does the same for one year, from a day that you type. It saves each photo at once, so nothing is
+lost when it stops, and it leaves out videos, which may be what takes long.
 
 ```text
 Create a shortcut named "Save photos year" with exactly these steps, in this order:
-1. Ask for text with the question "Which year? Such as 2025".
-2. Get the date from the text made of the provided input followed by "-01-01", such as 2025-01-01, and set a variable named "year start" to it.
-3. Add 1 year to "year start", and set a variable named "year end" to it.
-4. Find all photos whose date taken is between "year start" and "year end" and that are not screenshots, sorted by date taken with the oldest first, without a limit.
-5. Repeat with each of these photos. Inside the repeat, do exactly these two steps:
+1. Ask for text with the question "From which day? Such as 2026-01-01".
+2. Get the date from the provided input, and set a variable named "first day" to it.
+3. Add 1 year to "first day", and set a variable named "last day" to it.
+4. Find all photos whose media type is image, whose date taken is between "first day" and "last day", and that are not screenshots, sorted by date taken with the oldest first, without a limit.
+5. Repeat with each of these photos. Inside the repeat, do exactly these three steps:
    a. Get the location of the Repeat Item.
-   b. Make a text on one line: the date taken of the Repeat Item in ISO 8601 format with the time, " | ", the latitude of that location, " | ", the longitude of that location. This text is the last step inside the repeat.
-6. After the repeat, combine the Repeat Results with new lines.
-7. Save the combined text as a file named "photos-", then the provided input from step 1, then ".txt", in the folder "Traces" in iCloud Drive, without asking where to save, and replace the file if it already exists.
-Don't add any automation: I will run it myself. Do nothing else: no other checks, no other questions, no notifications, and don't show the result.
+   b. Make a text on one line: the date taken of the Repeat Item in ISO 8601 format with the time, " | ", the latitude of that location, " | ", the longitude of that location.
+   c. Append this text as a new line to the text file named "photos-from-", then the provided input from step 1, then ".txt", in the folder "Traces" in iCloud Drive, and create the file if it doesn't exist.
+Nothing comes after the repeat. Don't add any automation: I will run it myself. Do nothing else: no other checks, no other questions, no notifications, and don't show the result.
 ```
 
-It wrote a correct file for 2025 on 23 December. That took long for fewer than a thousand photos, because it looks up
-each photo's location one by one, so keep Shortcuts open while it runs. If a year fails, a version that asks for half a
-year is the next try.
+Check that the search has Media Type is Image, sorts by Date Taken with **Oldest First** and has no limit, that Append to Text
+File is the last step inside the repeat, and that nothing follows the repeat. The order matters most: with the newest photos
+first, a run that stopped would leave a gap that nobody sees.
+
+To run it:
+
+1. Try it with a day of last week first. That is quick, and shows whether the file is right.
+2. Plug in the iPhone, and set **Settings › Display & Brightness › Auto-Lock** to Never until it is done. It looks up the
+   location of each photo one by one, so a year with many photos can take more than an hour.
+3. Type the first day of the year, such as 2026-01-01, and keep Shortcuts open.
+4. If it stops with an error, load the Traces folder. **Loaded files** has the file at the top and says up to which day it
+   goes. Without a day, its photos aren't in order. Run it again from that day. A photo that is saved twice counts once.
+5. If it stops there again, the next picture in Photos may be the reason. Go on from the day after that picture, which skips
+   the rest of its day.
+
+A run always covers one year from the typed day, which starts at midnight, as Save steps year showed with the same step. One
+that goes on in October also goes into the next October.
+
+The first version asked for a year and saved one file at the end. It wrote a correct file for 2025 on 23 December, after a
+long run for fewer than a thousand photos. For 2026 it ran for about an hour on 24 December and then stopped with an
+error, so nothing was saved. What the error said isn't known.
 
 ## Show photos
 

@@ -9,7 +9,6 @@ paths:
   - "src/stats/moments.ts"
   - "src/stats/special.ts"
   - "src/stats/onThisDay.ts"
-  - "src/stats/hidden.ts"
   - "src/ui/OnThisDay.tsx"
 ---
 
@@ -45,7 +44,6 @@ day different* and *On this day*.
   the same thing three times in a week.
 - A star must hold against everything Traces knows, also single saves and photos on days with saves. They bring no star,
   but they go into the comparison: `lastAt` for places, and the last argument of `record` for the most of all.
-- What is hidden is found again with `hiddenNow`, never by a distance of your own.
 - `model.diary()` is worked out once and kept. The Day tab needs it when the app opens, so it has to stay fast. With ten
   years of days the app opens in 0.7 s on a laptop. `formatDay` keeps its formatters for the same reason.
 

@@ -9,7 +9,7 @@ import { findDays, specialFor } from '../src/stats/diary'
 import { lastLike } from '../src/stats/special'
 import { plain } from './madeUp'
 
-const dataset = (part: Partial<Dataset>): Dataset => ({ isSample: false, days: [], points: [], screen: [], events: [], areaNames: [], spotNames: [], dayNotes: [], tripNames: [], hidden: [], ...part })
+const dataset = (part: Partial<Dataset>): Dataset => ({ isSample: false, days: [], points: [], screen: [], events: [], areaNames: [], spotNames: [], dayNotes: [], tripNames: [], ...part })
 
 const VIENNA = '48.2082 | 16.3738 | Vienna'
 const OFFICE = '48.2300 | 16.4100 | Vienna'
@@ -138,12 +138,6 @@ describe('places that photos know', () => {
     const known = told({ points: photos(...lines, ...daily('2026-05-06', 27)) })
     expect(known['2026-06-02']).toContain(`Graz again, last on ${date('2026-03-01')}`)
     expect(known['2026-03-01']).toBeUndefined()
-  })
-
-  it('stay unnamed here once the person hid them', () => {
-    const points = photos(...daily('2026-01-01', 130), ...shot('2026-01-20', 2, GRAZ), ...shot('2026-05-11', 2, GRAZ))
-    expect(told({ points })['2026-05-11']).toContain(`Graz again, last on ${date('2026-01-20')}`)
-    expect(told({ points, hidden: [{ id: 'g', kind: 'area', lat: 47.07, lon: 15.44 }] })['2026-05-11'].some(t => t.includes('again'))).toBe(false)
   })
 
   it('can be the farthest from home, rounded to ten kilometers', () => {

@@ -13,7 +13,7 @@ import { diaryOf, findDays, tripTitle } from '../src/stats/diary'
 const LIST = readFileSync(fileURLToPath(new URL('../src/data/cityNames.txt', import.meta.url)), 'utf8')
 const nameNear = readCityNames(LIST)
 const photosOf = (...lines: string[]) => parsePlaces(lines.join('\n'), 'photo').points
-const dataset = (part: Partial<Dataset>): Dataset => ({ isSample: false, days: [], points: [], screen: [], events: [], areaNames: [], spotNames: [], dayNotes: [], tripNames: [], hidden: [], ...part })
+const dataset = (part: Partial<Dataset>): Dataset => ({ isSample: false, days: [], points: [], screen: [], events: [], areaNames: [], spotNames: [], dayNotes: [], tripNames: [], ...part })
 
 describe('the name of a city nearby', () => {
   // Bigtown lies at 47.50, 15.50, Smallville 22 km south of it, and Farm far to the southwest.

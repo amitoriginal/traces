@@ -155,6 +155,7 @@ const GUIDES: Guide[] = [
           <ul>
             <li>Date Taken is in the last 14 days</li>
             <li>Is Not a Screenshot</li>
+            <li>Sort by: Date Taken, Order: Oldest First</li>
           </ul>
         </li>
         <li>
@@ -172,11 +173,14 @@ const GUIDES: Guide[] = [
         {SAVE_FILE}
       </>
     ),
-    run: <p>Time of Day, every Sunday at 11:30 in the morning, or at another time when you normally use your iPhone. It looks back 14 days, so a missed week loses nothing. After a longer break, run Save photos year for this year. Only dates and positions are saved, not the pictures.</p>,
+    run: <p>Time of Day, every Sunday at 11:30 in the morning, or at another time when you normally use your iPhone. It looks back 14 days, so a missed week loses nothing. After a longer break, run Save photos year from the day of the last run. Only dates and positions are saved, not the pictures.</p>,
+    historyTitle: 'Past years, and after a long break',
     history: (
       <>
-        <p>For older photos, duplicate it, and name the copy “Save photos year”. At the top, add <b>Ask for Input</b>: Text, “Which year?”. Then a <b>Text</b>: <V>Provided Input</V>-01-01, <b>Get Dates from Input</b>, and <b>Set Variable</b>: year start. Then <b>Adjust Date</b>: add 1 year to <V>year start</V>, and <b>Set Variable</b>: year end. Set Date Taken is between <V>year start</V> and <V>year end</V>, and set the name to photos-<V>Provided Input</V> instead of the date.</p>
-        <p>Type the year in four digits, such as 2025, and run it once for each year with photos. It takes a while, so keep Shortcuts open.</p>
+        <p>For older photos, duplicate it, and name the copy “Save photos year”. At the top, add <b>Ask for Input</b>: Text, “From which day? Such as 2026-01-01”. Then <b>Get Dates from Input</b>: <V>Provided Input</V>, and <b>Set Variable</b>: first day. Then <b>Adjust Date</b>: add 1 year to <V>first day</V>, and <b>Set Variable</b>: last day. Set Date Taken is between <V>first day</V> and <V>last day</V>, and add Media Type is Image. Keep the oldest first, or a run that stopped can’t go on from there.</p>
+        <p>Inside the repeat, below the Text, add <b>Append to Text File</b>: the Text, with Folder: Traces, File Path: photos-from-<V>Provided Input</V>.txt, and Make New Line: on. Then delete everything after the repeat. This way, each photo is saved at once.</p>
+        <p>Try it with a day of last week first, and see whether the file is right. Then type the first day of a year, such as 2026-01-01. Many photos can take more than an hour. Plug in the iPhone, keep Shortcuts open, and set Auto-Lock to Never in Settings › Display & Brightness until it is done.</p>
+        <p>If it stops with an error, nothing is lost. Load the Traces folder, see under Loaded files up to which day it came, and run it again from that day. If it stops there again, the next picture in Photos may be the reason. Then go on from the day after that picture, which skips the rest of its day.</p>
       </>
     ),
     check: <p>The file should have one line for each photo: a date and two numbers. Photos without a location have only the date.</p>,

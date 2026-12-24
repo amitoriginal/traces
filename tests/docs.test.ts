@@ -43,7 +43,7 @@ it('says in the Data tab when every shortcut runs, just as the notes and the gui
   // A time of day or a weekday in the list stands in the guide for that shortcut too.
   let compared = 0
   for (const { name, when } of overview) {
-    const run = guides.split(`. ${name}'`)[1]?.match(/\n {4}run: (.*)\n/)?.[1]
+    const run = guides.split(`. ${name}'`)[1]?.match(/\n {4}run: (.*)\r?\n/)?.[1]
     for (const [word] of when.matchAll(/\d+:\d\d|\w+day\b/g)) {
       if (word === 'day') continue
       expect(run, name).toContain(word)

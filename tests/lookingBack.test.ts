@@ -1,13 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { addDays, formatDay, isWeekend } from '../src/data/dates'
+import { addDays, isWeekend } from '../src/data/dates'
 import { parsePlaces } from '../src/data/parse'
-import type { Dataset, DayKey, Hidden } from '../src/data/types'
+import type { Dataset, DayKey } from '../src/data/types'
 import { buildModel } from '../src/model'
 import { change, changeOf, period, photoSeries, yearBefore, yearOfWeeksBefore, type DayValue } from '../src/stats/daily'
-import { hideChoices, nameOfHidden, onThisDay, sameDateIn } from '../src/stats/onThisDay'
-import { formatTripDays } from '../src/ui/format'
+import { onThisDay, sameDateIn } from '../src/stats/onThisDay'
 
-const dataset = (part: Partial<Dataset>): Dataset => ({ isSample: false, days: [], points: [], screen: [], events: [], areaNames: [], spotNames: [], dayNotes: [], tripNames: [], hidden: [], ...part })
+const dataset = (part: Partial<Dataset>): Dataset => ({ isSample: false, days: [], points: [], screen: [], events: [], areaNames: [], spotNames: [], dayNotes: [], tripNames: [], ...part })
 const run = <T>(from: DayKey, count: number, make: (day: DayKey, i: number) => T): T[] => Array.from({ length: count }, (_, i) => make(addDays(from, i), i))
 
 const VIENNA = '48.2082 | 16.3738 | Vienna'
@@ -24,14 +23,13 @@ const data = dataset({
   spotNames: [{ id: 'h', lat: 48.2082, lon: 16.3738, name: 'Home', kind: 'home' }],
   dayNotes: [{ day: '2023-12-26', note: 'Snow at last' }],
 })
-const told = (date: DayKey, hidden: Hidden[] = [], part: Partial<Dataset> = {}) => {
-  const model = buildModel({ ...data, ...part, hidden }, 'all')!
-  return onThisDay(model, model.diary(), date).map(m => `${m.line.day}${m.exact ? '' : ', near the date'}${m.plain ? ', an ordinary day' : ''}`)
-}
+const told = (date: DayKey, part: Partial<Dataset> = {}) =>
+  onThisDay(buildModel({ ...data, ...part }, 'all')!.diary(), date).map(m => `${m.line.day}${m.exact ? '' : ', near the date'}${m.plain ? ', an ordinary day' : ''}`)
 
 describe('on this day', () => {
   it('takes the same date of every earlier year, and another day of that week when the date has nothing to tell', () => {
     expect(told('2026-12-21')).toEqual(['2025-12-21', '2024-12-21', '2023-12-21, an ordinary day'])
+    expect(told('2026-12-26')[0]).toBe('2025-12-26')
     // The trip says more than a photo on the 26th. In 2024 there are about as many photos on two days, so the nearer one counts.
     expect(told('2026-12-24')).toEqual(['2025-12-21, near the date', '2024-12-25, near the date', '2023-12-26, near the date'])
   })
@@ -44,61 +42,23 @@ describe('on this day', () => {
 
   it('prefers own words, and of two days the nearer one', () => {
     const dayNotes = [{ day: '2023-12-26', note: 'Snow at last' }, { day: '2025-12-24', note: 'Ice skating' }]
-    expect(told('2026-12-23', [], { dayNotes })[0]).toBe('2025-12-24, near the date')
+    expect(told('2026-12-23', { dayNotes })[0]).toBe('2025-12-24, near the date')
     const marked = [{ day: '2023-06-28', mark: 'leave' as const }, { day: '2023-07-03', mark: 'leave' as const }]
-    expect(told('2024-07-01', [], { dayNotes: marked })).toEqual(['2023-07-03, near the date'])
+    expect(told('2024-07-01', { dayNotes: marked })).toEqual(['2023-07-03, near the date'])
     // Being sick is no memory to bring back.
-    expect(told('2024-07-01', [], { dayNotes: marked.map(d => ({ ...d, mark: 'sick' as const })) })).toEqual(['2023-07-01, an ordinary day'])
+    expect(told('2024-07-01', { dayNotes: marked.map(d => ({ ...d, mark: 'sick' as const })) })).toEqual(['2023-07-01, an ordinary day'])
   })
 
   it('keeps the days around New Year in their own year', () => {
     // For 1 January 2026 that week begins on 29 December 2025, and it is told once.
     const dayNotes = [{ day: '2025-12-30', note: 'Fireworks from the roof' }, { day: '2025-01-02', note: 'First swim' }]
-    expect(told('2027-01-01', [], { dayNotes, points: [], days: [...data.days, { date: '2027-01-01', steps: 10 }] }).slice(0, 2)).toEqual(['2025-12-30, near the date', '2025-01-02, near the date'])
+    expect(told('2027-01-01', { dayNotes, points: [], days: [...data.days, { date: '2027-01-01', steps: 10 }] }).slice(0, 2)).toEqual(['2025-12-30, near the date', '2025-01-02, near the date'])
   })
 
   it('knows that 29 February is missing in most years', () => {
     expect(sameDateIn(2027, '2028-02-29')).toBe('2027-02-28')
     expect(sameDateIn(2024, '2028-02-29')).toBe('2024-02-29')
     expect(sameDateIn(2027, '2028-12-31')).toBe('2027-12-31')
-  })
-})
-
-describe('hiding from it', () => {
-  const model = buildModel(data, 'all')!
-  const line = (day: DayKey) => model.diary().find(d => d.day === day)!
-
-  it('offers the day, the whole trip and the places, but never the own city or home', () => {
-    expect(hideChoices(model, line('2025-12-21')).map(c => c.name)).toEqual(['This day', `The whole trip, ${formatTripDays({ from: '2025-12-20', to: '2025-12-21' })}`, 'Every day in Graz'])
-    expect(hideChoices(model, line('2024-12-21')).map(c => c.name)).toEqual(['This day'])
-    const named = buildModel({ ...data, spotNames: [...data.spotNames, { id: 'c', lat: 48.2, lon: 16.36, name: 'Café Süd' }] }, 'all')!
-    // The photo there was taken on a day with saves, so the day itself is spent at home.
-    expect(hideChoices(named, named.diary().find(d => d.day === '2025-12-26')!).map(c => c.name)).toEqual(['This day'])
-  })
-
-  it('leaves out a day, a trip, or every day at a place, and takes the next best of the week', () => {
-    const [day, trip, place] = hideChoices(model, line('2025-12-21')).map(c => c.hide)
-    expect(told('2026-12-21', [day])[0]).toBe('2025-12-20, near the date')
-    // Each has a mark of its own, so taking back one never takes back another that begins on the same day.
-    const first = hideChoices(model, line('2025-12-20')).map(c => c.hide.id)
-    expect(new Set([...first, day.id, trip.id]).size).toBe(4)
-    // What is left of that week is spent at home, and an ordinary date that is hidden stays hidden.
-    expect(told('2026-12-21', [trip])[0]).toBe('2024-12-21')
-    expect(told('2026-12-21', [place])[0]).toBe('2024-12-21')
-    expect(told('2026-12-19', [trip])[0]).toBe('2025-12-19, an ordinary day')
-  })
-
-  it('calls what is hidden by its name today', () => {
-    const names = hideChoices(model, line('2025-12-21')).map(c => nameOfHidden(model, c.hide))
-    expect(names).toEqual([formatDay('2025-12-21', { day: 'numeric', month: 'long', year: 'numeric' }), `Graz, ${formatTripDays({ from: '2025-12-20', to: '2025-12-21' }, true)}`, 'Every day in Graz'])
-    expect(nameOfHidden(model, { id: 'c', kind: 'spot', lat: 48.2082, lon: 16.3738 })).toBe('Every day at Home')
-    expect(nameOfHidden(model, { id: 'x', kind: 'area', lat: 10, lon: 10 })).toBe('Every day at a place that is gone')
-  })
-
-  it('leaves out every day with a save or a photo at a single place', () => {
-    const cafe: Hidden = { id: 'c', kind: 'spot', lat: 48.2, lon: 16.36 }
-    expect(told('2026-12-26')[0]).toBe('2025-12-26')
-    expect(told('2026-12-26', [cafe])[0]).toBe('2024-12-25, near the date')
   })
 })
 

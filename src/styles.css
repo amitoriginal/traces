@@ -2687,50 +2687,13 @@ p:focus {
   outline: none;
 }
 
-/* A day of an earlier year, and next to it the button that hides it. The year needs more room than a date. */
-.memory {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-}
-
-.memory .day-row {
+/* A day of an earlier year. The year needs more room than a date. */
+.year-row {
   grid-template-columns: 3rem minmax(0, 1fr);
 }
 
-.memory .day-date {
+.year-row .day-date {
   justify-items: start;
-}
-
-.memory .text-button {
-  display: grid;
-  place-items: center;
-  flex: none;
-  margin-right: -6px;
-  padding: 0 12px;
-  color: var(--ink-2);
-}
-
-.hide {
-  display: grid;
-  gap: 8px;
-  margin-top: 10px;
-}
-
-/* One below the other, because names of places and trips are long. */
-.hide .button {
-  flex-basis: 100%;
-  padding-block: 8px;
-}
-
-.hidden-now {
-  min-height: 44px;
-  margin-top: 6px;
-}
-
-.hidden-now > .text-button,
-.list > .split > .text-button {
-  flex: none;
 }
 
 .day-where b + i {

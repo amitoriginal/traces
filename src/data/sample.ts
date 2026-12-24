@@ -194,5 +194,5 @@ export function makeSample(today: DayKey = toDayKey(new Date()), length = 420): 
     { day: addDays(today, -1), note: 'Tried the new café by the market.' },
   ]
   const tripNames = [{ day: addDays(today, -TRIPS[0].startsAgo + 1), name: 'Madrid, the conference' }]
-  return { isSample: true, days, points, screen, events, areaNames: [], spotNames, dayNotes, tripNames, hidden: [], home: HOME, savedAt: `${today}T16:00:00Z` }
+  return { isSample: true, days, points, screen, events, areaNames: [], spotNames, dayNotes, tripNames, home: HOME, savedAt: `${today}T16:00:00Z` }
 }

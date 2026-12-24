@@ -11,7 +11,6 @@ const ENTRIES: Entries = {
   areaNames: [{ id: '46.2,6.2', lat: 46.2, lon: 6.15, name: 'Home town' }],
   dayNotes: [{ day: '2026-12-10', note: 'Ice skating.\nHot chocolate after.', mark: 'holiday' }, { day: '2026-12-11', mark: 'sick' }],
   tripNames: [{ day: '2026-11-13', name: 'Vienna, the conference' }],
-  hidden: [{ id: '2025-05-03', from: '2025-05-03', to: '2025-05-05' }, { id: '46.2,6.2', kind: 'area', lat: 46.2, lon: 6.15 }],
 }
 
 const backupOf = (fields: object) => JSON.stringify({ backup: 'Traces', version: 1, savedAt: '2026-12-18T12:00:00Z', ...fields })
@@ -47,13 +46,11 @@ describe('a backup', () => {
     const { backup, problems } = parseBackup(JSON.stringify({ backup: 'My Dashboard', version: 1, savedAt: '2026-12-18T12:00:00Z', days: [{ day: '2026-12-10', mark: 'leave' }] }))
     expect(problems).toEqual([])
     expect(backup?.dayNotes).toEqual([{ day: '2026-12-10', mark: 'leave' }])
-    // Older backups know nothing about hidden days.
-    expect(backup?.hidden).toEqual([])
   })
 
   it('counts and names what it holds', () => {
-    expect(countEntries(ENTRIES)).toBe(10)
-    expect(describeEntries(ENTRIES)).toBe('2 place names, 1 area name, your home city, 1 note, 2 marked days, 1 trip name, 3 hidden days and 1 hidden place')
+    expect(countEntries(ENTRIES)).toBe(8)
+    expect(describeEntries(ENTRIES)).toBe('2 place names, 1 area name, your home city, 1 note, 2 marked days and 1 trip name')
   })
 
   it('refuses a damaged file, a file from elsewhere and a newer version, and says why', () => {
@@ -67,14 +64,18 @@ describe('a backup', () => {
       places: [{ id: 'a', lat: 47.37, lon: 8.54, name: 'Flat', kind: 'castle' }, { id: 'b', lat: 95, lon: 8, name: 'Nowhere' }],
       days: [{ day: '18/12/2026', note: 'Wrong date' }, { day: '2026-12-10', mark: 'holiday' }, { day: '2026-12-11' }],
       trips: [{ day: '2026-11-13', name: '' }],
-      hidden: [{ id: 'a', from: '2025-05-05', to: '2025-05-03' }, { id: 'b', lat: 46.2, lon: 6.15 }, { id: 'c', from: '2025-05-03', to: '2025-05-03' }],
     }))
     // An unknown kind costs only the kind. The place keeps its name.
     expect(backup?.spotNames).toEqual([{ id: 'a', lat: 47.37, lon: 8.54, name: 'Flat' }])
     expect(backup?.dayNotes).toEqual([{ day: '2026-12-10', mark: 'holiday' }])
     expect(backup?.tripNames).toEqual([])
-    expect(backup?.hidden).toEqual([{ id: 'c', from: '2025-05-03', to: '2025-05-03' }])
-    expect(problems).toEqual(['6 entries could not be read and were skipped.'])
+    expect(problems).toEqual(['4 entries could not be read and were skipped.'])
+  })
+
+  it('reads one from when days could be hidden from On this day, and leaves those alone', () => {
+    const { backup, problems } = parseBackup(backupOf({ trips: [{ day: '2026-11-13', name: 'Vienna' }], hidden: [{ id: '2025-05-03', from: '2025-05-03', to: '2025-05-03' }, { id: 'b' }] }))
+    expect(problems).toEqual([])
+    expect(backup).toEqual({ savedAt: '2026-12-18T12:00:00Z', spotNames: [], areaNames: [], dayNotes: [], tripNames: [{ day: '2026-11-13', name: 'Vienna' }] })
   })
 })
 

@@ -25,7 +25,7 @@ you can look around before telling it anything about yourself.
   years before the app existed, down to the city they were taken near.
 - **Looking back:** a star marks the days that were different, such as your most steps since February, your first time in
   Graz or the earliest you've been up in months. Most days get no star, and nobody makes a fuss about it. The Day tab also
-  brings up this date in earlier years. Whatever you'd rather not meet there again can be hidden.
+  brings up this date in earlier years.
 - **Map:** where you spend your days, walk, take photos and scroll. At least two of these are the sofa.
 - **Cities,** in Trends: for everyone who works in one city and lives in another. Every week in colors, both cities side by side,
   and exactly how much of your life happens on the way between them. Sit down first. A third city gets its own color.

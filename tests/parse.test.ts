@@ -163,7 +163,8 @@ describe('photo places', () => {
     const some = parseFile('photos-2026-12-20.txt', '2026-12-13T15:20:00 | 48.2082 | 16.3738\n2026-12-13T16:00:00 |  | \n2026-12-14T09:00:00 | |')
     expect(some.points).toHaveLength(1)
     expect(some.problems).toEqual([])
-    expect(parseFile('photos-2026-12-20.txt', '2026-12-13T16:00:00 |  | \n2026-12-14T09:00:00 |  | ').problems[0]).toContain('location')
+    expect(parseFile('photos-2026-12-20.txt', '2026-12-13T16:00:00 |  | \n2026-12-14T09:00:00 |  | ').problems[0]).toMatch(/^None of the 2 photos here has a location\. If that can’t be right/)
+    expect(parseFile('photos-from-2026-12-14.txt', '2026-12-14T09:00:00 |  | ').problems[0]).toMatch(/^The only photo here has no location\./)
     // A saved place always has a position, so there an empty one is still a problem.
     expect(parseFile('places-2026-12.txt', '2026-12-13T16:00:00 |  | ').problems).toHaveLength(1)
   })

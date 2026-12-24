@@ -7,7 +7,6 @@ import { inLine, type Area } from './areas'
 import { startOf, type Save, type Trip } from './cities'
 import { median, PHOTO_GAP } from './daily'
 import type { DiaryDay } from './diary'
-import { hiddenNow } from './hidden'
 import { momentsOf, type Night } from './moments'
 
 /**
@@ -205,8 +204,6 @@ export function specialsOf(model: Source, lines: Line[], savesOn: Map<DayKey, Sa
   // Days on which a shortcut saved places. On the others only photos tell where someone was, and not everything they did.
   const savedDays = new Set(data.points.filter(p => p.source !== 'photo').map(p => p.day))
   const photographed = new Set(data.points.filter(p => p.source === 'photo').map(p => `${p.day} ${areaOfSave.get(p.key)}`))
-  const hidden = hiddenNow(model)
-  const hiddenAreas = new Set(hidden.areas.map(placeOf))
   const lastAt = new Map<string, DayKey>()
   const daysAt = new Map<string, { first: DayKey; count: number }>()
   let knownFrom: DayKey | undefined
@@ -229,7 +226,7 @@ export function specialsOf(model: Source, lines: Line[], savesOn: Map<DayKey, Sa
     const visit = (id: string, start: DayKey | undefined, known: DayKey | undefined): 'new' | DayKey | undefined => {
       const last = lastAt.get(id)
       if (!last) return start && daysBetween(start, l.day) >= LEAST_KNOWN ? 'new' : undefined
-      return known && last >= known && daysBetween(last, l.day) >= LONG_AWAY && !hidden.isDay(last) ? last : undefined
+      return known && last >= known && daysBetween(last, l.day) >= LONG_AWAY ? last : undefined
     }
     const again = (name: string, last: DayKey) => {
       const what = `${name[0].toUpperCase()}${name.slice(1)} again`
@@ -238,7 +235,7 @@ export function specialsOf(model: Source, lines: Line[], savesOn: Map<DayKey, Sa
     const fresh = new Set<string>()
     for (const area of l.areas) {
       const name = placeOf(area)
-      if (everyday.has(area.id) || !(area.named || area.near) || hiddenAreas.has(name)) continue
+      if (everyday.has(area.id) || !(area.named || area.near)) continue
       // One save on the way through is no visit. A second one, a photo there, or most of the day is.
       const stayed = !isSaved || saved.filter(s => s.area === area.id).length > 1 || areaOfDay.get(l.day) === area.id || photographed.has(`${l.day} ${area.id}`)
       if (!stayed) continue
@@ -248,7 +245,7 @@ export function specialsOf(model: Source, lines: Line[], savesOn: Map<DayKey, Sa
     }
     for (const id of new Set(saved.map(s => s.spot))) {
       const spot = spots.get(id)!
-      if (!spot.named || spot.kind === 'home' || hidden.spots.has(id)) continue
+      if (!spot.named || spot.kind === 'home') continue
       // Photos show only a few of the visits to a single place, so before the saves began nobody knows the last one.
       const last = visit(id, savedFrom, savedRun)
       if (last === 'new') fresh.add(spot.name)
@@ -261,7 +258,7 @@ export function specialsOf(model: Source, lines: Line[], savesOn: Map<DayKey, Sa
       daysAt.set(id, { first, count: count + 1 })
       const span = daysBetween(first, l.day)
       // Not at home or work, or any other place where someone is on more than every second day.
-      if (!spot.named || spot.kind === 'home' || spot.kind === 'work' || hidden.spots.has(id)) continue
+      if (!spot.named || spot.kind === 'home' || spot.kind === 'work') continue
       if (ROUND.includes(count + 1) && span >= Math.max(LEAST_KNOWN, (count + 1) * 2)) say(l.day, 'count', span, `${formatCount(count + 1)}th day at ${spot.name} in Traces`, `The first of them was on ${dateOf(first, l.day)}`)
     }
     // From now on someone was there, also with a single save on the way or with nothing but a photo.

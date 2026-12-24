@@ -26,6 +26,7 @@ The app is called Traces and lives at https://amitoriginal.github.io/traces/, la
 | Loading a whole folder forgets files deleted from it, and an empty year file of steps is no problem | Automatic tests, and the published app on a laptop with made-up files |
 | Loading skips files that haven't changed, Read all files again, and the backup reminder in the Data tab | Automatic tests, and a laptop at iPhone size, light and dark |
 | The blue box at the top of the Data tab: steps that are behind, with a button that runs Save steps, or Save steps year, with the year to type, when no steps are saved or the gap is over two months, and a missing day of screen time, with a button that hands Save screen time that day. Once a button was tapped, its row says to load the folder | Automatic tests, and Safari's engine and Edge on a laptop at iPhone size, light and dark and with double text |
+| The look of the short Data tab with its rows | An iPhone |
 | The Data tab and the five pages behind it: every row and way back, loading from there, a backup, both switches, deleting with a question, and a phone that can't hand over a folder | Safari's engine and Edge on a laptop at iPhone size, light and dark and with double text |
 | What happened on a day in a few lines, with each hour on the screen on demand, and one button for the name of each place | Automatic tests, and Safari's engine and Edge on a laptop at iPhone size, light and dark and with double text |
 | When each shortcut runs, the list on the page Shortcuts | Automatic tests, which compare it with the guides and the notes |
@@ -43,7 +44,7 @@ The app is called Traces and lives at https://amitoriginal.github.io/traces/, la
 | Names of cities for places that only photos know, on every tab, in the search and without internet | Automatic tests, and Safari's engine and Edge on a laptop. In the tests every trip in the owner's real photos got a name |
 | Ten years of days in the diary | Edge on a laptop: it opens in a tenth of a second, and the app itself in 0.7 s |
 | What made a day different, with a star in the diary and up to three lines on the Day tab, and the search for it | Automatic tests for every check, the owner's real steps and photo files in temporary tests, and Safari's engine and Edge on a laptop at iPhone size, light and dark and with double text. Sleep, the car, screen time, whole days at home and weekends only with made-up files |
-| On this day, hiding a day, a trip or a place from it, Undo, and the list under Names and notes that brings it back | The same |
+| On this day | The same |
 | Compared with the same weeks a year earlier, in Trends | The same |
 | A page for each year, with its map, trips, most, first times and days that stood out, also on 1 January and with nothing but steps | Automatic tests, the owner's real files in a temporary test, and Safari's engine and Edge on a laptop at iPhone size, light and dark and with double text |
 | Going back from every opened page to exactly where someone was, with the browser's Back, also with lists unfolded and a day picked in a chart, and after double taps | Automatic tests, and Safari's engine and Edge on a laptop |
@@ -51,7 +52,9 @@ The app is called Traces and lives at https://amitoriginal.github.io/traces/, la
 | Naming places one after the other on the Map, skipping some for good, and coming back from one of their days | Automatic tests, and Safari's engine and Edge on a laptop, light and dark and with double text |
 | A note that isn't saved yet is kept when the tab is left, the app is put away or a new version is switched to, also from another window, and Cancel still throws it away | Safari's engine and Edge on a laptop |
 | The Map starts with all time and offers each year, and Cities leaves out what has no data | Automatic tests, and Edge on a laptop at iPhone size, light and dark and with double text |
-| An update keeps the loaded files, names and notes, although the storage got a new table for hidden days | Safari's engine and Edge on a laptop, from the published version of 23 December |
+| An update keeps the loaded files, names and notes, also when the storage gets a new table or loses one, and with the app open in two windows | Safari's engine and Edge on a laptop, from the published versions of 23 and 24 December |
+| The day up to which a photo file goes | Automatic tests, and Safari's engine and Edge on a laptop |
+| The app says when its storage can't be opened or another window holds it, and has everything again afterwards | Safari's engine and Edge on a laptop, with both made to happen on purpose |
 | Going to sleep, waking up and a ride in the car on the Day tab | Automatic tests, and a laptop at iPhone size with made-up files |
 | The kind of a place saves as soon as it is picked | An iPhone, and Safari's engine and Edge on a laptop |
 | Names and notes: kinds of places, notes, marked days, trip names, and the backup that brings them back | Automatic tests, and a laptop at iPhone size with made-up files, light and dark and with double text, with the share menu stood in for |
@@ -87,7 +90,9 @@ The app is called Traces and lives at https://amitoriginal.github.io/traces/, la
     same description with "1 year", lost its dates under distance, and was dropped. Save steps year, which asks for
     the year, wrote a correct file for 2025 the same day: all 365 days with steps, distance and floors, 1 January kept.
   - Save photo places was built with Siri on 23 December and wrote a correct file when run by hand. Not confirmed yet:
-    its run on Sundays. Save photos year wrote a correct file for 2025 the same day, after a long run.
+    its run on Sundays. The first Save photos year wrote a correct file for 2025 the same day, after a long run. For
+    2026 it ran for about an hour on 24 December and then ended with an error. It saved only at the end, so nothing was
+    left. The version that saves each photo at once isn't tried yet, and what the error said isn't known.
   - Save calendar isn't built, because the owner hardly uses one. Its steps in the app come from Apple's guides and other people's reports, so expect
     to correct some of them.
 - Opening the app on the Home Screen without internet.
@@ -104,7 +109,8 @@ The app is called Traces and lives at https://amitoriginal.github.io/traces/, la
    tab offers to save it.
 3. Run **Save steps year** for 2026, which fills this year's distance, then for 2024 and earlier, until a file comes
    out empty ([shortcuts.md](shortcuts.md)). Delete Save steps history and its file, `health-history-2026-12-22.txt`.
-4. Run **Save photos year** ([shortcuts.md](shortcuts.md)) for 2026, then for each earlier year.
+4. Make **Save photos year** again from its new description ([shortcuts.md](shortcuts.md)). Run it from 2026-01-01, then
+   from 1 January of 2024 and of each earlier year. The file for 2025 is fine.
 5. Build **Show photos** ([shortcuts.md](shortcuts.md)) and try its button on a day and on a trip.
 6. Look at a day with `sleep`, `wake up` or the car on the Day tab, and see whether every word there makes sense. From
    February 2027 on, read the first stars about sleep, the car and screen time, which need a month or two of saves.

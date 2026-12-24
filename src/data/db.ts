@@ -1,11 +1,11 @@
 import Dexie, { type Table } from 'dexie'
 import { AREA_KM } from '../stats/areas'
 import { SPOT_KM } from '../stats/spots'
-import { addDays } from './dates'
+import { addDays, formatDay } from './dates'
 import { mergeDays, mergeEvents, mergePhotos } from './merge'
 import { distanceKm, fileKind, isNotDownloaded, parseFile, READER } from './parse'
 import { countEntries, describeEntries, shouldRestore } from './entries'
-import type { AreaName, Backup, CalendarEvent, DayMark, DayNote, DayRecord, Entries, FileNote, Hidden, PlaceKind, PlacePoint, ScreenRecord, TripName } from './types'
+import type { AreaName, Backup, CalendarEvent, DayMark, DayNote, DayRecord, Entries, FileNote, PlaceKind, PlacePoint, ScreenRecord, TripName } from './types'
 
 const MAX_FILE_BYTES = 40_000_000
 
@@ -19,7 +19,6 @@ class TracesDb extends Dexie {
   spotNames!: Table<AreaName, string>
   dayNotes!: Table<DayNote, string>
   tripNames!: Table<TripName, string>
-  hidden!: Table<Hidden, string>
   meta!: Table<{ key: string; value: string }, string>
 
   constructor() {
@@ -36,6 +35,8 @@ class TracesDb extends Dexie {
     this.version(2).stores({ events: 'key, day', spotNames: 'id' })
     this.version(3).stores({ dayNotes: 'day', tripNames: 'day' })
     this.version(4).stores({ hidden: 'id' })
+    // Days and places could be hidden from On this day for one day. The owner dropped that, so its table goes as well.
+    this.version(5).stores({ hidden: null })
   }
 }
 
@@ -126,7 +127,9 @@ export async function loadFiles(files: ReadableFile[], { again = false, whole = 
         if (parsed.kind === 'health' && parsed.savedAt && isLater(parsed.savedAt, savedAt)) savedAt = parsed.savedAt
         note.problems = parsed.problems
         if (parsed.days.length) note.found = plural(parsed.days.length, 'day')
-        if (parsed.points.length) note.found = plural(parsed.points.length, parsed.kind === 'photos' ? 'photo' : 'save')
+        if (parsed.points.length) note.found = plural(parsed.points.length, 'save')
+        // The date stays on one line where the list is narrow.
+        if (parsed.photos) note.found = `${plural(parsed.photos.count, 'photo')}${parsed.photos.upTo ? `, up to ${formatDay(parsed.photos.upTo, { day: 'numeric', month: 'short', year: 'numeric' }).replaceAll(' ', '\u00a0')}` : ''}`
         if (parsed.screen.length) note.found = plural(parsed.screen.length, 'app')
         if (parsed.events.length) note.found = plural(parsed.events.length, 'event')
         if (parsed.backup) {
@@ -212,7 +215,7 @@ export async function loadFiles(files: ReadableFile[], { again = false, whole = 
 }
 
 /** The tables that hold what the person entered, as opposed to what came from files. */
-const ENTRY_TABLES = () => [db.areaNames, db.spotNames, db.dayNotes, db.tripNames, db.hidden]
+const ENTRY_TABLES = () => [db.areaNames, db.spotNames, db.dayNotes, db.tripNames]
 
 /** Remembers when the entries last changed, so an older backup never undoes a newer change. */
 const touch = () => db.meta.put({ key: 'entriesChangedAt', value: new Date().toISOString() })
@@ -283,7 +286,7 @@ export const skipPlace = ({ lat, lon }: { lat: number; lon: number }) =>
 
 /** What is stored next to the data itself. */
 export interface Stored {
-  /** The loaded files, the last name first. */
+  /** The loaded files, the one that changed last first. Among hundreds, that is the one someone looks for. */
   files: FileNote[]
   /** Whether files are gone from the folder whose days are still here. */
   filesGone: boolean
@@ -292,35 +295,25 @@ export interface Stored {
   backupAt?: string
   /** Where the places are that need no name. */
   skipped: { lat: number; lon: number }[]
+  /** The storage could not be opened. Whatever is in it is still there. */
+  failed?: true
 }
 
 export async function readStored(): Promise<Stored> {
   const [files, gone, changed, backup, skipped] = await Promise.all([db.files.orderBy('name').reverse().toArray(), db.meta.get('filesGone'), db.meta.get('entriesChangedAt'), db.meta.get('backupSavedAt'), readSkipped()])
+  files.sort((a, b) => (b.modified ?? 0) - (a.modified ?? 0))
   return { files, filesGone: gone !== undefined, changedAt: changed?.value, backupAt: backup?.value, skipped }
 }
 
-/** Keeps something out of "On this day". */
-export const hide = (what: Hidden) =>
-  db.transaction('rw', db.hidden, db.meta, async () => {
-    await db.hidden.put(what)
-    await touch()
-  })
-
-export const showAgain = (id: string) =>
-  db.transaction('rw', db.hidden, db.meta, async () => {
-    await db.hidden.delete(id)
-    await touch()
-  })
-
 export async function readEntries(): Promise<Entries> {
-  const [areaNames, spotNames, dayNotes, tripNames, hidden, home] = await Promise.all([db.areaNames.toArray(), db.spotNames.toArray(), db.dayNotes.toArray(), db.tripNames.toArray(), db.hidden.toArray(), readHome()])
-  return { areaNames, spotNames, dayNotes, tripNames, hidden, ...(home ? { home } : {}) }
+  const [areaNames, spotNames, dayNotes, tripNames, home] = await Promise.all([db.areaNames.toArray(), db.spotNames.toArray(), db.dayNotes.toArray(), db.tripNames.toArray(), readHome()])
+  return { areaNames, spotNames, dayNotes, tripNames, ...(home ? { home } : {}) }
 }
 
 /** Puts the entries of a backup in place of the ones on this device. It counts as a backup that is already saved. */
 async function restore(backup: Backup) {
   await Promise.all(ENTRY_TABLES().map(t => t.clear()))
-  await Promise.all([db.areaNames.bulkPut(backup.areaNames), db.spotNames.bulkPut(backup.spotNames), db.dayNotes.bulkPut(backup.dayNotes), db.tripNames.bulkPut(backup.tripNames), db.hidden.bulkPut(backup.hidden)])
+  await Promise.all([db.areaNames.bulkPut(backup.areaNames), db.spotNames.bulkPut(backup.spotNames), db.dayNotes.bulkPut(backup.dayNotes), db.tripNames.bulkPut(backup.tripNames)])
   if (backup.home) await db.meta.put({ key: 'home', value: `${backup.home.lat},${backup.home.lon}` })
   else await db.meta.delete('home')
   await db.meta.bulkPut([{ key: 'entriesChangedAt', value: backup.savedAt }, { key: 'backupSavedAt', value: backup.savedAt }])
