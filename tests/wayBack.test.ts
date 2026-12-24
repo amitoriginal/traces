@@ -136,6 +136,19 @@ describe('the way back', () => {
     expect([app.page(), app.browser.at()]).toEqual(['Year', 1])
   })
 
+  it('only closes the page that is open once everything before it was forgotten', async () => {
+    const app = start()
+    app.open('Diary of 2025')
+    app.open('About')
+    app.way.forget()
+    await app.browser.swipe()
+    expect([app.page(), app.browser.at()]).toEqual(['above About', 1])
+    // From there on, the way back works as always.
+    app.open('Settings')
+    await app.browser.swipe()
+    expect(app.page()).toBe('above About')
+  })
+
   it('hears the next tap on Back even if the browser never answered the last one', async () => {
     const browser = madeUpBrowser()
     const app = start(browser)

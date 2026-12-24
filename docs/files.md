@@ -11,13 +11,14 @@ The examples below are part of the tests, so they always match what the app can 
 - Plain text, one thing per line.
 - Dates are ISO 8601 in the phone's own time, such as `2026-12-16T08:00:00+01:00`. The part after the time is optional.
 - Numbers may be written the way the phone's region writes them, such as `5,321` steps or `4,2` km.
-- A line that can't be read is counted and reported on the Data tab. The rest of the file is still used.
+- A line that can't be read is counted and reported under **Loaded files** in the Data tab. The rest of the file is still
+  used.
 - Saves may overlap, and they should: that repairs gaps. Loading the same files again changes nothing.
 - Loading skips a file it read before when its size and the moment of its last change are the same, the reader hasn't
-  changed (`READER` in `src/data/parse.ts`) and the file had no problem. **Read all files again** in the Data tab reads
-  every one.
-- Loading a whole folder forgets the files that are no longer in it, so the Data tab stops listing them. What they
-  added stays.
+  changed (`READER` in `src/data/parse.ts`) and the file had no problem. **Read all files again**, under Loaded files in
+  the Data tab, reads every one.
+- Loading a whole folder forgets the files that are no longer in it, so Loaded files stops listing them. What they added
+  stays.
 
 ## Steps, distance and floors: `health…`
 
@@ -149,7 +150,8 @@ Safari (30m)
 - Names are tidied (`appName` in `parse.ts`). Invisible marks that set the direction of text are removed, and Apple
   puts one before some app names. Parts of iOS that are listed like apps, such as User Authentication,
   CoreServicesUIAgent and Setup, are left out. InCallService, the call screen, counts as Phone.
-- English and German time units are understood. A phone set to another language gets a message on the Data tab.
+- English and German time units are understood. A phone set to another language gets a message under **Loaded files**
+  in the Data tab.
 
 ## Calendar: `calendar…`
 
@@ -184,7 +186,7 @@ time and space are thinned out.
 
 ## Names and notes: `backup…`
 
-Written by the app itself, not by a shortcut. **Save a backup** in the Data tab hands it to the share menu, and Save to
+Written by the app itself, not by a shortcut. **Save a backup**, under Names and notes in the Data tab, hands it to the share menu, and Save to
 Files puts it in the Traces folder. It holds everything the person entered: the home city, names and kinds of places
 (`home`, `work`, `family`, `friends` or `sport`), names of areas, notes and marks of days (`holiday`, `leave` or `sick`),
 trip names, each kept with one day of its trip, and what they hid from On this day. That is either the days `from` one

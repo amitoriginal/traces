@@ -65,12 +65,16 @@ function thisWeek({ steps, lastDay }: InsightInput): Insight | undefined {
   if (now === undefined || earlier.length < 4) return undefined
   const usual = median(earlier)
   const percent = Math.round((now / usual - 1) * 100)
-  const unusual = now > Math.max(...earlier) ? 'most active' : now < Math.min(...earlier) ? 'least active' : undefined
+  const [least, most] = [Math.min(...earlier), Math.max(...earlier)]
+  const unusual = now > most ? 'most active' : now < least ? 'least active' : undefined
   return {
     id: 'week',
     verdict: unusual ? 'clear' : 'unclear',
-    title: unusual ? `Your ${unusual} week of the last ${earlier.length + 1}` : 'A typical week for you',
-    detail: `${count(now)} steps a day in the last 7 days, ${percent === 0 ? 'the same as' : `${Math.abs(percent)}% ${percent > 0 ? 'above' : 'below'}`} your usual ${count(usual)}.`,
+    title: unusual ? `Your ${unusual} week of the last ${earlier.length + 1}` : 'A week like many others',
+    // Next to "like many others", a percentage would sound like the opposite.
+    detail: unusual
+      ? `${count(now)} steps a day in the last 7 days, ${percent ? `${Math.abs(percent)}%` : 'less than 1%'} ${now > usual ? 'above' : 'below'} your usual ${count(usual)}.`
+      : `${count(now)} steps a day in the last 7 days. The ${earlier.length} weeks before had between ${count(least)} and ${count(most)}.`,
   }
 }
 

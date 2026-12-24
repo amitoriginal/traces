@@ -4,7 +4,7 @@ import { addDays, formatClock, weekday } from '../src/data/dates'
 import { parsePlaces } from '../src/data/parse'
 import type { DayKey, Hidden, PlacePoint, ScreenRecord } from '../src/data/types'
 import { hideChoices, nameOfHidden, sameDateIn } from '../src/stats/onThisDay'
-import { at, date, GRAZ, HOME, memories, modelOf, MORNING_NOON_NIGHT, OFFICE, photos, run, said, SALZBURG, saves, shot, stars, VIENNA, WORK } from './madeUp'
+import { at, date, GRAZ, HOME, memories, modelOf, MORNING_NOON_NIGHT, OFFICE, photos, plain, run, said, SALZBURG, saves, shot, stars, VIENNA, WORK } from './madeUp'
 
 // What an independent review found in the stars and in On this day, on 23 December 2026. Each test fails without its fix.
 
@@ -246,7 +246,7 @@ describe('a night and a ride', () => {
     expect([all[before], all[day]]).toEqual([[], []])
     // The pieces of one night add up.
     expect(night([before, '21:00', 'sleep'], [day, '03:00', 'wake up'], [day, '03:20', 'sleep'], [day, '07:20', 'wake up'])[day]).toEqual(['Longest night in 40 days | 10h 00m'])
-    expect(night([before, '22:20', 'sleep'], [day, '05:10', 'wake up'])[day]).toEqual([`Up the earliest in 40 days | ${formatClock(310)}`])
+    expect(night([before, '22:20', 'sleep'], [day, '05:10', 'wake up'])[day]).toEqual([`Up the earliest in 40 days | ${plain(formatClock(310))}`])
   })
 
   it('take as long as they really did, also over a change of the clocks', () => {

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { catchUp } from '../src/data/catchUp'
 import type { DayRecord, ScreenRecord } from '../src/data/types'
-import { recallStarted, rememberStarted, runShortcut } from '../src/ui/shortcuts'
+import { recallStarted, rememberStarted, runShortcut, stillStarted } from '../src/ui/shortcuts'
 
 const today = '2026-12-22'
 const steps = (...dates: string[]): DayRecord[] => dates.map(date => ({ date, steps: 5000 }))
@@ -63,6 +63,14 @@ describe('what was started from the Data tab', () => {
     expect(recallStarted()).toEqual({ 'Save steps': '2026-12-24' })
     rememberStarted({})
     expect(recallStarted()).toEqual({})
+  })
+
+  it('waits until a whole folder with files was read, and not only one of its files', () => {
+    const started = { 'Save steps': '2026-12-24' }
+    expect(stillStarted(started, { filesRead: 1, skipped: 40 }, true)).toEqual({})
+    expect(stillStarted(started, { filesRead: 0, skipped: 40 }, true)).toEqual({})
+    expect(stillStarted(started, { filesRead: 0, skipped: 0 }, true)).toEqual(started)
+    expect(stillStarted(started, { filesRead: 1, skipped: 0 }, false)).toEqual(started)
   })
 
   it('is nothing when the storage is blocked or holds something else', () => {

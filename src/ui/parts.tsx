@@ -17,12 +17,7 @@ function UpdateButton() {
   const ready = useUpdate() === 'ready'
   return (
     <span role="status">
-      {ready && (
-        <button className="button glass update" onClick={update} aria-label="Update to the new version">
-          <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 9a6 6 0 1 1-1.800-4.300L15 6.500M15 2.500v4h-4" /></svg>
-          Update
-        </button>
-      )}
+      {ready && <button className="text-button glass update" onClick={update} aria-label="Update to the new version">Update</button>}
     </span>
   )
 }
@@ -175,6 +170,10 @@ const ICONS = {
 export type Tab = keyof typeof ICONS
 
 export const TAB_NAMES: Record<Tab, string> = { day: 'Day', diary: 'Diary', map: 'Map', trends: 'Trends', data: 'Data' }
+
+/** The pages that the Data tab leads to. A row there and the title of its page say the same. */
+export const DATA_PAGES = { shortcuts: 'Shortcuts', files: 'Loaded files', entries: 'Names and notes', settings: 'Settings', about: 'About Traces' }
+export type DataPage = keyof typeof DATA_PAGES
 
 export const DIARY_PARTS = { days: 'Days', trips: 'Trips' }
 export type DiaryPart = keyof typeof DIARY_PARTS

@@ -21,6 +21,8 @@ export interface WayBack<T> {
   back: () => void
   /** Goes to a first page, such as a tab. Nothing lies below it, so a swipe over its map leads nowhere by accident. */
   home: (change: () => void) => void
+  /** Drops what was shown before, because it is gone. A step back then only closes the page that is open. */
+  forget: () => void
   stop: () => void
 }
 
@@ -109,6 +111,7 @@ export function makeWayBack<T>(app: App<T>, browser: Pick<Window, 'history' | 'a
       left.length = 0
       change()
     },
+    forget: () => { left.length = 0 },
     stop: () => browser.removeEventListener('popstate', moved),
   }
 }
@@ -123,5 +126,5 @@ export function useWayBack<T>(app: App<T>): Omit<WayBack<T>, 'stop'> {
     way.current = made
     return made.stop
   }, [])
-  return useMemo(() => ({ open: (change, below) => way.current!.open(change, below), back: () => way.current!.back(), home: change => way.current!.home(change) }), [])
+  return useMemo(() => ({ open: (change, below) => way.current!.open(change, below), back: () => way.current!.back(), home: change => way.current!.home(change), forget: () => way.current!.forget() }), [])
 }

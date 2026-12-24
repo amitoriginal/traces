@@ -12,15 +12,16 @@ export const formatCount = (n: number) => Math.round(n).toLocaleString()
 /** A number with what it counts, such as "1 day" or "12 days". */
 export const counted = (n: number, one: string) => `${formatCount(n)} ${n === 1 ? one : `${one}s`}`
 
+/** Such as "36m" or "8h 59m", which never breaks in the middle. */
 export function formatDuration(seconds: number) {
   const minutes = Math.round(seconds / 60)
-  return minutes < 60 ? `${minutes}m` : `${Math.floor(minutes / 60)}h ${String(minutes % 60).padStart(2, '0')}m`
+  return minutes < 60 ? `${minutes}m` : `${Math.floor(minutes / 60)}h\u00a0${String(minutes % 60).padStart(2, '0')}m`
 }
 
 /** A longer time, in minutes: "45m", "3h 10m" or "4d 18h". */
 export function formatSpan(minutes: number) {
   const hours = Math.round(minutes / 60)
-  return hours < 24 ? formatDuration(minutes * 60) : `${Math.floor(hours / 24)}d ${hours % 24}h`
+  return hours < 24 ? formatDuration(minutes * 60) : `${Math.floor(hours / 24)}d\u00a0${hours % 24}h`
 }
 
 export const formatPercent = (share: number) => `${Math.abs(Math.round(share * 100))}%`

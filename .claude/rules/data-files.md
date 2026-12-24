@@ -1,7 +1,7 @@
 ---
 paths:
   - "src/data/**"
-  - "src/screens/Setup.tsx"
+  - "src/screens/Shortcuts.tsx"
   - "docs/files.md"
   - "docs/shortcuts.md"
   - "test-data/**"
@@ -10,10 +10,10 @@ paths:
 # Reading and storing files
 
 - [docs/files.md](../../docs/files.md) is the agreement between the shortcuts and the app. A new format changes five
-  things together: the parser, the steps in `src/screens/Setup.tsx`, the description for Siri in
+  things together: the parser, the steps in `src/screens/Shortcuts.tsx`, the description for Siri in
   [docs/shortcuts.md](../../docs/shortcuts.md), the examples in `docs/files.md` and the files in `test-data/Traces`.
   `tests/docs.test.ts` reads the last two.
-- Keep reading older formats. Old files stay in the person's folder, and the Data tab's Read all files again reads them.
+- Keep reading older formats. Old files stay in the person's folder, and Read all files again reads them.
 - A steps file drops its oldest day in case it was cut short, except a file named after its year alone, such as
   `health-2025.txt` (`WHOLE_YEAR` in `parse.ts`), whose search starts at midnight on 1 January. An empty year file
   is a year without steps, not a problem.
@@ -44,8 +44,8 @@ paths:
 - The phone holds real data in the `traces` database. To change its tables, add a new `this.version(n)` in
   `db.ts` and leave the older ones alone. Never rename it: the app's storage would start empty, as it did once, when
   the app moved to its new address and name.
-- `db.meta` also holds settings, and deleting the loaded data keeps those. The home city and the places that need no name
-  are there too, but they say where someone lives and goes, so they are deleted with the data. Compare tables by name, because
+- `db.meta` also holds settings, and deleting the loaded data keeps those. The home city, the places that need no name
+  and whether files are gone from the folder are there too, but they belong to the data, so they are deleted with it. Compare tables by name, because
   `db.tables` does not contain the same object as `db.meta`.
 - Names and notes (`areaNames`, `spotNames`, `dayNotes`, `tripNames`, `hidden` and the home city) change only through the writers
   in `db.ts`. Each one calls `touch()`, and the time it keeps (`entriesChangedAt`) decides whether a backup may replace

@@ -1,9 +1,9 @@
 import { Glyph, type GlyphName } from './parts'
 
 /**
- * What Traces promises about privacy. The welcome and the About section in the Data tab both show it, so it is written
+ * What Traces promises about privacy. The welcome and the page About Traces both show it, so it is written
  * once. Every sentence must stay true: a new outside address or anything that sends data changes it. The street map,
- * the one outside address, is explained in the Data tab's Street map card, as the owner chose.
+ * the one outside address, is explained in the Street map card of the settings, as the owner chose.
  */
 const PROMISES: { glyph: GlyphName; title: string; text: string }[] = [
   { glyph: 'phone', title: 'Stays on your iPhone.', text: 'Your files are read here and never uploaded. Traces has no accounts and no server to send them to.' },

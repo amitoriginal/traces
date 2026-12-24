@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { BUILT } from '../built'
+import { keepDrafts } from './drafts'
 
 /** Coming back to the app looks for a new version, but not more often than this. */
 const LOOK_AGAIN = 15 * 60 * 1000
@@ -58,6 +59,12 @@ function follow(worker: ServiceWorker | null) {
   })
 }
 
+/** Loads the page again once every open note is stored. It never waits long, because the files of this version may be gone. */
+async function loadAgain() {
+  await Promise.race([keepDrafts(), new Promise(done => setTimeout(done, 1500))])
+  location.reload()
+}
+
 /** Starts to watch for new versions. Called once, before the app is drawn. */
 export function watchForUpdates() {
   const workers = navigator.serviceWorker
@@ -76,7 +83,7 @@ export function watchForUpdates() {
   // Also when another window switched to the new version, because the files of the old one are gone then.
   let running = Boolean(workers.controller)
   workers.addEventListener('controllerchange', () => {
-    if (running) location.reload()
+    if (running) void loadAgain()
     running = true
   })
 }

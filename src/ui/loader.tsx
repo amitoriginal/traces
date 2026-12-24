@@ -2,7 +2,10 @@ import { useRef, useState, useSyncExternalStore, type ChangeEvent, type ReactNod
 import { loadFiles, type LoadProgress, type LoadResult } from '../data/db'
 import type { DayKey } from '../data/types'
 import { formatMoment, listed } from './format'
-import { recallStarted, rememberStarted, type Started } from './shortcuts'
+import { recallStarted, rememberStarted, stillStarted, type Started } from './shortcuts'
+
+/** iPhones can hand over a whole folder since iOS 18.4. Without that, files have to be chosen one by one. */
+export const CAN_PICK_FOLDER = 'webkitdirectory' in HTMLInputElement.prototype
 
 type LoadState =
   | { status: 'idle' }
@@ -61,12 +64,16 @@ export function useFileLoader() {
     if (!picked.length) return
     progress.set({ done: 0, total: picked.length, storing: false })
     setState({ status: 'reading' })
+    // How far it is and what was found stand at the top, also of a long page with the button far below. A jump and no smooth
+    // movement, because in Safari's engine the notice that is added above stops that halfway.
+    scrollTo(0, 0)
     try {
-      // The folder input gives the whole folder, so files that are gone from it were deleted there.
-      const whole = event.currentTarget === folder.current
+      // The folder input gives the whole folder, so files that are gone from it were deleted there. In a browser without
+      // folders it gives a single file, and nothing may be forgotten because of that.
+      const whole = CAN_PICK_FOLDER && event.currentTarget === folder.current
       const result = await loadFiles(picked, { again: again.current, whole, onProgress: progress.set })
       setState({ status: 'done', result })
-      if (whole && (result.filesRead || result.skipped)) keepStarted({})
+      keepStarted(stillStarted(started, result, whole || !CAN_PICK_FOLDER))
     } catch (error) {
       console.error('Loading failed', error)
       setState({ status: 'failed' })
@@ -159,7 +166,7 @@ export function LoadNotice({ loader }: { loader: FileLoader }) {
                 Traces folder, choose Keep Downloaded, then load again.
               </p>
             )}
-            {state.result.problems.length > 0 && <p>{plural(new Set(state.result.problems.map(p => p.name)).size, 'file')} had a problem. The Data tab shows which.</p>}
+            {state.result.problems.length > 0 && <p>{plural(new Set(state.result.problems.map(p => p.name)).size, 'file')} had a problem. Loaded files in the Data tab shows which.</p>}
           </>
         )}
       </div>

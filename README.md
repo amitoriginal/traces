@@ -51,10 +51,10 @@ Why isn't it a real app? Keeping your own app on your own phone costs $99 a year
 ## Who sees your data
 
 You do. There is no account, no newsletter and no server that could receive your data. The page can't contact anyone
-except one free map service for the streets, which you can switch off in the **Data** tab. That service receives
+except one free map service for the streets, which you can switch off in the **Settings** behind the **Data** tab. That service receives
 the areas you look at, your IP address and the page's address, but never your steps, photos, calendar or exact places. GitHub, which delivers the page, sees when it is
-opened or looks for a new version, like any website. The app states its privacy promises on its welcome screen and in the **Private by design**
-card at the end of the Data tab, and explains the street map in that tab's **Street map** card.
+opened or looks for a new version, like any website. The app states its privacy promises on its welcome screen and on the page **About
+Traces** behind the Data tab, and explains the street map in the **Settings** there.
 
 ## Try it
 

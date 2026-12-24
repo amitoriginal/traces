@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { addDays, toDayKey } from '../src/data/dates'
+import { addDays, formatClock, toDayKey } from '../src/data/dates'
 import { db, deleteEverything, loadFiles, nameSpot } from '../src/data/db'
 import { parseCalendar, parsePlaces, parseScreenTime } from '../src/data/parse'
 import { makeSample } from '../src/data/sample'
@@ -9,12 +9,59 @@ import { buildModel } from '../src/model'
 import { placeAt, tellDay } from '../src/stats/day'
 import { mapBubbles } from '../src/stats/mapData'
 import { findSpots } from '../src/stats/spots'
+import { formatDuration, formatSpan } from '../src/ui/format'
+import { plain } from './madeUp'
 
 const dataset = (part: Partial<Dataset>): Dataset => ({ isSample: false, days: [], points: [], screen: [], events: [], areaNames: [], spotNames: [], dayNotes: [], tripNames: [], hidden: [], ...part })
 const file = (name: string, text: string) => new File([text], name)
 const yesterday = addDays(toDayKey(new Date()), -1)
 
 beforeEach(deleteEverything)
+
+describe('hours on the screen in the story of a day', () => {
+  const day = '2026-12-15'
+  const hours = (busy: Record<number, number>) => Array.from({ length: 24 }, (_, h) => (busy[h] ?? 0) * 60)
+  const app = (name: string, busy: Record<number, number>) => ({ date: day, app: name, seconds: hours(busy).reduce((sum, s) => sum + s, 0), byHour: hours(busy) })
+  const story = (screen: Dataset['screen'], ...times: string[]) => {
+    const { points } = parsePlaces(times.map(t => `${day}T${t}:00Z | 48.2082 | 16.3738 | Vienna`).join('\n'), 'log')
+    const model = buildModel(dataset({ points, screen }))!
+    return tellDay(model.data, day, model.spots, model.spotOf).entries
+  }
+  const lines = (entries: ReturnType<typeof story>) => entries.map(e => plain([e.minute / 60, e.title, e.until && e.until / 60, e.detail].filter(v => v !== undefined).join(' | ')))
+
+  it('that follow each other are one line, with all the time between them', () => {
+    // 11:00 is a quiet hour. It gets no line of its own, but its ten minutes belong to the stretch.
+    const entries = story([app('Maps', { 8: 25, 10: 30, 11: 10, 12: 40, 13: 25 }), app('Mail', { 10: 15, 13: 20 })], '09:30')
+    expect(lines(entries)).toEqual(['8 | 25m on screen | 9 | Maps 25m', '9.5 | Place in Vienna', '10 | 2h 20m on screen | 14 | Maps 1h 45m, Mail 35m'])
+    // Each busy hour is still there for someone who wants to see it.
+    expect(entries[0].hours).toBeUndefined()
+    expect(lines(entries[2].hours!)).toEqual(['10 | 45m on screen | 11 | Maps 30m, Mail 15m', '12 | 40m on screen | 13 | Maps 40m', '13 | 45m on screen | 14 | Maps 25m, Mail 20m'])
+    expect(new Set(entries.flatMap(e => e.hours ?? [e]).map(e => e.id)).size).toBe(5)
+  })
+
+  it('begin a new line after two quiet hours, but not after one', () => {
+    expect(lines(story([app('Maps', { 9: 25, 21: 25 })], '08:00'))).toEqual(['8 | Place in Vienna', '9 | 25m on screen | 10 | Maps 25m', '21 | 25m on screen | 22 | Maps 25m'])
+    expect(lines(story([app('Maps', { 9: 25, 11: 25, 14: 25 })], '08:00'))).toEqual(['8 | Place in Vienna', '9 | 50m on screen | 12 | Maps 50m', '14 | 25m on screen | 15 | Maps 25m'])
+  })
+
+  it('need twenty minutes, and name only apps that were used for more than a minute', () => {
+    expect(lines(story([app('Maps', { 9: 20, 13: 19 })], '08:00'))).toEqual(['8 | Place in Vienna', '9 | 20m on screen | 10 | Maps 20m'])
+    const [, hour] = story([app('Maps', { 9: 30 }), { ...app('Mail', { 9: 0 }), seconds: 60, byHour: hours({ 9: 1 }) }], '08:00')
+    expect([plain(hour.title), plain(hour.detail!)]).toEqual(['31m on screen', 'Maps 30m'])
+    // The name of an app and its time stay on one line.
+    expect(hour.detail).toBe('Maps\u00a030m')
+  })
+
+  it('start a new line after each place, however busy the day was', () => {
+    const entries = story([app('Maps', Object.fromEntries(Array.from({ length: 16 }, (_, i) => [i + 7, 30])))], '07:04', '15:00')
+    expect(lines(entries)).toEqual(['7 | 30m on screen | 8 | Maps 30m', '7.066666666666666 | Place in Vienna | 15', '8 | 7h 30m on screen | 23 | Maps 7h 30m'])
+  })
+})
+
+it('never lets a line break between a number and its unit, or before PM', () => {
+  for (const text of [formatClock(30), formatClock(23 * 60 + 30), formatDuration(32_340), formatSpan(3 * 1440)]) expect(text).not.toMatch(/[^\S\u00a0]/)
+  expect(plain(formatDuration(32_340))).toBe('8h 59m')
+})
 
 describe('reading the new files', () => {
   it('reads events, all-day events and titles with a line in them', () => {

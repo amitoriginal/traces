@@ -31,8 +31,10 @@ export const said = (day: DayKey, time: string, event: string, zone = 'Z') => `$
 export const date = (day: DayKey) => formatDay(day, { day: 'numeric', month: 'short' })
 
 export const modelOf = (part: Partial<Dataset>, nameNear?: NameNear) => buildModel(dataset(part), 'all', nameNear)!
+/** On the screen, a number and its unit never part, as in "8h 59m". A test reads better with a normal space. */
+export const plain = (text: string) => text.replaceAll('\u00a0', ' ')
 /** What made each day different, by day, as the title and the number behind it. */
-export const stars = (part: Partial<Dataset>): Record<DayKey, string[]> => Object.fromEntries(modelOf(part).diary().map(d => [d.day, d.specials.map(s => (s.detail ? `${s.title} | ${s.detail}` : s.title))]))
+export const stars = (part: Partial<Dataset>): Record<DayKey, string[]> => Object.fromEntries(modelOf(part).diary().map(d => [d.day, d.specials.map(s => plain(s.detail ? `${s.title} | ${s.detail}` : s.title))]))
 export const memories = (part: Partial<Dataset>, day: DayKey) => {
   const model = modelOf(part)
   return onThisDay(model, model.diary(), day)

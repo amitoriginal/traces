@@ -253,13 +253,16 @@ dd {
   padding: 0;
 }
 
-/* A new version is there. Its color is the one of everything that can be done, so it stands out next to the title. */
-.button.update {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 0 15px 0 12px;
+/* A new version is there. A small capsule, as in the App Store, because it stands right next to the title and must not
+   outweigh it. Its color says that it can be tapped. */
+.text-button.update {
   color: var(--tint-on-glass);
+  box-shadow: none;
+}
+
+/* The shadow belongs to the capsule that is seen, not to the taller area that takes the touch. */
+.text-button.update::before {
+  box-shadow: var(--glass-light), var(--glass-line), var(--glass-lift);
 }
 
 /* The title takes the room, so the button stands right behind it and the menus stay at the edge. */
@@ -501,7 +504,7 @@ button,
   scale: 1.015;
 }
 
-/* For Increase Contrast on the iPhone, and for the switch on the Data screen. */
+/* For Increase Contrast on the iPhone, and for the switch in the settings. */
 @media (prefers-contrast: more) {
   :root {
     --glass: var(--surface);
@@ -659,7 +662,7 @@ button,
   margin: 0 0 28px;
 }
 
-/* The privacy promises, in the welcome and in the Data tab: a picture, then the promise in bold. */
+/* The privacy promises, in the welcome and on About Traces: a picture, then the promise in bold. */
 .promises {
   --glyph: 32px;
   display: grid;
@@ -769,12 +772,12 @@ button[aria-disabled='true'] {
   pointer-events: none;
 }
 
-/* A small button that looks 32 px high, but takes touches over 44. */
+/* A small button that looks 32 px high, but takes touches over 44. With large text it grows, so the words keep some air. */
 .text-button {
   min-width: 44px;
   min-height: 44px;
   margin-block: -7px;
-  padding: 0 14px;
+  padding: 10px 14px;
   font-size: 0.8rem;
   font-weight: 600;
 }
@@ -918,7 +921,7 @@ button[aria-disabled='true'] {
   height: 44px;
 }
 
-/* The end of the Data tab: what the app is and which version runs, and then its privacy, standing out. */
+/* The page About Traces: what the app is and which version runs, and then its privacy, standing out. */
 .about {
   display: grid;
   justify-items: center;
@@ -949,6 +952,32 @@ button[aria-disabled='true'] {
 .card.privacy {
   background: color-mix(in srgb, var(--places) 8%, var(--surface));
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--places) 35%, transparent);
+}
+
+/* The way to About Traces, which keeps privacy in sight at the end of the Data tab. */
+.about-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-block: 10px;
+}
+
+.about-row > svg {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  color: var(--places);
+}
+
+.about-row .plain-row > svg {
+  flex: none;
+  align-self: center;
+  color: var(--ink-2);
+}
+
+/* A line below a button is about that button, but doesn't touch it. */
+.stack + .small {
+  margin-top: 12px;
 }
 
 .privacy-title {
@@ -1672,6 +1701,21 @@ td:first-child {
 
 .list-title {
   margin: 18px 0 4px;
+}
+
+/* When each shortcut runs. Close together, so all of them can be seen at once. */
+.runs {
+  margin-top: 16px;
+}
+
+.runs > dl {
+  display: grid;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.runs dt {
+  font-size: 0.92rem;
 }
 
 /* Lists */
@@ -2636,9 +2680,10 @@ html:not(.native-switch) .switch input:checked::after {
   color: var(--good);
 }
 
-/* A title takes the focus only so a screen reader goes on from there. It can't be pressed, so it needs no ring. */
+/* A title or a question takes the focus only so a screen reader goes on from there. It can't be pressed, so it needs no ring. */
 h1:focus,
-h2:focus {
+h2:focus,
+p:focus {
   outline: none;
 }
 
@@ -2762,6 +2807,10 @@ h2:focus {
 
 .trip-title {
   flex-wrap: wrap;
+}
+
+.trip-title + .scrub {
+  margin-top: 8px;
 }
 
 .trip-title > div {

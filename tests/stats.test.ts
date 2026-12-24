@@ -149,6 +149,21 @@ describe('findings about places', () => {
   })
 })
 
+it('says of a usual week between what the others lie, and only of an unusual one how far it is off', () => {
+  // Nine weeks up to a Sunday, each with the same steps every day.
+  const week = (...weeks: number[]) => {
+    const steps = weeks.flatMap((value, w) => Array.from({ length: 7 }, (_, i) => ({ date: addDays('2026-05-04', w * 7 + i), value })))
+    return findInsights({ steps, screen: [], lastDay: steps.at(-1)!.date, areas: [], areaOfDay: new Map(), marked: new Set() }).find(i => i.id === 'week')!
+  }
+  expect(week(4000, 9000, 7500, 7600, 7500, 7600, 7500, 7600, 5500)).toMatchObject({ verdict: 'unclear', title: 'A week like many others', detail: '5,500 steps a day in the last 7 days. The 8 weeks before had between 4,000 and 9,000.' })
+  expect(week(4000, 9000, 7500, 7500, 7500, 7500, 7500, 7500, 3000)).toMatchObject({ verdict: 'clear', title: 'Your least active week of the last 9', detail: '3,000 steps a day in the last 7 days, 60% below your usual 7,500.' })
+  // A week as high as the highest one before is not the highest.
+  expect(week(4000, 9000, 7500, 7500, 7500, 7500, 7500, 7500, 9000).verdict).toBe('unclear')
+  // A difference that rounds to nothing still has a direction.
+  expect(week(7490, 7500, 7500, 7500, 7500, 7500, 7500, 7510, 7520)).toMatchObject({ title: 'Your most active week of the last 9', detail: '7,520 steps a day in the last 7 days, less than 1% above your usual 7,500.' })
+  expect(week(7490, 7500, 7500, 7500, 7500, 7500, 7500, 7510, 7480)).toMatchObject({ title: 'Your least active week of the last 9', detail: '7,480 steps a day in the last 7 days, less than 1% below your usual 7,500.' })
+})
+
 it('leaves marked days out of the comparisons, and says how many', () => {
   // 2026-05-04 is a Monday, so 200 days hold 56 weekend days.
   const steps = Array.from({ length: 200 }, (_, i) => ({ date: addDays('2026-05-04', i), value: 5000 + (i * 37) % 900 + (i % 7 >= 5 ? 2500 : 0) }))

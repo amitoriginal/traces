@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
-import { Head } from '../ui/parts'
+import { Card } from '../ui/parts'
+import { RUNS, SAVE_STEPS } from '../ui/shortcuts'
 
 /** Marks a value that is inserted in Shortcuts, as opposed to text that is typed. */
 const V = ({ children }: { children: ReactNode }) => <mark>{children}</mark>
@@ -171,7 +172,7 @@ const GUIDES: Guide[] = [
         {SAVE_FILE}
       </>
     ),
-    run: <p>Time of Day, once a week, at a time you normally use your iPhone. It looks back 14 days, so a missed week loses nothing. Only dates and positions are saved, not the pictures.</p>,
+    run: <p>Time of Day, every Sunday at 11:30 in the morning, or at another time when you normally use your iPhone. It looks back 14 days, so a missed week loses nothing. After a longer break, run Save photos year for this year. Only dates and positions are saved, not the pictures.</p>,
     history: (
       <>
         <p>For older photos, duplicate it, and name the copy “Save photos year”. At the top, add <b>Ask for Input</b>: Text, “Which year?”. Then a <b>Text</b>: <V>Provided Input</V>-01-01, <b>Get Dates from Input</b>, and <b>Set Variable</b>: year start. Then <b>Adjust Date</b>: add 1 year to <V>year start</V>, and <b>Set Variable</b>: year end. Set Date Taken is between <V>year start</V> and <V>year end</V>, and set the name to photos-<V>Provided Input</V> instead of the date.</p>
@@ -230,19 +231,29 @@ const GUIDES: Guide[] = [
   },
 ]
 
-export function Setup({ guides, onGuides, onBack }: { guides: string[]; onGuides: (open: string[]) => void; onBack: () => void }) {
+/** Which shortcut to run when, and then how to make each of them. */
+export function Shortcuts({ guides, onGuides }: { guides: string[]; onGuides: (open: string[]) => void }) {
   return (
     <>
-      <Head title="Save your data" onBack={onBack} />
+      <Card title="When each shortcut runs">
+        <p className="small">Shortcuts save your data to iCloud Drive, and most run by themselves. About once a week, run {SAVE_STEPS} when the Data tab asks for it, then load the Traces folder there.</p>
+        {RUNS.map(({ who, shortcuts }) => (
+          <div key={who} className="runs">
+            <h3>{who}</h3>
+            <dl>{shortcuts.map(({ name, when }) => <div key={name}><dt>{name}</dt><dd className="small">{when}</dd></div>)}</dl>
+          </div>
+        ))}
+      </Card>
 
       <section className="card guide">
-        <h2>Before you start</h2>
+        <h2>How to make them</h2>
+        <p className="small">Start with these three steps, then open the guide for each shortcut you want.</p>
         <ol className="steps">
           <li>In the <b>Files</b> app, open iCloud Drive and make a folder named <b>Traces</b>.</li>
           <li>Touch and hold that folder and choose <b>Keep Downloaded</b>, so this app can always read it.</li>
           <li>Check that <b>Settings › Screen Time › App &amp; Website Activity</b> is on.</li>
         </ol>
-        <p className="card-note">In the steps below, <V>marked words</V> are values you insert. Type all other text in a field exactly as shown.</p>
+        <p className="card-note">In the guides, <V>marked words</V> are values you insert. Type all other text in a field exactly as shown.</p>
       </section>
 
       {GUIDES.map(guide => (
@@ -266,7 +277,7 @@ export function Setup({ guides, onGuides, onBack }: { guides: string[]; onGuides
           <li>Run each shortcut once by hand and choose <b>Always Allow</b>. A locked iPhone cannot show these questions later.</li>
           <li>On iOS 27, open the shortcut, tap <b>Edit</b>, then <b>Automation</b>, and choose when it runs. Then, under Info › Privacy, turn on <b>Allow Running When Locked</b>.</li>
           <li>On iOS 26, use the <b>Automation</b> tab instead: tap +, choose when it runs, then <b>Run Immediately</b>.</li>
-          <li>The steps shortcuts and Show photos need no automation, because Traces has buttons that run them.</li>
+          <li>Save steps, the two for a year and Show photos need no automation. You run them, or a button in Traces does.</li>
         </ol>
       </section>
     </>

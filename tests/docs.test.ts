@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { expect, it } from 'vitest'
 import { countEntries } from '../src/data/entries'
 import { parseFile } from '../src/data/parse'
+import { RUNS } from '../src/ui/shortcuts'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const read = (path: string) => readFileSync(join(root, path), 'utf8')
@@ -25,6 +26,31 @@ it('reads every made-up file in test-data', () => {
   const names = readdirSync(join(root, folder))
   expect(names.length).toBeGreaterThan(0)
   names.forEach(name => expectReadable(name, read(`${folder}/${name}`)))
+})
+
+it('says in the Data tab when every shortcut runs, just as the notes and the guides do', () => {
+  const overview = RUNS.flatMap(r => r.shortcuts)
+  const names = overview.map(s => s.name).sort()
+  // The table in the notes: | Shortcut | Saves | Runs | State |
+  const table = read('docs/shortcuts.md').split('## What each one does')[1].split('\n## ')[0]
+  const rows = [...table.matchAll(/^\| (\w[^|]*?) \| [^|]+ \| ([^|]+?) \|/gm)].slice(1).map(([, name, runs]) => ({ name, runs }))
+  expect(rows.map(r => r.name).sort()).toEqual(names)
+  for (const { name, when } of overview) expect(rows.find(r => r.name === name)!.runs, name).toContain(when)
+  // Every guide makes one of them, and each of them is made in some guide.
+  const guides = read('src/screens/Shortcuts.tsx')
+  for (const [, title] of guides.matchAll(/title: '\d+\. ([^']+)'/g)) expect(names).toContain(title)
+  for (const name of names) expect(guides, name).toContain(name)
+  // A time of day or a weekday in the list stands in the guide for that shortcut too.
+  let compared = 0
+  for (const { name, when } of overview) {
+    const run = guides.split(`. ${name}'`)[1]?.match(/\n {4}run: (.*)\n/)?.[1]
+    for (const [word] of when.matchAll(/\d+:\d\d|\w+day\b/g)) {
+      if (word === 'day') continue
+      expect(run, name).toContain(word)
+      compared++
+    }
+  }
+  expect(compared).toBeGreaterThan(2)
 })
 
 it('links only to project files that exist', () => {

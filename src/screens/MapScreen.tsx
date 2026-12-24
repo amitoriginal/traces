@@ -5,8 +5,9 @@ import { KIND_NAMES } from '../data/entries'
 import type { DayKey } from '../data/types'
 import type { MapWindow } from '../map/DataMap'
 import type { Model } from '../model'
+import type { Range } from '../stats/daily'
 import { daysAt, type PlaceRef } from '../stats/diary'
-import { mapBubbles, type Bubble, type Layer } from '../stats/mapData'
+import { lastVisit, mapBubbles, type Bubble, type Layer } from '../stats/mapData'
 import { LensRow } from '../ui/LensRow'
 import { NameForm } from '../ui/NameForm'
 import { Card } from '../ui/parts'
@@ -26,6 +27,8 @@ const LAYERS: Record<Layer, { name: string; title: string; color: string; note: 
 
 const fullDay = (day: DayKey) => formatDay(day, { day: 'numeric', month: 'short', year: 'numeric' })
 const dayCount = (b: Bubble) => `${b.days} ${b.days === 1 ? 'day' : 'days'}`
+/** What a row adds to the name and the number. Many places without a name are called the same, so they say when it was. */
+const rowNote = (b: Bubble, range: Range) => [b.few && `${dayCount(b)}, too few to rely on`, b.kind === 'spot' && !b.named && lastVisit(b, range)].filter(Boolean).join('. ')
 
 /** What someone is looking at. The app keeps it, so the Map shows it again when they come back to it. */
 export interface MapView { layer: Layer; pick?: PlaceRef }
@@ -110,7 +113,7 @@ export function MapScreen({ model, view, onView, onDay, onPlace, onNaming, notes
             {bubbles.slice(0, MOST_ROWS).map(b => (
               <li key={b.id}>
                 <button className="plain-row split" onClick={() => { choose(b); setFocus({ lat: b.lat, lon: b.lon }); scrollTo({ top: 0, behavior: 'smooth' }) }}>
-                  <span>{b.name}{b.few && <small className="small">{dayCount(b)}, too few to rely on</small>}</span><b>{b.shown}</b>
+                  <span>{b.name}{rowNote(b, model.range) && <small className="small">{rowNote(b, model.range)}</small>}</span><b>{b.shown}</b>
                 </button>
               </li>
             ))}

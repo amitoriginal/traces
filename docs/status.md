@@ -10,6 +10,7 @@ The app is called Traces and lives at https://amitoriginal.github.io/traces/, la
 |---|---|
 | Touch sizes, double-size text, contrast and automatic accessibility checks | A laptop, with simulated touch |
 | Opening the live app, and loading a folder with the made-up files | An iPhone |
+| Traces on the Home Screen, and loading the real Traces folder there | An iPhone |
 | The look of the glass design | An iPhone |
 | The update with the Cities view, and opening it | An iPhone |
 | Saving a backup of names and notes to the app's folder in iCloud Drive, through the share menu | An iPhone |
@@ -20,31 +21,35 @@ The app is called Traces and lives at https://amitoriginal.github.io/traces/, la
 | The Update button and Check for updates, with a real change from one version to the next | Safari's engine and Edge on a laptop, light and dark and with double text |
 | Reading made-up files in every format | Automatic tests |
 | Cities: weeks in colors, two main cities and a third, journeys and stops, and choosing the home city | Automatic tests, and a laptop at iPhone size with made-up files |
-| The welcome screen of a first visit with the privacy promises, the welcome above the sample data, and the end of the Data tab: About Traces with the version, which is the time of the build, and the Private by design card | A laptop at iPhone size, light and dark and with double text |
+| The welcome screen of a first visit with the privacy promises, the welcome above the sample data, and the page About Traces with the version, which is the time of the build, and the Private by design card | A laptop at iPhone size, light and dark and with double text |
 | Progress while files load, with a bar, also for a made-up folder of 813 files | A laptop at iPhone size |
 | Loading a whole folder forgets files deleted from it, and an empty year file of steps is no problem | Automatic tests, and the published app on a laptop with made-up files |
 | Loading skips files that haven't changed, Read all files again, and the backup reminder in the Data tab | Automatic tests, and a laptop at iPhone size, light and dark |
 | The blue box at the top of the Data tab: steps that are behind, with a button that runs Save steps, or Save steps year, with the year to type, when no steps are saved or the gap is over two months, and a missing day of screen time, with a button that hands Save screen time that day. Once a button was tapped, its row says to load the folder | Automatic tests, and Safari's engine and Edge on a laptop at iPhone size, light and dark and with double text |
-| Run Save steps in that box starts the shortcut | An iPhone |
+| The Data tab and the five pages behind it: every row and way back, loading from there, a backup, both switches, deleting with a question, and a phone that can't hand over a folder | Safari's engine and Edge on a laptop at iPhone size, light and dark and with double text |
+| What happened on a day in a few lines, with each hour on the screen on demand, and one button for the name of each place | Automatic tests, and Safari's engine and Edge on a laptop at iPhone size, light and dark and with double text |
+| When each shortcut runs, the list on the page Shortcuts | Automatic tests, which compare it with the guides and the notes |
+| Run Save steps in that box starts the shortcut, and once the folder is loaded, the box no longer asks for steps | An iPhone, with the owner's real files |
 | Tidy screen time app names: invisible marks removed, User Authentication, CoreServicesUIAgent and Setup left out, InCallService counted as Phone | Automatic tests, and a real file from the iPhone |
 | The day's map on a day with a journey: stops that would cover each other show as one, with how many more, and a tap zooms in | Automatic tests, and a laptop at iPhone size, light and dark and with double text, by touch and keyboard |
 | The diary: every day in a list, the search, the month menu, trips and a trip's page, all days at a place from the Map, and coming back to where the list was left | Automatic tests, and Safari's engine and Edge on a laptop at iPhone size, light and dark and with double text. The owner's real steps and photo files gave no problem in the tests |
-| Four independent reviews, of the diary, the names of cities, of what looks back, and of years, the way back and naming places, by sessions that hadn't seen how they were made: they found 58 mistakes, all fixed but one, which stands below under Known limits | Automatic tests for each that a test can reach, and Safari's engine and Edge on a laptop for the others |
+| Five independent reviews, of the diary, the names of cities, of what looks back, of years, the way back and naming places, and of the short Data tab, by sessions that hadn't seen how they were made: they found 75 mistakes, all fixed but one, which stands below under Known limits | Automatic tests for each that a test can reach, and Safari's engine and Edge on a laptop for the others |
 | The tests of what looks back: 97 single breaks in copies of the code, and every one made a test fail | A laptop |
 | The tests of years, the way back and naming places: 56 single breaks, and every one that changed anything made a test fail | A laptop |
+| The tests of the list of shortcuts, the story of a day and what is stored: 28 single breaks, and every one made a test fail | A laptop |
 | Switching to a new version when that fails, without internet, and in the very first session | Safari's engine and Edge on a laptop, with errors made on purpose |
 | A screen that can't be drawn says so and offers a way back | Safari's engine and Edge on a laptop, with an error made on purpose |
 | The diary's list of trips, from the real photo files | An iPhone |
 | Names of cities for places that only photos know, on every tab, in the search and without internet | Automatic tests, and Safari's engine and Edge on a laptop. In the tests every trip in the owner's real photos got a name |
 | Ten years of days in the diary | Edge on a laptop: it opens in a tenth of a second, and the app itself in 0.7 s |
 | What made a day different, with a star in the diary and up to three lines on the Day tab, and the search for it | Automatic tests for every check, the owner's real steps and photo files in temporary tests, and Safari's engine and Edge on a laptop at iPhone size, light and dark and with double text. Sleep, the car, screen time, whole days at home and weekends only with made-up files |
-| On this day, hiding a day, a trip or a place from it, Undo, and the list in the Data tab that brings it back | The same |
+| On this day, hiding a day, a trip or a place from it, Undo, and the list under Names and notes that brings it back | The same |
 | Compared with the same weeks a year earlier, in Trends | The same |
 | A page for each year, with its map, trips, most, first times and days that stood out, also on 1 January and with nothing but steps | Automatic tests, the owner's real files in a temporary test, and Safari's engine and Edge on a laptop at iPhone size, light and dark and with double text |
 | Going back from every opened page to exactly where someone was, with the browser's Back, also with lists unfolded and a day picked in a chart, and after double taps | Automatic tests, and Safari's engine and Edge on a laptop |
 | Swiping back from the left edge | An iPhone |
 | Naming places one after the other on the Map, skipping some for good, and coming back from one of their days | Automatic tests, and Safari's engine and Edge on a laptop, light and dark and with double text |
-| A note that isn't saved yet is kept when the tab is left, the app is put away or a new version is switched to, and Cancel still throws it away | Safari's engine and Edge on a laptop |
+| A note that isn't saved yet is kept when the tab is left, the app is put away or a new version is switched to, also from another window, and Cancel still throws it away | Safari's engine and Edge on a laptop |
 | The Map starts with all time and offers each year, and Cities leaves out what has no data | Automatic tests, and Edge on a laptop at iPhone size, light and dark and with double text |
 | An update keeps the loaded files, names and notes, although the storage got a new table for hidden days | Safari's engine and Edge on a laptop, from the published version of 23 December |
 | Going to sleep, waking up and a ride in the car on the Day tab | Automatic tests, and a laptop at iPhone size with made-up files |
@@ -85,27 +90,23 @@ The app is called Traces and lives at https://amitoriginal.github.io/traces/, la
     its run on Sundays. Save photos year wrote a correct file for 2025 the same day, after a long run.
   - Save calendar isn't built, because the owner hardly uses one. Its steps in the app come from Apple's guides and other people's reports, so expect
     to correct some of them.
-- The app on the Home Screen, including opening it without internet.
+- Opening the app on the Home Screen without internet.
 - The street map, and how smoothly 3D and the bending glass on top of it run.
 - Apple's screen reader VoiceOver, and the iPhone's own larger text setting.
 - A photo library with many thousands of places.
 - **Bringing names and notes back** from a backup on the phone, after deleting the loaded data or on a new phone.
-- **The move to Traces:** the new name and icon on the Home Screen, and loading the Traces folder at the new address.
-  The shortcuts built on 22 December already save to that folder.
 
 ## Next
 
-1. Finish the move to Traces on the iPhone: save a backup in the old app, move the files from the old folder into
-   Traces, which the new shortcuts already save to, and check the folder in Save places. Then add the app again from
-   its new address and load the folder.
+1. Check that the move to Traces left nothing behind on the iPhone: files that are still in the old folder belong into
+   Traces, Save places has to save there too, and names and notes from the old app come over with a backup.
 2. Check that **Save screen time** runs by itself at 11:00 and saves the day before. If a day goes missing, the Data
    tab offers to save it.
 3. Run **Save steps year** for 2026, which fills this year's distance, then for 2024 and earlier, until a file comes
    out empty ([shortcuts.md](shortcuts.md)). Delete Save steps history and its file, `health-history-2026-12-22.txt`.
-4. Load the first real files and correct the instructions where they were wrong.
-5. Run **Save photos year** ([shortcuts.md](shortcuts.md)) for 2026, then for each earlier year.
-6. Build **Show photos** ([shortcuts.md](shortcuts.md)) and try its button on a day and on a trip.
-7. Look at a day with `sleep`, `wake up` or the car on the Day tab, and see whether every word there makes sense. From
+4. Run **Save photos year** ([shortcuts.md](shortcuts.md)) for 2026, then for each earlier year.
+5. Build **Show photos** ([shortcuts.md](shortcuts.md)) and try its button on a day and on a trip.
+6. Look at a day with `sleep`, `wake up` or the car on the Day tab, and see whether every word there makes sense. From
    February 2027 on, read the first stars about sleep, the car and screen time, which need a month or two of saves.
 
 ## Ideas for later, best first
@@ -154,6 +155,10 @@ all day. Research and reviews of other apps speak against each of them.
 - The number of photos counts only those with a location. Photos can show more for the same day, such as pictures that
   someone sent.
 - The diary's search finds a single place only once it has a name.
+- On a very first visit, before the app has a copy of its own, a part that wasn't opened yet can't be loaded any more once
+  a new version is published. The Map did that in a test. The app then says so and offers to open again.
+- In Safari's engine on a laptop, a new version took over by itself right after a page load, in one of eight tries, instead
+  of waiting for a tap on Update. The page loaded again and showed the new version. A note that was open is kept.
 - After the app was closed or updated, a swipe back does nothing on a page that was open before. Its Back button works.
 - What made a day different only knows the days in Traces. A return is "last on" the last day with a save or a photo there,
   so a visit without either is missed.

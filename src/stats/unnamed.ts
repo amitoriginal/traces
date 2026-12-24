@@ -14,9 +14,9 @@ export interface Unnamed {
 
 /**
  * The places that have no name yet: the ones with the most days first, and of those with as many the latest. Points of a
- * track are the way and no place. A place that someone chose not to name is left out.
+ * track are the way and no place. `skipped` are the positions of places that someone chose not to name.
  */
-export function unnamedPlaces({ data, spots, spotOf, lastPlaceDay }: Pick<Model, 'data' | 'spots' | 'spotOf' | 'lastPlaceDay'>): Unnamed[] {
+export function unnamedPlaces({ data, spots, spotOf, lastPlaceDay }: Pick<Model, 'data' | 'spots' | 'spotOf' | 'lastPlaceDay'>, skipped: { lat: number; lon: number }[]): Unnamed[] {
   const found = new Map<string, { save: string; days: Set<DayKey>; photos: number }>()
   for (const p of data.points) {
     const id = spotOf.get(p.key)!
@@ -27,6 +27,6 @@ export function unnamedPlaces({ data, spots, spotOf, lastPlaceDay }: Pick<Model,
     if (p.source === 'photo') place.photos++
   }
   return [...found].map(([id, { save, days, photos }]) => ({ spot: spots.get(id)!, save, days: [...days].sort(), photos }))
-    .filter(({ spot }) => !data.skipped?.some(s => distanceKm(s.lat, s.lon, spot.lat, spot.lon) <= SPOT_KM))
+    .filter(({ spot }) => !skipped.some(s => distanceKm(s.lat, s.lon, spot.lat, spot.lon) <= SPOT_KM))
     .sort((a, b) => b.days.length - a.days.length || b.days.at(-1)!.localeCompare(a.days.at(-1)!))
 }

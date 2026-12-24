@@ -10,6 +10,7 @@ import { buildModel } from '../src/model'
 import { tellDay } from '../src/stats/day'
 import { daysAt, diaryOf, eventsFound, findDays, tellTrip } from '../src/stats/diary'
 import { mapBubbles } from '../src/stats/mapData'
+import { plain } from './madeUp'
 
 const dataset = (part: Partial<Dataset>): Dataset => ({ isSample: false, days: [], points: [], screen: [], events: [], areaNames: [], spotNames: [], dayNotes: [], tripNames: [], hidden: [], ...part })
 const file = (name: string, text: string) => new File([text], name)
@@ -41,7 +42,7 @@ describe('moments', () => {
   const told = (day: string, ...lines: [string, string][]) => {
     const model = buildModel(dataset({ points: saves(...lines.map(([time, event]) => `${time} | ${VIENNA} | event ${event}`)) }))!
     const story = tellDay(model.data, day, model.spots, model.spotOf)
-    return { sleeps: story.sleeps.map(s => [s.from, s.to]), moments: story.entries.filter(e => e.kind === 'moment').map(e => [e.minute, e.title, e.until, e.detail]) }
+    return { sleeps: story.sleeps.map(s => [s.from, s.to]), moments: story.entries.filter(e => e.kind === 'moment').map(e => [e.minute, e.title, e.until, e.detail && plain(e.detail)]) }
   }
 
   it('keep a night after getting up again for a moment', () => {

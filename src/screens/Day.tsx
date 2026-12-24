@@ -10,6 +10,7 @@ import type { Special } from '../stats/special'
 import { Calendar } from '../ui/Calendar'
 import { Star } from '../ui/DayRow'
 import { formatCount, formatDuration, formatTripDays } from '../ui/format'
+import { useKept } from '../ui/kept'
 import { NameForm, NoteForm } from '../ui/NameForm'
 import { OnThisDay } from '../ui/OnThisDay'
 import { Arrow, Chevron, Select } from '../ui/parts'
@@ -185,6 +186,8 @@ export function Day({ model, day, today, onDay, onOpen, onTrip, notes }: {
 
   const before = daysWithData.findLast(d => d < day)
   const after = daysWithData.find(d => d > day)
+  const [eachHour, setEachHour] = useKept('each hour on screen', false)
+  const entries = eachHour ? story.entries.flatMap(e => e.hours ?? [e]) : story.entries
   const specials = useMemo(() => model.diary().find(d => d.day === day)?.specials ?? [], [model, day])
   const hasAnything = story.entries.length > 0 || story.record || story.screenSeconds !== undefined || story.allDay.length > 0
 
@@ -227,14 +230,18 @@ export function Day({ model, day, today, onDay, onOpen, onTrip, notes }: {
 
           {story.entries.length > 0 && (
             <section className="card">
-              <div className="card-head"><h2>What happened</h2></div>
+              <div className="card-head">
+                <h2>What happened</h2>
+                {story.entries.some(e => e.hours) && <button className="text-button" onClick={() => setEachHour(!eachHour)}>{eachHour ? 'Show less' : 'Show each hour'}</button>}
+              </div>
               <ol className="story">
-                {story.entries.map(e => (
+                {entries.map(e => (
                   <Row
                     key={e.id}
                     entry={e}
                     later={e.minute > minute}
-                    canName={e.kind === 'stop' && !data.isSample}
+                    // Once for each place, where it comes up first. The same button under every visit would only repeat itself.
+                    canName={e.kind === 'stop' && !data.isSample && entries.find(o => o.kind === 'stop' && o.spot?.id === e.spot?.id) === e}
                     naming={naming?.row === e.id && naming.spot === e.spot?.id}
                     onName={open => setNaming(open && e.spot ? { row: e.id, spot: e.spot.id } : undefined)}
                     onChoose={() => {

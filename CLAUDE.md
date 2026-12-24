@@ -37,8 +37,8 @@ A push to `main` publishes the app to https://amitoriginal.github.io/traces/ (`.
   street map is switched on. It is on unless the person turns it off, as the owner chose. Ask the owner before adding any other address. That includes
   analytics, web fonts and looking up place names, for which the app has a list of cities of its own. Such a change also touches `POLICY` in `vite.config.ts` and its
   check in `tests/privacy.test.ts`, `STREETS_NOTE` in `src/map/MapFrame.tsx` and the privacy promises in
-  `src/ui/Privacy.tsx`, which the welcome and the Data tab show. Every promise there must stay true. As the owner chose
-  on 22 December 2026, the promises leave out the street map, which its card in the Data tab explains, and the app
+  `src/ui/Privacy.tsx`, which the welcome and the page About Traces show. Every promise there must stay true. As the owner chose
+  on 22 December 2026, the promises leave out the street map, which its card in the settings explains, and the app
   neither names GitHub nor links to its code.
 - **Nothing personal in this repository.** It is public. Tests, sample data, screenshots and docs use made-up
   people and places. Never commit real files from a Traces folder.
@@ -49,6 +49,13 @@ A push to `main` publishes the app to https://amitoriginal.github.io/traces/ (`.
   app: names and kinds of places, notes, marked days, trip names, the home city and what they hid from On this day.
 - **One row of tabs per screen.** Tabs choose what to look at. A setting such as the period is a menu at the top right.
 - **Loading lives in the Data tab only.** The other screens have no Load button.
+- **The Data tab stays short.** It holds what is needed every week. Everything else belongs on one of the five pages behind
+  its rows (`DATA_PAGES` in `src/ui/parts.tsx`), and each of them has one subject. The owner asked for that on 24 December
+  2026, by the latest guidelines.
+- **The list of shortcuts is always up to date.** The page Shortcuts says under *When each shortcut runs* which one to run
+  when (`RUNS` in `src/ui/shortcuts.ts`). The owner asked on 24 December 2026 to keep it that way whenever a shortcut is
+  added or changed. The guide in `src/screens/Shortcuts.tsx` and the table in [docs/shortcuts.md](docs/shortcuts.md) change
+  with it. A test compares the names and times of all three.
 - **Glass as in Apple's own apps.** Buttons, menus, bars and panels are glass: a frosted pane, a hairline and a soft shadow.
   No lines inside it, no colored rims, and nothing that swings past its place. All of that was tried and looked like
   plastic. Cards, lists and charts stay solid. Only the one main button of a screen is blue (`.button.main`). The look
@@ -87,13 +94,15 @@ A push to `main` publishes the app to https://amitoriginal.github.io/traces/ (`.
 - A day is text such as `2026-12-16`, in the phone's local time. Calculate with `src/data/dates.ts` and not with
   `new Date(day)`, or clock changes add and drop days.
 - City names can be long. Try one with 18 letters, also at double text size.
+- `formatClock`, `formatDuration` and `formatSpan` use a space that never breaks, so `11:30 PM` stays on one line. Tests
+  read such words through `plain` in `tests/madeUp.ts`.
 - The newest day is usually unfinished. Averages end at `lastDay`, and places run on to `lastPlaceDay`.
 - After publishing, an open app keeps running the old version, even after a reload. The new one is downloaded next to it
   and starts with a tap on **Update**, or once the app was closed completely (`src/ui/update.ts`). To test that, serve one
-  build and then another from the same address. The version at the end of the Data tab is the time the running copy was built, in the
+  build and then another from the same address. The version in the last row of the Data tab, or on About Traces while an update waits, is the time the running copy was built, in the
   phone's own time, such as `2026.12.22.1012`.
 - Each build carries its own time, so a local build never has the same file names as the published one. To check
-  what is live, compare the version at the end of the Data tab, not the file names.
+  what is live, compare the version in the last row of the Data tab, not the file names.
 - A page opened over plain Wi-Fi (`http://192.168…`) has no offline use, because that needs HTTPS.
 - Loading skips files that haven't changed. When reading or storing a file gives something different, raise `READER`
   in `src/data/parse.ts`, or phones keep what the old reader made of their unchanged files.

@@ -1,8 +1,8 @@
-import { minutesOf } from '../data/dates'
+import { formatDay, minutesOf } from '../data/dates'
 import type { DayKey } from '../data/types'
 import type { Model } from '../model'
 import { formatCount, formatDuration } from '../ui/format'
-import { lastPlaceIn, mean, median, type DayValue } from './daily'
+import { lastPlaceIn, mean, median, type DayValue, type Range } from './daily'
 
 export type Layer = 'time' | 'steps' | 'screen' | 'photos'
 
@@ -27,6 +27,12 @@ export interface Bubble {
 const FEW_DAYS = 7
 
 const daysText = (n: number) => `${formatCount(n)} ${n === 1 ? 'day' : 'days'}`
+
+/** When someone was last there. A year only knows its own days, and they may have been there since. */
+export const lastVisit = ({ lastDay }: Pick<Bubble, 'lastDay'>, range: Range) =>
+  typeof range === 'string' && range !== 'all'
+    ? `Last in ${range} on ${formatDay(lastDay, { day: 'numeric', month: 'short' })}`
+    : `Last on ${formatDay(lastDay, { day: 'numeric', month: 'short', year: 'numeric' })}`
 
 /** Adds up screen time where it happened: each hour belongs to the last place saved before that hour ended. */
 function screenByPlace(model: Model, placeOf: (pointKey: string) => string) {

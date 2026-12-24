@@ -71,10 +71,10 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString
  *
  * A file read before is skipped when its size and the moment of its last change are the same, the reader is the same,
  * and it had no problem then. Every save changes one of the two, so an updated file is always read. A browser that
- * gives no moment of change gets every file read, and so does `again`, the Data tab's Read all files again.
+ * gives no moment of change gets every file read, and so does `again`, the button Read all files again.
  *
  * `whole` means the person picked a whole folder, so a file read before that isn't in it any more was deleted there. Its
- * note goes, so the Data tab stops listing it. What it added stays, as with any file.
+ * note goes, so Loaded files stops listing it. What it added stays, as with any file.
  */
 export async function loadFiles(files: ReadableFile[], { again = false, whole = false, onProgress }: { again?: boolean; whole?: boolean; onProgress?: (progress: LoadProgress) => void } = {}): Promise<LoadResult> {
   // Tells the page how far it has come, a few times a second, so a long load is seen to move.
@@ -184,7 +184,10 @@ export async function loadFiles(files: ReadableFile[], { again = false, whole = 
     if (whole) {
       // iCloud's stand-in for a file that isn't downloaded is the file's name as .name.icloud, so that file is still there.
       const inFolder = new Set(files.map(f => (isNotDownloaded(f.name) ? f.name.slice(1, -'.icloud'.length) : f.name)))
-      await db.files.filter(note => !inFolder.has(note.name)).delete()
+      const gone = await db.files.filter(note => !inFolder.has(note.name)).toArray()
+      await db.files.bulkDelete(gone.map(note => note.name))
+      // What they brought stays, but no folder could bring it back. The question before deleting has to say so.
+      if (gone.some(note => note.kind !== 'backup' && note.found !== 'Nothing')) await db.meta.put({ key: 'filesGone', value: 'yes' })
     }
     const previous = (await db.meta.get('savedAt'))?.value ?? ''
     if (savedAt && isLater(savedAt, previous)) await db.meta.put({ key: 'savedAt', value: savedAt })
@@ -278,6 +281,24 @@ export const skipPlace = ({ lat, lon }: { lat: number; lon: number }) =>
     await db.meta.put({ key: 'skippedPlaces', value: JSON.stringify([...await readSkipped(), { lat, lon }]) })
   })
 
+/** What is stored next to the data itself. */
+export interface Stored {
+  /** The loaded files, the last name first. */
+  files: FileNote[]
+  /** Whether files are gone from the folder whose days are still here. */
+  filesGone: boolean
+  /** When names and notes were changed last, and when a backup of them was handed over last. */
+  changedAt?: string
+  backupAt?: string
+  /** Where the places are that need no name. */
+  skipped: { lat: number; lon: number }[]
+}
+
+export async function readStored(): Promise<Stored> {
+  const [files, gone, changed, backup, skipped] = await Promise.all([db.files.orderBy('name').reverse().toArray(), db.meta.get('filesGone'), db.meta.get('entriesChangedAt'), db.meta.get('backupSavedAt'), readSkipped()])
+  return { files, filesGone: gone !== undefined, changedAt: changed?.value, backupAt: backup?.value, skipped }
+}
+
 /** Keeps something out of "On this day". */
 export const hide = (what: Hidden) =>
   db.transaction('rw', db.hidden, db.meta, async () => {
@@ -313,6 +334,6 @@ export async function deleteEverything() {
   // was, so they go too, and so do names, notes and the times of their last change and backup.
   await db.transaction('rw', db.tables, async () => {
     await Promise.all(db.tables.filter(t => t.name !== 'meta').map(t => t.clear()))
-    await db.meta.bulkDelete(['savedAt', 'loadedAt', 'home', 'entriesChangedAt', 'backupSavedAt', 'skippedPlaces'])
+    await db.meta.bulkDelete(['savedAt', 'loadedAt', 'home', 'entriesChangedAt', 'backupSavedAt', 'skippedPlaces', 'filesGone'])
   })
 }

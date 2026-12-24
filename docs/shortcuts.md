@@ -1,20 +1,22 @@
 # The shortcuts
 
 How the shortcuts are made, so any of them can be made again. What their files contain is in [files.md](files.md).
-The app's Data tab also has step-by-step guides under **Show me how**, for building them by hand.
+The page **Shortcuts** behind the app's Data tab starts with **When each shortcut runs**, and then has step-by-step guides
+for building them by hand. That list is `RUNS` in `src/ui/shortcuts.ts`. A test compares it with the table below and with
+the guides, so change all three together.
 
 ## What each one does
 
-| Shortcut | Saves | Runs | State on 23 December 2026 |
+| Shortcut | Saves | Runs | State on 24 December 2026 |
 |---|---|---|---|
-| Save places | One line per save in `places-yyyy-MM.txt` | 9:00, 15:00 and 21:00, charger on and off, Do Not Disturb on and off, Arrive and Leave, and when another shortcut hands it an event | Built with Siri. Correct lines by hand and from Do Not Disturb. The fixed times, the charger, Arrive and Leave and saving while locked aren't confirmed yet |
-| Save screen time | The day before, hour by hour, in `screentime-yyyy-MM-dd.txt` | 11:00 every day, or a day the Data tab hands it | Built with Siri. A correct file when run by hand. The 11:00 run isn't confirmed yet |
-| Save steps | The last 60 days in `health-yyyy-MM-dd.txt`, a new file on each run | By hand, from the Data tab's button or the Shortcuts app | Built with Siri on 22 December. A correct file when run by hand. A 20-year version ran for over 2 minutes, then failed |
-| Save steps year | One calendar year, asked for when it runs, in `health-yyyy.txt` | Once for each year, and again for this year after a break of more than two months, when the Data tab asks | Built with Siri on 22 December. A correct file for 2025 |
-| Save photo places | Date and position of the photos of the last 14 days in `photos-yyyy-MM-dd.txt` | 11:30 every Sunday | Built with Siri on 23 December. A correct file when run by hand. The Sunday run isn't confirmed yet |
-| Save photos year | The same for one calendar year, asked for when it runs, in `photos-yyyy.txt` | Once for each year | Built with Siri on 23 December. A correct file for 2025, after a long run |
-| Save calendar | `calendar-yyyy-MM-dd.txt` | Every evening | Not built. Use the guide in the app |
-| Show photos | Nothing. It opens Photos at the first picture of a day | From the buttons on the Day tab and on a trip's page | Not built yet |
+| Save places | One line per save in `places-yyyy-MM.txt` | Several times a day, and when you arrive or leave: 9:00, 15:00 and 21:00, charger on and off, Do Not Disturb on and off, Arrive and Leave, and when another shortcut hands it an event | Built with Siri. Correct lines by hand and from Do Not Disturb. The fixed times, the charger, Arrive and Leave and saving while locked aren't confirmed yet |
+| Save screen time | The day before, hour by hour, in `screentime-yyyy-MM-dd.txt` | Every morning at 11:00, or for a day the Data tab hands it | Built with Siri. A correct file when run by hand. The 11:00 run isn't confirmed yet |
+| Save steps | The last 60 days in `health-yyyy-MM-dd.txt`, a new file on each run | About once a week, when the Data tab asks, from its button or in the Shortcuts app | Built with Siri on 22 December. A correct file when run by hand and from the Data tab. A 20-year version ran for over 2 minutes, then failed |
+| Save steps year | One calendar year, asked for when it runs, in `health-yyyy.txt` | Once for each year you want to see, and when the Data tab asks after a long break, which is one of more than two months | Built with Siri on 22 December. A correct file for 2025 |
+| Save photo places | Date and position of the photos of the last 14 days in `photos-yyyy-MM-dd.txt` | Every Sunday morning at 11:30 | Built with Siri on 23 December. A correct file when run by hand. The Sunday run isn't confirmed yet |
+| Save photos year | The same for one calendar year, asked for when it runs, in `photos-yyyy.txt` | Once for each year you want to see, and after two weeks without Save photo places | Built with Siri on 23 December. A correct file for 2025, after a long run |
+| Save calendar | `calendar-yyyy-MM-dd.txt` | Every evening, if you use the calendar | Not built. Use the guide in the app |
+| Show photos | Nothing. It opens Photos at the first picture of a day | When you tap its button on a day or a trip | Not built yet |
 
 The app runs Save steps, Save steps year, Save screen time and Show photos by their names, so they must be named exactly
 as above.

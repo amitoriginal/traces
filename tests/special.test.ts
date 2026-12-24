@@ -7,6 +7,7 @@ import { buildModel } from '../src/model'
 import { randomFrom } from '../src/stats/daily'
 import { findDays, specialFor } from '../src/stats/diary'
 import { lastLike } from '../src/stats/special'
+import { plain } from './madeUp'
 
 const dataset = (part: Partial<Dataset>): Dataset => ({ isSample: false, days: [], points: [], screen: [], events: [], areaNames: [], spotNames: [], dayNotes: [], tripNames: [], hidden: [], ...part })
 
@@ -31,7 +32,7 @@ const said = (event: string) => `${VIENNA} | battery 64 | charger No | focus  | 
 /** What made each day different, by day, as the kind and the words. */
 function told(part: Partial<Dataset>) {
   const all = buildModel(dataset({ ...part, points: [...(part.points ?? [])].sort((a, b) => a.time.localeCompare(b.time)) }), 'all')!.diary()
-  return Object.fromEntries(all.filter(d => d.specials.length).map(d => [d.day, d.specials.map(s => (s.detail ? `${s.title} | ${s.detail}` : s.title))]))
+  return Object.fromEntries(all.filter(d => d.specials.length).map(d => [d.day, d.specials.map(s => plain(s.detail ? `${s.title} | ${s.detail}` : s.title))]))
 }
 const date = (day: DayKey) => formatDay(day, { day: 'numeric', month: 'short' })
 const withYear = (day: DayKey) => formatDay(day, { day: 'numeric', month: 'short', year: 'numeric' })
@@ -212,10 +213,10 @@ describe('sleep, the car and the screen', () => {
 
   it('know the earliest morning, the latest evening and the longest night', () => {
     const early = told({ points: saves(...nights(40), ...night('2026-02-11', '22:20', '05:10')) })
-    expect(early).toEqual({ '2026-02-11': [`Up the earliest in 40 days | ${formatClock(310)}`] })
+    expect(early).toEqual({ '2026-02-11': [`Up the earliest in 40 days | ${plain(formatClock(310))}`] })
     // Going to bed at half past one belongs to the evening before.
     const late = [`2026-02-11T01:30:00Z | ${said('sleep')}`, `2026-02-11T07:30:00Z | ${said('wake up')}`]
-    expect(told({ points: saves(...nights(40), ...late) })).toEqual({ '2026-02-10': [`To bed the latest in 40 days | ${formatClock(90)}`] })
+    expect(told({ points: saves(...nights(40), ...late) })).toEqual({ '2026-02-10': [`To bed the latest in 40 days | ${plain(formatClock(90))}`] })
     expect(told({ points: saves(...nights(40), ...night('2026-02-11', '21:30', '07:15')) })).toEqual({ '2026-02-11': ['Longest night in 40 days | 9h 45m'] })
   })
 

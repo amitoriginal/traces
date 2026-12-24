@@ -13,10 +13,14 @@ export const KeptHere = createContext<Kept>(new Map())
  */
 export function useKept<T>(name: string, first: T): [T, (to: T) => void] {
   const kept = useContext(KeptHere)
-  const [value, setValue] = useState(() => (kept.has(name) ? kept.get(name) as T : first))
+  const read = () => ({ of: kept, value: kept.has(name) ? kept.get(name) as T : first })
+  const [now, setNow] = useState(read)
+  // The Day tab stays the same component when one of its days opens another. Each of the two pages has its own.
+  const shown = now.of === kept ? now : read()
+  if (shown !== now) setNow(shown)
   const keep = useCallback((to: T) => {
     kept.set(name, to)
-    setValue(() => to)
+    setNow({ of: kept, value: to })
   }, [kept, name])
-  return [value, keep]
+  return [shown.value, keep]
 }

@@ -1,5 +1,5 @@
 import { addDays, minutesOf } from '../data/dates'
-import type { CalendarEvent, Dataset, DayKey, DayRecord, PlacePoint } from '../data/types'
+import type { CalendarEvent, Dataset, DayKey, DayRecord, PlacePoint, ScreenRecord } from '../data/types'
 import { formatDuration } from '../ui/format'
 import { momentsOf } from './moments'
 import type { Spot } from './spots'
@@ -29,6 +29,8 @@ export interface Entry {
   detail?: string
   spot?: Spot
   at?: { lat: number; lon: number }
+  /** For a stretch of hours on screen: each of its busy hours. */
+  hours?: Entry[]
 }
 
 export interface RoutePoint { minute: number; lat: number; lon: number; photo: boolean }
@@ -67,6 +69,34 @@ function eventTimes(e: CalendarEvent, day: DayKey) {
   const from = day === e.day ? minutesOf(e.start) : 0
   const to = day === e.end.slice(0, 10) ? minutesOf(e.end) : DAY_MINUTES
   return { title: e.title, from, to: Math.max(from, to) }
+}
+
+/** The time on screen from one full hour to another, with the two apps that were used most. */
+function onScreen(records: ScreenRecord[], from: number, until: number): Entry {
+  const used = records.map(r => ({ app: r.app, seconds: r.byHour!.slice(from / 60, until / 60).reduce((sum, s) => sum + s, 0) })).sort((a, b) => b.seconds - a.seconds)
+  return {
+    id: `screen-${from / 60}`, kind: 'screen', minute: from, until,
+    title: `${formatDuration(used.reduce((sum, u) => sum + u.seconds, 0))} on screen`,
+    detail: used.slice(0, 2).filter(u => u.seconds > 60).map(u => `${u.app}\u00a0${formatDuration(u.seconds)}`).join(', '),
+  }
+}
+
+/** After this many minutes with little on the screen, a new stretch begins. One quiet hour doesn't end one. */
+const PAUSE = 120
+
+/**
+ * Hours on screen that follow each other are told as one stretch, up to the next place, photo or moment, or to a longer
+ * pause. Sixteen lines of them would bury everything else that happened. A stretch keeps its hours for someone who wants
+ * to see them.
+ */
+function joinHours(entries: Entry[], records: ScreenRecord[]) {
+  const told: Entry[] = []
+  for (const entry of entries) {
+    const last = told.at(-1)
+    if (entry.kind !== 'screen' || last?.kind !== 'screen' || entry.minute - last.until! >= PAUSE) told.push(entry)
+    else told[told.length - 1] = { ...onScreen(records, last.minute, entry.until!), hours: [...(last.hours ?? [last]), entry] }
+  }
+  return told
 }
 
 /** Everything known about one day, put in order. */
@@ -114,13 +144,7 @@ export function tellDay(data: DaySource, day: DayKey, spots: Map<string, Spot>, 
   const withHours = screen.filter(r => r.byHour)
   const hourly = withHours.length ? Array.from({ length: 24 }, (_, h) => withHours.reduce((sum, r) => sum + r.byHour![h], 0)) : undefined
   hourly?.forEach((seconds, h) => {
-    if (seconds < BUSY_HOUR_SECONDS) return
-    const apps = [...withHours].sort((a, b) => b.byHour![h] - a.byHour![h]).slice(0, 2).filter(r => r.byHour![h] > 60)
-    entries.push({
-      id: `screen-${h}`, kind: 'screen', minute: h * 60, until: h * 60 + 60,
-      title: `${formatDuration(seconds)} on screen`,
-      detail: apps.map(r => `${r.app} ${formatDuration(r.byHour![h])}`).join(', '),
-    })
+    if (seconds >= BUSY_HOUR_SECONDS) entries.push(onScreen(withHours, h * 60, h * 60 + 60))
   })
 
   const order: EntryKind[] = ['moment', 'stop', 'event', 'photos', 'screen']
@@ -137,7 +161,7 @@ export function tellDay(data: DaySource, day: DayKey, spots: Map<string, Spot>, 
     topApps: screen.slice(0, 5).map(r => ({ app: r.app, seconds: r.seconds })),
     weather: points.find(p => p.weather && p.minute >= 11 * 60)?.weather ?? points.find(p => p.weather)?.weather,
     photos: points.filter(p => p.source === 'photo').length,
-    entries: entries.sort((a, b) => a.minute - b.minute || order.indexOf(a.kind) - order.indexOf(b.kind)),
+    entries: joinHours(entries.sort((a, b) => a.minute - b.minute || order.indexOf(a.kind) - order.indexOf(b.kind)), withHours),
   }
 }
 

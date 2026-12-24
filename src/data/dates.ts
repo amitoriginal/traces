@@ -67,7 +67,8 @@ export function minutesOf(time: string, isUtc = false) {
 }
 
 export const formatClock = (minutes: number) =>
-  new Date(Date.UTC(2000, 0, 1, 0, minutes)).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' })
+  // Without a place to break, or "PM" ends up alone on the next line.
+  new Date(Date.UTC(2000, 0, 1, 0, minutes)).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' }).replace(/\s/g, '\u00a0')
 
 /** Kept, because the browser needs far longer to make one than to use it, and ten years of days need hundreds of dates. */
 const formats = new Map<string, Intl.DateTimeFormat>()

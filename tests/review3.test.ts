@@ -68,7 +68,7 @@ it('lists the days of a month and the months in between', () => {
 describe('opening the app again', () => {
   const store = new Map<string, string>()
   const hour = 60 * 60 * 1000
-  const place = { tab: 'trends', part: 'screen', diary: { part: 'trips', year: '2026', trip: '2026-11-14' }, range: 365, mapRange: '2025', day: '2026-12-03', setup: true, naming: true, guides: ['1. Save places'], scroll: 420 } as const
+  const place = { tab: 'data', part: 'screen', diary: { part: 'trips', year: '2026', trip: '2026-11-14' }, range: 365, mapRange: '2025', day: '2026-12-03', dataPage: 'shortcuts', naming: true, guides: ['1. Save places'], scroll: 420 } as const
   beforeEach(() => {
     store.clear()
     vi.stubGlobal('localStorage', { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => store.set(k, v) })
@@ -88,12 +88,24 @@ describe('opening the app again', () => {
 
   it('keeps the screen and the period after a long break, but not an old day', () => {
     rememberPlace({ ...place, guides: [...place.guides] }, 1000)
-    expect(recallPlace(1000 + 5 * hour)).toEqual({ ...START, tab: 'trends', part: 'screen', diary: { part: 'trips' }, range: 365 })
+    expect(recallPlace(1000 + 5 * hour)).toEqual({ ...START, tab: 'data', part: 'screen', diary: { part: 'trips' }, range: 365 })
+  })
+
+  it('finds the page behind the Data tab again, also the guides as an older version remembered them', () => {
+    const recall = (saved: object) => {
+      store.set('where-i-was', JSON.stringify({ at: 1000, ...saved }))
+      return recallPlace(1000 + hour).dataPage
+    }
+    expect(recall({ tab: 'data', dataPage: 'about' })).toBe('about')
+    expect(recall({ tab: 'data', setup: true })).toBe('shortcuts')
+    expect(recall({ tab: 'data', setup: false })).toBeUndefined()
+    for (const dataPage of ['gone', 'toString', 7, null]) expect(recall({ tab: 'data', dataPage })).toBeUndefined()
+    expect(recall({ tab: 'map', dataPage: 'about', setup: true })).toBeUndefined()
   })
 
   it('starts from the beginning when nothing usable was saved', () => {
     expect(recallPlace()).toEqual(START)
-    for (const text of ['not json', '{"tab":"gone","part":7,"range":12,"mapRange":"soon","day":"soon","diary":{"part":"weeks","year":"20255","trip":"2025"},"at":1}', 'null']) {
+    for (const text of ['not json', '{"tab":"gone","part":7,"dataPage":"files","range":12,"mapRange":"soon","day":"soon","diary":{"part":"weeks","year":"20255","trip":"2025"},"at":1}', 'null']) {
       store.set('where-i-was', text)
       expect(recallPlace(2)).toEqual(START)
     }

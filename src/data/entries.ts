@@ -107,7 +107,7 @@ export function parseBackup(text: string): { backup?: Backup; problems: string[]
   try {
     raw = JSON.parse(text.replace(/^\uFEFF/, ''))
   } catch {
-    return { problems: ['This backup is damaged, so it was not used. Save a new one in the Data tab.'] }
+    return { problems: ['This backup is damaged, so it was not used. Save a new one under Names and notes in the Data tab.'] }
   }
   if (!isObject(raw) || (raw.backup !== MARKER && !OLD_MARKERS.includes(raw.backup as string)) || typeof raw.savedAt !== 'string' || Number.isNaN(Date.parse(raw.savedAt))) {
     return { problems: ['This file is not a backup from this app, so it was not used.'] }

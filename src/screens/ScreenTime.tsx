@@ -3,7 +3,7 @@ import { bucketTable, DailyBars } from '../charts/DailyBars'
 import type { DayKey } from '../data/types'
 import type { Model } from '../model'
 import { buckets, bucketSize, changeOf, mean, weekendSplit, within } from '../stats/daily'
-import { formatDuration } from '../ui/format'
+import { counted, formatDuration } from '../ui/format'
 import { Card, Delta, Empty, NamedBars, Tile } from '../ui/parts'
 
 const TOP_APPS = 8
@@ -39,8 +39,8 @@ export function ScreenTime({ model, onDay }: { model: Model; onDay: (day: DayKey
       </Card>
 
       <div className="tiles">
-        <Tile label="Weekdays" value={averageOf(weekdays)} note={`${weekdays.length} days`} />
-        <Tile label="Weekends" value={averageOf(weekend)} note={`${weekend.length} days`} />
+        <Tile label="Weekdays" value={averageOf(weekdays)} note={weekdays.length ? counted(weekdays.length, 'day') : undefined} />
+        <Tile label="Weekends" value={averageOf(weekend)} note={weekend.length ? counted(weekend.length, 'day') : undefined} />
       </div>
 
       <Card title="Most used apps" table={{ head: ['App', 'A day'], rows: apps.map(a => [a.app, formatDuration(a.daily)]) }} note="Average for each day in this period.">

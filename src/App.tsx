@@ -2,19 +2,20 @@ import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState
 import { useSetting } from './data/settings'
 import type { DayKey } from './data/types'
 import { useDataset, useModel } from './model'
+import { DataPages } from './screens/DataPages'
 import { DataScreen } from './screens/DataScreen'
 import { Day } from './screens/Day'
 import { Diary } from './screens/Diary'
 import { FIRST_VIEW, MapScreen, type MapView } from './screens/MapScreen'
 import { NamePlaces, type Row } from './screens/NamePlaces'
-import { Setup } from './screens/Setup'
 import { Trends } from './screens/Trends'
 import type { Range } from './stats/daily'
 import { yearsOf, type PlaceRef } from './stats/diary'
 import { KeptHere, type Kept } from './ui/kept'
 import { LoadNotice, useFileLoader } from './ui/loader'
-import { Head, RangePicker, TAB_NAMES, TabBar, type Tab, type TrendsPart } from './ui/parts'
+import { Head, RangePicker, TAB_NAMES, TabBar, type DataPage, type Tab, type TrendsPart } from './ui/parts'
 import { recallPlace, rememberPlace, rememberWelcomed, wasWelcomed, type DiaryView } from './ui/place'
+import { StoredHere, useStored } from './ui/stored'
 import { useToday } from './ui/useToday'
 import { useWayBack } from './ui/wayBack'
 import { Welcome } from './ui/Welcome'
@@ -25,7 +26,7 @@ interface Here {
   part: TrendsPart
   day?: DayKey
   diary: DiaryView
-  setup: boolean
+  dataPage?: DataPage
   naming: boolean
   /** The places to name and which of them comes next. Kept as it is, also when one of them got its name somewhere else. */
   row?: Row
@@ -38,14 +39,15 @@ interface Here {
 
 export function App() {
   const data = useDataset()
+  const stored = useStored()
   const [last] = useState(() => recallPlace())
   const [range, setRange] = useState<Range | undefined>(last.range)
   // A map is about where someone has ever been, and Trends about how things are now. So each keeps a period of its own.
   const [mapRange, setMapRange] = useState<Range>(last.mapRange ?? 'all')
   const [tab, setTab] = useState<Tab>(last.tab)
   const [day, setDay] = useState<DayKey | undefined>(last.day)
-  // Two pages that lie on top of a tab: the guide for the shortcuts, and naming places one after the other.
-  const [setup, setSetup] = useState(last.setup)
+  // Pages that lie on top of a tab: the ones behind the rows of the Data tab, and naming places one after the other.
+  const [dataPage, setDataPage] = useState(last.dataPage)
   const [naming, setNaming] = useState(last.naming)
   const [row, setRow] = useState<Row>()
   const [guides, setGuides] = useState(last.guides)
@@ -59,11 +61,11 @@ export function App() {
   const [kept, setKept] = useState<Kept>(() => new Map())
   // The tab bar answers a tap at once. The page follows a moment later, because building a map or chart takes time, and
   // in one step, or something else would flash up on the way to it. Until then, the old page keeps what belongs to it.
-  const where = useMemo(() => ({ tab, setup, naming, trip, year, place }), [tab, setup, naming, trip, year, place])
+  const where = useMemo(() => ({ tab, dataPage, naming, trip, year, place }), [tab, dataPage, naming, trip, year, place])
   const target = useMemo(() => ({ where, day, diary, mapView, kept }), [where, day, diary, mapView, kept])
   const before = useDeferredValue(target)
   const page = before.where
-  const { tab: shown, setup: inSetup, naming: inNaming } = page
+  const { tab: shown, dataPage: onDataPage, naming: inNaming } = page
   const isHere = page === where
   const held = isHere ? target : before
   const diaryScroll = useRef(last.tab === 'diary' && !last.diary.trip && !last.diary.year ? last.scroll : 0)
@@ -85,14 +87,15 @@ export function App() {
   // A search is forgotten with the app, so its place in the list would lead somewhere else.
   const searched = shown === 'diary' && !trip && !year && Boolean(diary.text || place)
   useEffect(() => {
-    const save = () => rememberPlace({ tab: shown, part, diary: { part: diaryPart, year, trip }, range, mapRange, day, setup: inSetup, naming: inNaming, guides, scroll: searched ? 0 : scrolled.current ? scrollY : last.scroll })
+    const save = () => rememberPlace({ tab: shown, part, diary: { part: diaryPart, year, trip }, range, mapRange, day, dataPage: onDataPage, naming: inNaming, guides, scroll: searched ? 0 : scrolled.current ? scrollY : last.scroll })
     save()
     document.addEventListener('visibilitychange', save)
     return () => document.removeEventListener('visibilitychange', save)
-  }, [shown, part, diaryPart, trip, year, searched, range, mapRange, day, inSetup, inNaming, guides, last])
+  }, [shown, part, diaryPart, trip, year, searched, range, mapRange, day, onDataPage, inNaming, guides, last])
 
-  // Waits for the settings too, so glass never flashes up for someone who switched it off, and nothing moves.
-  const ready = Boolean(model) && solid !== undefined && streets !== undefined
+  // Waits for the settings and for what else is stored too, so glass never flashes up for someone who switched it off, and
+  // nothing moves.
+  const ready = Boolean(model) && solid !== undefined && streets !== undefined && stored !== undefined
   useEffect(() => {
     if (!ready || scrolled.current) return
     scrolled.current = true
@@ -104,10 +107,11 @@ export function App() {
   const goal = useRef<number>(undefined)
   const [arrivals, setArrivals] = useState(0)
   const arrived = useDeferredValue(arrivals)
-  const refocus = useRef(false)
+  /** What had the focus when the way to another page began, if the title should get it there. */
+  const focused = useRef<Element | null>(undefined)
   const arrive = (scroll = 0, onTitle = false) => {
     goal.current = scroll
-    refocus.current = onTitle
+    focused.current = onTitle ? document.activeElement : undefined
     setArrivals(n => n + 1)
   }
   useLayoutEffect(() => {
@@ -116,12 +120,14 @@ export function App() {
     if (!onList) scrollTo(0, goal.current)
     goal.current = undefined
     // What was tapped is gone with its page. A screen reader goes on from the title of the new one, and not from nowhere.
-    if (refocus.current) document.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true })
-    refocus.current = false
+    // On a busy phone that can take a second. Whoever has started something new by then, such as a name, keeps the focus.
+    const now = document.activeElement
+    if (focused.current !== undefined && (now === focused.current || now === document.body || !now)) document.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true })
+    focused.current = undefined
   }, [page, arrived])
 
   const way = useWayBack<Here>({
-    now: () => ({ tab, part, day, diary, setup, naming, row, map: mapView, kept, scroll: scrollY, listScroll: diaryScroll.current }),
+    now: () => ({ tab, part, day, diary, dataPage, naming, row, map: mapView, kept, scroll: scrollY, listScroll: diaryScroll.current }),
     goTo: here => {
       diaryScroll.current = here.listScroll
       setMapView(here.map)
@@ -130,13 +136,13 @@ export function App() {
       setPart(here.part)
       setDay(here.day)
       setDiary(here.diary)
-      setSetup(here.setup)
+      setDataPage(here.dataPage)
       setNaming(here.naming)
       setRow(here.row)
       arrive(here.scroll, true)
     },
     up: () => {
-      if (setup) setSetup(false)
+      if (dataPage) setDataPage(undefined)
       else if (naming) setNaming(false)
       else if (tab === 'diary') setDiary({ ...diary, ...(trip ? { trip: undefined } : year ? { year: undefined } : { place: undefined }) })
       setKept(new Map())
@@ -144,11 +150,11 @@ export function App() {
     },
   })
 
-  if (!model || !ready) return null
+  if (!model || !ready || !stored) return null
 
   const go = (next: Tab) => {
     if (loader.state.status === 'done') loader.dismiss()
-    const onTop = tab === 'diary' ? Boolean(trip || year) : setup || naming
+    const onTop = tab === 'diary' ? Boolean(trip || year) : Boolean(dataPage) || naming
     // As in Apple's apps, a tap on the open tab leads back to its first page, and there to the top. The Day tab has no
     // first page, so an opened day stays, and with it the way back to where it was opened.
     if (next === tab && !onTop) {
@@ -162,13 +168,13 @@ export function App() {
       setKept(new Map())
       if (next === tab) setDiary({ ...diary, trip: undefined, year: undefined, place: undefined })
       setTab(next)
-      setSetup(false)
+      setDataPage(undefined)
       setNaming(false)
       arrive()
     })
     // The diary was left with a trip or a year open, so the way back from it leads to the year and to the list.
     if (next === 'diary' && next !== tab) {
-      const below = (view: DiaryView): Here => ({ tab: 'diary', part, day, diary: view, setup: false, naming: false, map: FIRST_VIEW, kept: new Map(), scroll: 0, listScroll: diaryScroll.current })
+      const below = (view: DiaryView): Here => ({ tab: 'diary', part, day, diary: view, naming: false, map: FIRST_VIEW, kept: new Map(), scroll: 0, listScroll: diaryScroll.current })
       if (trip || year) way.open(() => {}, below({ ...diary, trip: undefined, year: undefined }))
       if (trip && year) way.open(() => {}, below({ ...diary, trip: undefined }))
     }
@@ -202,6 +208,17 @@ export function App() {
     setDiary({ part: 'days', text: '', place: at })
     setTab('diary')
   })
+  /** Everything was deleted. No tab may lead back to a day, a trip or a year of it. The page that says so stays. */
+  const forgetAll = () => {
+    if (loader.state.status === 'done') loader.dismiss()
+    way.forget()
+    diaryScroll.current = 0
+    setDay(undefined)
+    setDiary({ part: 'days', text: '' })
+    setRange(undefined)
+    setMapRange('all')
+    setMapView(FIRST_VIEW)
+  }
   const welcomed = (next?: Tab) => {
     rememberWelcomed()
     setWelcome(false)
@@ -231,14 +248,14 @@ export function App() {
     </>
   )
 
-  return (
+  const screen = (
     <KeptHere value={held.kept}>
       {/* Text fades out before it reaches the bars, so they stay readable. */}
       <div className="edge top" aria-hidden="true" />
       <div className="edge bottom" aria-hidden="true" />
       <main className="app">
         {loader.inputs}
-        {inSetup ? <Setup guides={guides} onGuides={setGuides} onBack={back} /> : inNaming ? <NamePlaces model={model} row={row} onRow={setRow} onBack={back} onDay={replay} /> : (
+        {onDataPage ? <DataPages page={onDataPage} model={model} loader={loader} guides={guides} onGuides={setGuides} onBack={back} onDeleted={forgetAll} /> : inNaming ? <NamePlaces model={model} row={row} onRow={setRow} onBack={back} onDay={replay} /> : (
           <>
             {/* The diary brings its own, because its menu follows the list. */}
             {shown !== 'diary' && (
@@ -252,13 +269,14 @@ export function App() {
             {shown === 'diary' && <Diary model={model} view={held.diary} today={today} onView={setDiary} onOpen={next => open(() => setDiary(next))} onBack={back} onDay={replay} onPlace={showPlace} scrollRef={diaryScroll} notes={notes} />}
             {shown === 'map' && <MapScreen model={model} view={held.mapView} onView={setMapView} onDay={replay} onPlace={showPlace} onNaming={() => open(() => { setRow(undefined); setNaming(true) })} notes={notes} />}
             {shown === 'trends' && <>{notes}<Trends model={model} part={part} onPart={setPart} onDay={replay} /></>}
-            {shown === 'data' && <>{notes}<DataScreen model={model} loader={loader} onSetup={() => open(() => setSetup(true))} /></>}
+            {shown === 'data' && <>{notes}<DataScreen model={model} loader={loader} onPage={next => open(() => setDataPage(next))} /></>}
           </>
         )}
       </main>
       <TabBar tab={tab} onChange={go} />
       {/* Only a first visit sees it: stored data of one's own never shows the made-up person. */}
-      {welcome && isSample && !inSetup && !inNaming && <Welcome onLookAround={() => welcomed()} onOwnData={() => welcomed('data')} />}
+      {welcome && isSample && !onDataPage && !inNaming && <Welcome onLookAround={() => welcomed()} onOwnData={() => welcomed('data')} />}
     </KeptHere>
   )
+  return <StoredHere value={stored}>{screen}</StoredHere>
 }

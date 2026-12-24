@@ -8,6 +8,7 @@ import { lastSeen, tellDay } from '../src/stats/day'
 import { daysAt, diaryOf, eventsFound, findDays, tellTrip, tripTitle } from '../src/stats/diary'
 import { mapBubbles } from '../src/stats/mapData'
 import { listed } from '../src/ui/format'
+import { plain } from './madeUp'
 
 const dataset = (part: Partial<Dataset>): Dataset => ({ isSample: false, days: [], points: [], screen: [], events: [], areaNames: [], spotNames: [], dayNotes: [], tripNames: [], hidden: [], ...part })
 const VIENNA = '48.2082 | 16.3738 | Vienna'
@@ -148,7 +149,7 @@ describe('moments from other shortcuts', () => {
     expect(problems).toEqual([])
     const m = buildModel(dataset({ points }))!
     const story = tellDay(m.data, `2026-03-${day}`, m.spots, m.spotOf)
-    return { sleeps: story.sleeps.map(s => [s.from, s.to]), moments: story.entries.filter(e => e.kind === 'moment').map(e => [e.minute, e.title, e.until, e.detail]) }
+    return { sleeps: story.sleeps.map(s => [s.from, s.to]), moments: story.entries.filter(e => e.kind === 'moment').map(e => [e.minute, e.title, e.until, e.detail && plain(e.detail)]) }
   }
 
   it('tell when someone went to sleep and woke up, over midnight', () => {

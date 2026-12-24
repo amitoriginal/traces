@@ -66,7 +66,7 @@ const outlineStyle = (theme: Theme, countries: FeatureCollection): StyleSpecific
 
 /**
  * The credits on the map: only the two its data needs. OpenFreeMap calls its own name optional, and it is named in the
- * Data tab, next to the street map switch.
+ * settings, next to the street map switch.
  */
 const CREDITS = '<a href="https://www.openmaptiles.org/" target="_blank">© OpenMapTiles</a> <a href="https://www.openstreetmap.org/copyright" target="_blank">© OpenStreetMap</a>'
 

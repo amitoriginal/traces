@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { formatDay } from '../data/dates'
 import { nameSpot, skipPlace } from '../data/db'
 import type { DayKey } from '../data/types'
@@ -11,6 +11,7 @@ import { counted, formatTripDays } from '../ui/format'
 import { NameForm } from '../ui/NameForm'
 import { Arrow, Card, Head } from '../ui/parts'
 import { Stage } from '../ui/Stage'
+import { StoredHere } from '../ui/stored'
 
 const DataMap = lazy(() => import('../map/DataMap'))
 /** Close enough to see single houses and the names of shops. */
@@ -20,7 +21,8 @@ const dateOf = (day: DayKey) => formatDay(day, { weekday: 'short', day: 'numeric
 
 /** What the Map says about places without a name, and the way to name them one after the other. */
 export function UnnamedCard({ model, onNaming }: { model: Model; onNaming: () => void }) {
-  const count = useMemo(() => unnamedPlaces(model).length, [model])
+  const { skipped } = useContext(StoredHere)
+  const count = useMemo(() => unnamedPlaces(model, skipped).length, [model, skipped])
   if (!count || model.data.isSample) return null
   return (
     <Card title="Places without a name">
@@ -39,7 +41,8 @@ export interface Row { places: Unnamed[]; at: number }
  * day, and a way back leads to the same place.
  */
 export function NamePlaces({ model, row, onRow, onBack, onDay }: { model: Model; row?: Row; onRow: (row: Row) => void; onBack: () => void; onDay: (day: DayKey) => void }) {
-  useEffect(() => { if (!row) onRow({ places: unnamedPlaces(model), at: 0 }) }, [row, model, onRow])
+  const { skipped } = useContext(StoredHere)
+  useEffect(() => { if (!row) onRow({ places: unnamedPlaces(model, skipped), at: 0 }) }, [row, model, skipped, onRow])
   return (
     <>
       <Head title="Name places" onBack={onBack} />

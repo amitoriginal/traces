@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useMemo, useState } from 'react'
 import { loadCityNames, type NameNear } from './data/cityNames'
-import { db, readHome, readSkipped } from './data/db'
+import { db, readHome } from './data/db'
 import { noEntries } from './data/entries'
 import { makeSample } from './data/sample'
 import { addDays, daysBetween, toDayKey } from './data/dates'
@@ -17,7 +17,7 @@ import { findSpots, type Spot } from './stats/spots'
 export function useDataset(): Dataset | undefined {
   const stored = useLiveQuery(async (): Promise<Dataset> => {
     try {
-      const [days, points, screen, events, areaNames, spotNames, dayNotes, tripNames, hidden, saved, home, skipped] = await Promise.all([
+      const [days, points, screen, events, areaNames, spotNames, dayNotes, tripNames, hidden, saved, home] = await Promise.all([
         db.days.orderBy('date').toArray(),
         db.points.orderBy('day').toArray(),
         db.screen.orderBy('date').toArray(),
@@ -29,9 +29,8 @@ export function useDataset(): Dataset | undefined {
         db.hidden.toArray(),
         db.meta.get('savedAt'),
         readHome(),
-        readSkipped(),
       ])
-      return { isSample: false, days, points, screen, events, areaNames, spotNames, dayNotes, tripNames, hidden, home, skipped, savedAt: saved?.value }
+      return { isSample: false, days, points, screen, events, areaNames, spotNames, dayNotes, tripNames, hidden, home, savedAt: saved?.value }
     } catch (error) {
       console.error('Stored data could not be opened', error)
       return { isSample: false, days: [], points: [], screen: [], events: [], ...noEntries() }

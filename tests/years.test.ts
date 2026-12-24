@@ -132,7 +132,7 @@ describe('places without a name', () => {
     ...saves(...run('2026-01-01', 10, day => at(day, ['09'], VIENNA)).flat(), ...run('2026-01-03', 4, day => at(day, ['12'], OFFICE)).flat(), ...at('2026-01-05', ['18', '19'], cafe)),
     ...photos(...shot('2026-01-08', 3, GRAZ)),
   ]
-  const named = (spotNames: Parameters<typeof modelOf>[0]['spotNames'], skipped: { lat: number; lon: number }[] = []) => unnamedPlaces(modelOf({ points, spotNames, skipped })).map(p => [p.spot.name, p.days.length, p.photos])
+  const named = (spotNames: Parameters<typeof modelOf>[0]['spotNames'], skipped: { lat: number; lon: number }[] = []) => unnamedPlaces(modelOf({ points, spotNames }), skipped).map(p => [p.spot.name, p.days.length, p.photos])
 
   it('come with the most days first, and of those with as many the latest', () => {
     expect(named([])).toEqual([['Place in Vienna', 10, 0], ['Place in Vienna', 4, 0], ['Place in Graz', 1, 3], ['Place in Vienna', 1, 0]])
@@ -147,6 +147,6 @@ describe('places without a name', () => {
 
   it('are no points of a track, and none of a photo from the future', () => {
     const more = [...points, ...parsePlaces(at('2026-01-09', ['10', '11'], '48.3000 | 16.5000').join('\n'), 'track').points, ...photos(...shot('2099-01-01', 2, SALZBURG))]
-    expect(unnamedPlaces(modelOf({ points: more, spotNames: [HOME] })).map(p => p.spot.name)).toEqual(['Place in Vienna', 'Place in Graz', 'Place in Vienna'])
+    expect(unnamedPlaces(modelOf({ points: more, spotNames: [HOME] }), []).map(p => p.spot.name)).toEqual(['Place in Vienna', 'Place in Graz', 'Place in Vienna'])
   })
 })

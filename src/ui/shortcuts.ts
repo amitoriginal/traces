@@ -2,7 +2,7 @@ import { isIsoDate } from '../data/dates'
 import type { DayKey } from '../data/types'
 
 /**
- * The app runs these shortcuts by their names, so the setup guide gives them exactly these names. Renaming one on the
+ * The app runs these shortcuts by their names, so the guides give them exactly these names. Renaming one on the
  * iPhone, or here, breaks its button.
  */
 export const SAVE_STEPS = 'Save steps'
@@ -11,6 +11,32 @@ export const SAVE_STEPS_YEAR = 'Save steps year'
 export const SAVE_SCREEN_TIME = 'Save screen time'
 /** Opens the Photos app at the first photo from a moment on. It saves nothing, and no picture comes into the app. */
 export const SHOW_PHOTOS = 'Show photos'
+
+/**
+ * Every shortcut and when it runs, for someone who has them all on the phone and wonders which one to tap. The page
+ * Shortcuts starts with this list. The guides below it (`src/screens/Shortcuts.tsx`) and docs/shortcuts.md say the same,
+ * and a test compares them.
+ */
+export const RUNS: { who: string; shortcuts: { name: string; when: string }[] }[] = [
+  {
+    who: 'You run these',
+    shortcuts: [
+      { name: SAVE_STEPS, when: 'About once a week, when the Data tab asks' },
+      { name: SAVE_STEPS_YEAR, when: 'Once for each year you want to see, and when the Data tab asks after a long break' },
+      { name: 'Save photos year', when: 'Once for each year you want to see, and after two weeks without Save photo places' },
+    ],
+  },
+  {
+    who: 'These run by themselves',
+    shortcuts: [
+      { name: 'Save places', when: 'Several times a day, and when you arrive or leave' },
+      { name: SAVE_SCREEN_TIME, when: 'Every morning at 11:00' },
+      { name: 'Save photo places', when: 'Every Sunday morning at 11:30' },
+      { name: 'Save calendar', when: 'Every evening, if you use the calendar' },
+    ],
+  },
+  { who: 'Traces runs this one', shortcuts: [{ name: SHOW_PHOTOS, when: 'When you tap its button on a day or a trip' }] },
+]
 
 /**
  * A link that opens the Shortcuts app and runs a shortcut, with a day or a moment as its input
@@ -24,6 +50,13 @@ export function runShortcut(name: string, day?: string) {
 
 /** The shortcuts that were started from the Data tab and whose files nobody loaded since, each with the day it was. */
 export type Started = Record<string, DayKey>
+
+/**
+ * What still waits after a load. Only a whole folder surely has the new files. Where a browser can't hand one over, files
+ * are chosen one by one, and then any that were read count.
+ */
+export const stillStarted = (started: Started, { filesRead, skipped }: { filesRead: number; skipped: number }, isWhole: boolean): Started =>
+  isWhole && (filesRead || skipped) ? {} : started
 
 const KEY = 'started-shortcuts'
 

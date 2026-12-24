@@ -2,7 +2,7 @@ import { isIsoDate } from '../data/dates'
 import type { DayKey } from '../data/types'
 import type { Range } from '../stats/daily'
 import type { PlaceRef } from '../stats/diary'
-import { DIARY_PARTS, RANGES, TAB_NAMES, TRENDS_PARTS, type DiaryPart, type Tab, type TrendsPart } from './parts'
+import { DATA_PAGES, DIARY_PARTS, RANGES, TAB_NAMES, TRENDS_PARTS, type DataPage, type DiaryPart, type Tab, type TrendsPart } from './parts'
 
 const KEY = 'where-i-was'
 /**
@@ -29,15 +29,16 @@ export interface Place {
   range?: Range
   mapRange?: Range
   day?: DayKey
-  setup: boolean
+  /** The page that is open on top of the Data tab. */
+  dataPage?: DataPage
   /** Whether places are being named one after the other. */
   naming: boolean
-  /** The guides that were unfolded in the setup steps. */
+  /** The guides for making shortcuts that were unfolded. */
   guides: string[]
   scroll: number
 }
 
-export const START: Place = { tab: 'day', part: 'overview', diary: { part: 'days' }, setup: false, naming: false, guides: [], scroll: 0 }
+export const START: Place = { tab: 'day', part: 'overview', diary: { part: 'days' }, naming: false, guides: [], scroll: 0 }
 
 /** What was saved can be from an older version, so every value is checked before it is used. */
 export function recallPlace(now = Date.now()): Place {
@@ -60,7 +61,9 @@ export function recallPlace(now = Date.now()): Place {
         ...(/^\d{4}$/.test(saved.diary?.year) ? { year: saved.diary.year } : {}),
         ...(typeof saved.diary?.trip === 'string' && isIsoDate(saved.diary.trip) ? { trip: saved.diary.trip } : {}),
       },
-      setup: saved.setup === true,
+      ...(kept.tab === 'data' && Object.hasOwn(DATA_PAGES, saved.dataPage) ? { dataPage: saved.dataPage } : {}),
+      // Until 24 December 2026, the guides were remembered as `setup`. Whoever had them open during that update finds them again.
+      ...(kept.tab === 'data' && saved.setup === true ? { dataPage: 'shortcuts' as const } : {}),
       naming: saved.naming === true,
       guides: Array.isArray(saved.guides) ? saved.guides.filter((g: unknown) => typeof g === 'string') : [],
       scroll: Number.isFinite(saved.scroll) ? saved.scroll : 0,

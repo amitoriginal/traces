@@ -44,7 +44,7 @@ It uses [OpenFreeMap](https://openfreemap.org) with the colorful Liberty style, 
   then falls back to its own country outlines.
 - **On from the start,** as the owner chose on 21 December 2026. Until then it was off at first, because the service
   sees which areas are viewed, in squares of about 2 km, with the time, the browser type and this app's web address.
-  The Data tab says so next to the switch, and switching it off stops every request to it.
+  The settings say so next to the switch, and switching it off stops every request to it.
 - **The credits show first** and fold at the first touch of the map or after one second. OpenStreetMap's
   [attribution rules](https://osmfoundation.org/wiki/Licence/Attribution_Guidelines) don't allow them to start
   folded: "The attribution format should not require individuals to interact with the map … to see the attribution."
@@ -67,10 +67,11 @@ map service that pointed to another server: before the change the requests arriv
 
 Privacy is why Traces exists, so the app says so before anything else. Three promises are written once, in
 `src/ui/Privacy.tsx`: the files stay on the iPhone, they stay in the person's own folder, and nothing tracks them. The
-welcome of a first visit leads with them, and they come back in the **Private by design** card below **About Traces**,
-at the end of the Data tab, the only card tinted in the app's green.
+welcome of a first visit leads with them, and they come back in the **Private by design** card on the page **About
+Traces**. The card and the row that leads to it, at the end of the Data tab, are the only ones tinted in the app's green, so
+privacy stays in sight there.
 
-The street map, the one outside address, is explained in the Data tab's Street map card and not among the promises,
+The street map, the one outside address, is explained in the Street map card of the settings and not among the promises,
 as the owner chose on 22 December 2026. A map whose streets were switched off shows the same text when it offers to
 turn them on (`src/map/MapFrame.tsx`). So no promise says that every other website is blocked, which wouldn't be true next to a street map
 that is on from the start. The app doesn't link to its code or name GitHub Pages, also the owner's choice; the README
@@ -155,7 +156,7 @@ frosted pane, a hairline of half a pixel, a thin line of light inside it and a w
   of a chosen item and a little larger. Only transforms move it, so it stays smooth while the next screen is being built.
 - **Apple's own parts stay.** The period menu, the switches and the slider are the iPhone's own controls, so they look
   like the rest of the phone.
-- **A switch for plain bars.** Safari doesn't tell a page about Reduce Transparency, so there is a switch on the Data tab.
+- **A switch for plain bars.** Safari doesn't tell a page about Reduce Transparency, so there is a switch in the settings.
   Increase Contrast is respected by itself.
 
 The highlight that travels and magnifies is inspired by [Liquid Glass UI](https://liquidglass.onemorethink.dev/) and by
@@ -212,8 +213,10 @@ hardly ever happens, and there is no reload button. The owner missed it on 23 De
 - **The button stands next to the title of every tab, and only when a new version waits.** One tap switches to it and
   loads the page again, on the same tab and with the same data (`src/ui/update.ts`). Pages with a way back, such as a
   trip, go without it.
-- **Check for updates** stands below the version at the end of the Data tab. It says when this is the newest version, and
-  when there is no connection.
+- **It is a small capsule,** as in the App Store: 32 px high, without an icon, with a touch area of 44. The first one was
+  as high as the menus at the edge, and next to a title that shrinks while scrolling the owner found it too big.
+- **Check for updates** stands below the version on the page About Traces. It says when this is the newest version, and
+  when there is no connection. The row that leads there shows the version, or that a new one is ready.
 - **It compares the versions first** (`version.json`). Safari downloads an app again when only the certificate of its
   website has changed, and then the button would change nothing.
 - **If the switch fails,** which others have seen in Safari, the copy on the phone is thrown away after four seconds and
@@ -258,8 +261,38 @@ when the phone is more likely to be in use than at 6:00. When the newest saved d
 Data tab shows the next day, with a button that hands Save screen time that day. A gap before the newest saved day
 gets no button and shows only in Last 30 days. The logic is `catchUp` in `src/data/catchUp.ts`.
 
+With all of them on the phone, the owner no longer knew which one to run when, and asked for an overview on 24 December
+2026. The page **Shortcuts** behind the Data tab starts with **When each shortcut runs**, sorted by who runs them, because
+the answer is short: most run by themselves, and only Save steps comes up again and again.
+
 Turned down: starting either one whenever an everyday app is opened. The phone is surely unlocked then, but the
 shortcut runs many times a day.
+
+## The Data tab holds what is needed every week
+
+It had grown to ten parts on more than three screens, from loading files to deleting everything. On 24 December 2026 the
+owner asked to arrange it by the latest guidelines. Read that day:
+
+| Guideline | What it says | Here |
+|---|---|---|
+| Apple on [layout](https://developer.apple.com/design/human-interface-guidelines/layout), renewed on 9 September 2026 | The most important first, related things together, the rest in nested views | The tab loads the folder, says what is missing, and shows how complete the last 30 days are |
+| Apple on [settings](https://developer.apple.com/design/human-interface-guidelines/settings) | Options that rarely change have an area of their own, and there are few of them | Settings, with two switches |
+| Nielsen Norman Group on [showing details later](https://www.nngroup.com/articles/progressive-disclosure/) | A few things first, no more than two levels, and labels that tell what lies behind them | Five rows that lead to pages: Shortcuts, Loaded files, Names and notes, Settings, About Traces |
+| Android on [settings](https://developer.android.com/design/ui/mobile/guides/patterns/settings) | A row shows how things stand, its page has the same name, and what is about the app stands apart | "7 files, 1 with a problem", and About Traces in a card of its own |
+| Nielsen Norman Group on [confirming](https://www.nngroup.com/articles/confirmation-dialog/), reviewed in August 2026 | The question names what goes, and the buttons say what they do | Deleting counts the files, names and notes, and offers **Delete everything** and **Keep my data** |
+
+- **Pages and not folds.** What unfolds in the middle of a long page pushes everything else away. A page has a title, room,
+  and a way back that a swipe already knows.
+- **One button to load.** Whoever can pick the folder never needs to choose single files, so that moved to Loaded files.
+  An iPhone from before iOS 18.4 can't hand over a folder and gets a button for files instead.
+- **Deleting promises nothing.** The app can't know whether a backup reached the folder, so the question says *if* it is
+  there. Days that only stood in files someone removed from the folder can't come back at all. The app notes when a load
+  finds files gone (`filesGone`) and says so. An independent review caught both on 24 December 2026.
+- **The answer has to be meant.** It counts only after half a second, or a double tap would give it, and not while files
+  are being read, because those would be stored right after.
+- **The names of pages are written once** (`DATA_PAGES` in `src/ui/parts.tsx`), for the row and the title.
+- **Titles keep small letters after the first word,** as everywhere in the app, although Apple's own lists capitalize each
+  word since iOS 26.
 
 ## Loading skips files that haven't changed
 
@@ -267,8 +300,8 @@ A year of shortcuts leaves about 850 small files in the folder, and every load r
 22 December 2026 a file read before is skipped when its size and the moment of its last change are the same, the reader
 is the same (`READER` in `src/data/parse.ts`), and it had no problem. Every save changes the size or that moment, so an
 updated file is always read. A browser that gives no moment of change gets every file read, and **Read all files
-again** in the Data tab reads them all anyway. Loading a whole folder also forgets the files deleted from it, so the
-Data tab stops listing them, while what they added stays.
+again** under Loaded files reads them all anyway. Loading a whole folder also forgets the files deleted from it, so
+Loaded files stops listing them, while what they added stays.
 
 The blue box at the top of the Data tab also says when names and notes changed since the last backup, or have no backup yet, with the button
 that saves one, because the card that said so sits far down the tab.
@@ -378,7 +411,7 @@ and there it took the place of the button "See a year earlier".
 - **An ordinary day** only shows below a day that someone chose to look at, as the way a year back. A day at a place of
   every week is an ordinary one. Otherwise the gym would fill nearly every date.
 - **Everything can be hidden,** because not every memory is welcome: the day, its trip, or every day at a place. Undo
-  stands right below, and the Data tab lists what is hidden. The diary keeps all of it, but no star speaks of a hidden
+  stands right below, and the page Names and notes lists what is hidden. The diary keeps all of it, but no star speaks of a hidden
   place or names a hidden day. On a day marked as sick only someone's own words count, and not the long night.
 - **What is hidden is the place itself,** found again as the closest one to its position (`src/stats/hidden.ts`). A circle
   around it was tried first. With a café next door to home, it hid every day at home as well.
@@ -452,6 +485,20 @@ to different nights or rides, so a sleep ends after 16 hours at most and a ride 
 passed, also over a flight or a clock change. A night says "after going to sleep" and not "of sleep", because the phone
 only knows when it was told so.
 
+## The story of a day stays short
+
+Screen time hour by hour gave up to sixteen lines a day under **What happened**, and the places and moments got lost
+between them. Since 24 December 2026, hours that follow each other are one line, up to the next place, photo or moment,
+or to two quiet hours in a row (`joinHours` in `src/stats/day.ts`). It counts all the time in between, also a quiet hour,
+which never had a line of its own. **Show each hour** brings them back, because the owner chose to save hour by hour.
+
+- **Each place offers its name once a day,** where it comes up first. The same button under every visit only repeated itself.
+- **A number never parts from its unit.** Times and durations use a space that doesn't break, or "PM" stood alone on a line.
+- **Places without a name say when it was** in the list below the Map. Twelve rows of "Place near Graz" told nothing. In a
+  past year it says "Last in 2025 on", because someone may have been there since.
+- **A usual week says between what the others lie.** "A typical week for you", next to "27% below your usual", sounded like
+  the opposite.
+
 ## Photos stay in Photos
 
 Traces knows when and where photos were taken, and never sees a picture. The button on a day and on a trip hands the
@@ -495,7 +542,7 @@ were cheap to change while only one shortcut existed, and would have been expens
 empty at the new address and was filled again from the folder, and backups that carry the old name still load. GitHub
 forwards the old repository page, but not the old web address.
 
-The name and icon appear only where someone meets the app, and at the end of the Data tab, whose version is the time
+The name and icon appear only where someone meets the app, and on the page About Traces, whose version is the time
 the running copy was built, in the phone's own time. A first visit opens with a welcome screen, once and only while
 the sample data is shown, the way Apple's own apps greet: the icon, the name, *Where the days go*, one line on what
 the app does, its three privacy promises, and two buttons, *Look around* and *Use my own data*. A small welcome above
