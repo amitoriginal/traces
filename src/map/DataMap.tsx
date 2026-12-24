@@ -28,13 +28,15 @@ interface DataMapProps {
   color: string
   chosen?: string
   focus?: { lat: number; lon: number }
+  /** How far the map zooms in on a single one of them. */
+  closest?: number
   onChoose: (bubble: Bubble) => void
   onMove: (window: MapWindow) => void
 }
 
 /** Circles whose area shows the value, so twice the value looks twice as large. */
-export default function DataMap({ bubbles, areas, color, chosen, focus, onChoose, onMove }: DataMapProps) {
-  const base = useBaseMap(areas, { closest: CLOSEST })
+export default function DataMap({ bubbles, areas, color, chosen, focus, closest = CLOSEST, onChoose, onMove }: DataMapProps) {
+  const base = useBaseMap(areas, { closest })
   const { view, streets, fit, flyTo, reveal } = base
   const moved = useRef(onMove)
   const choose = useRef(onChoose)
@@ -159,8 +161,8 @@ export default function DataMap({ bubbles, areas, color, chosen, focus, onChoose
     // Once for each tap, and not again when the map is replaced.
     if (!view || !focus || visited.current === focus) return
     visited.current = focus
-    flyTo(focus, CLOSEST)
-  }, [view, focus, flyTo])
+    flyTo(focus, closest)
+  }, [view, focus, flyTo, closest])
 
   return <MapFrame base={base} />
 }

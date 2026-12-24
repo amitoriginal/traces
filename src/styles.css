@@ -298,7 +298,9 @@ dd {
     animation-range: 0 72px;
   }
 
+  /* Not there at the top, nor on a page too short to scroll, where the animation never runs. */
   .edge.top {
+    opacity: 0;
     animation: appear linear both;
     animation-timeline: scroll(root);
     animation-range: 0 40px;
@@ -314,6 +316,10 @@ dd {
 @keyframes appear {
   from {
     opacity: 0;
+  }
+
+  to {
+    opacity: 1;
   }
 }
 
@@ -753,8 +759,14 @@ a.button {
   color: var(--critical);
 }
 
-.button:disabled {
+.button:disabled,
+.button[aria-disabled='true'] {
   opacity: 0.5;
+}
+
+/* The arrow at the end of a row still takes the focus, but no touch, so it doesn't look pressed either. */
+button[aria-disabled='true'] {
+  pointer-events: none;
 }
 
 /* A small button that looks 32 px high, but takes touches over 44. */
@@ -2153,7 +2165,7 @@ html:not(.native-switch) .switch input:checked::after {
   background: var(--track);
 }
 
-.day-picker button:disabled {
+.day-picker button[aria-disabled='true'] {
   opacity: 0.3;
 }
 
@@ -2624,8 +2636,9 @@ html:not(.native-switch) .switch input:checked::after {
   color: var(--good);
 }
 
-/* The heading takes the focus only so a screen reader goes on from there. It can't be pressed, so it needs no ring. */
-.card-head h2:focus {
+/* A title takes the focus only so a screen reader goes on from there. It can't be pressed, so it needs no ring. */
+h1:focus,
+h2:focus {
   outline: none;
 }
 
@@ -2706,6 +2719,22 @@ html:not(.native-switch) .switch input:checked::after {
 .month > .trip-days + .list,
 .month > .trip-days + .trip-days {
   margin-top: 12px;
+}
+
+/* The heading of a year opens the year. */
+.year-head {
+  margin-bottom: 4px;
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+.year-head > span {
+  flex: 1;
+}
+
+.year-head > svg {
+  flex: none;
+  color: var(--ink-2);
 }
 
 .trip-days > .list {

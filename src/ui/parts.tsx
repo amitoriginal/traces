@@ -1,8 +1,16 @@
-import { useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import type { Change, Range } from '../stats/daily'
+import { keepDrafts } from './drafts'
 import { formatPercent } from './format'
+import { useKept } from './kept'
 import { LensRow } from './LensRow'
 import { switchToUpdate, useUpdate } from './update'
+
+/** Switching loads the page again, so a note that is still open is saved first. */
+export const update = async () => {
+  await keepDrafts()
+  switchToUpdate()
+}
 
 /** Stands next to the title of every tab, but only when a new version waits. */
 function UpdateButton() {
@@ -10,7 +18,7 @@ function UpdateButton() {
   return (
     <span role="status">
       {ready && (
-        <button className="button glass update" onClick={switchToUpdate} aria-label="Update to the new version">
+        <button className="button glass update" onClick={update} aria-label="Update to the new version">
           <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 9a6 6 0 1 1-1.800-4.300L15 6.500M15 2.500v4h-4" /></svg>
           Update
         </button>
@@ -25,7 +33,7 @@ export function Head({ title, sample, onBack, children }: { title: string; sampl
     <header className={onBack ? 'head back' : 'head'}>
       {onBack && <button className="button glass" onClick={onBack} aria-label="Back"><Chevron to="left" /></button>}
       <div className="head-title">
-        <h1>{title}</h1>
+        <h1 tabIndex={-1}>{title}</h1>
         {sample && <span className="tag">Sample</span>}
       </div>
       {!onBack && <UpdateButton />}
@@ -38,13 +46,13 @@ export interface TableData { head: string[]; rows: string[][] }
 
 /** A card with a chart. Every chart can also be read as a table. */
 export function Card({ title, table, note, children }: { title: string; table?: TableData; note?: ReactNode; children: ReactNode }) {
-  const [asTable, setAsTable] = useState(false)
+  const [asTable, setAsTable] = useKept(`${title} as a table`, false)
   return (
     <section className="card">
       <div className="card-head">
         <h2>{title}</h2>
         {table && (
-          <button className="text-button" onClick={() => setAsTable(v => !v)}>{asTable ? 'Show chart' : 'Show table'}</button>
+          <button className="text-button" onClick={() => setAsTable(!asTable)}>{asTable ? 'Show chart' : 'Show table'}</button>
         )}
       </div>
       {asTable && table ? (
@@ -72,6 +80,14 @@ export const Chevron = ({ to }: { to?: 'left' | 'right' }) => (
   <svg width={to ? 20 : 12} height={to ? 20 : 12} viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth={to ? 1.5 : 2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={to === 'left' ? 'M7.500 2.500 4 6l3.500 3.500' : to === 'right' ? 'M4.500 2.500 8 6l-3.500 3.500' : 'M2.500 4.500 6 8l3.500-3.500'} /></svg>
 )
 
+/**
+ * A step to the one before or after. At the end of the row it is gray and does nothing, but it stays a button that can
+ * have the focus. One that is switched off loses it, and a screen reader would start again at the top of the page.
+ */
+export function Arrow({ to, label, isEnd = false, onClick, className }: { to: 'left' | 'right'; label: string; isEnd?: boolean; onClick: () => void; className?: string }) {
+  return <button className={className} aria-label={label} aria-disabled={isEnd} onClick={isEnd ? undefined : onClick}><Chevron to={to} /></button>
+}
+
 /** One value that opens the phone's own menu. For a setting, where a row of tabs would look like more screens. */
 export function Select({ label, options, value, onChange, floating }: { label: string; options: [string, string][]; value: string; onChange: (v: string) => void; floating?: boolean }) {
   return (
@@ -84,9 +100,11 @@ export function Select({ label, options, value, onChange, floating }: { label: s
   )
 }
 
-export function RangePicker({ value, onChange }: { value: Range; onChange: (r: Range) => void }) {
-  const options = RANGES.map(([range, name]): [string, string] => [String(range), name])
-  return <Select floating label="Period" options={options} value={String(value)} onChange={v => onChange(RANGES.find(([range]) => String(range) === v)![0])} />
+/** The Map also offers each calendar year, once there is more than one. */
+export function RangePicker({ value, years = [], onChange }: { value: Range; years?: string[]; onChange: (r: Range) => void }) {
+  const listed = years.length > 1 || years.includes(String(value)) ? years : []
+  const options = [...RANGES.map(([range, name]): [string, string] => [String(range), name]), ...listed.map((year): [string, string] => [year, year])]
+  return <Select floating label="Period" options={options} value={String(value)} onChange={v => onChange(RANGES.find(([range]) => String(range) === v)?.[0] ?? (v as Range))} />
 }
 
 /**

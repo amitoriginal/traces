@@ -1,16 +1,18 @@
 import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { flushSync } from 'react-dom'
-import { daysBetween, formatDay } from '../data/dates'
+import { formatDay } from '../data/dates'
 import { KIND_NAMES } from '../data/entries'
 import type { DayKey } from '../data/types'
 import type { Model } from '../model'
 import type { Trip } from '../stats/cities'
-import { daysAt, eventsFound, findDays, specialFor, tripTitle, type DiaryDay } from '../stats/diary'
+import { daysAt, eventsFound, findDays, specialFor, tripTitle, yearsOf, type DiaryDay, type PlaceRef } from '../stats/diary'
 import { DayRow } from '../ui/DayRow'
 import { formatCount, formatTripDays } from '../ui/format'
 import { Chevron, Choice, DIARY_PARTS, Head, Select } from '../ui/parts'
 import type { DiaryView } from '../ui/place'
+import { TripRows } from '../ui/TripRows'
 import { TripPage } from './Trip'
+import { YearPage } from './Year'
 
 /** So many months are drawn at first, and again each time the end of the list comes near. Ten years at once take seconds. */
 const MONTHS = 3
@@ -19,25 +21,34 @@ const AHEAD = 1600
 
 const monthOf = (day: DayKey) => day.slice(0, 7)
 const fullDate = (day: DayKey) => formatDay(day, { day: 'numeric', month: 'short', year: 'numeric' })
-const counted = (n: number, word: string) => `${formatCount(n)} ${n === 1 ? word : `${word}s`}`
 
 interface DiaryProps {
   model: Model
   view: DiaryView
+  today: DayKey
   onView: (view: DiaryView) => void
+  /** Opens a trip or a year on top of what is shown, and leaves it again. */
+  onOpen: (view: DiaryView) => void
+  onBack: () => void
   onDay: (day: DayKey) => void
+  onPlace: (place: PlaceRef) => void
   /** How far the list was scrolled, so it can be left for a day or a trip and found again as it was. */
   scrollRef: RefObject<number>
   notes: ReactNode
 }
 
-/** All days as a list to scroll and search, or one trip. */
+/** All days as a list to scroll and search, one trip, or one year. */
 export function Diary(props: DiaryProps) {
-  const { model, view, onView, onDay } = props
+  const { model, view, today, onView, onOpen, onBack, onDay, onPlace } = props
   const diary = model.diary()
   const trip = view.trip ? model.tripOf(view.trip) : undefined
-  if (!trip) return <DiaryList {...props} diary={diary} />
-  return <TripPage key={trip.from} model={model} diary={diary} trip={trip} onTrip={t => onView({ ...view, trip: t.from })} onBack={() => onView({ ...view, trip: undefined })} onDay={onDay} />
+  const years = yearsOf(model.daysWithData)
+  if (trip) return <TripPage model={model} diary={diary} trip={trip} onTrip={t => onView({ ...view, trip: t.from })} onBack={onBack} onDay={onDay} />
+  if (view.year && years.includes(view.year)) {
+    return <YearPage model={model} diary={diary} year={view.year} years={years} today={today} onYear={year => onView({ ...view, year })} onBack={onBack} onDay={onDay} onTrip={t => onOpen({ ...view, trip: t.from })} onPlace={onPlace} />
+  }
+  // A list of its own for each place, so going back from one to all days finds the place where that one was left.
+  return <DiaryList key={view.place ? `${view.place.kind} ${view.place.id}` : 'all'} {...props} diary={diary} />
 }
 
 /** A trip of several days, above the first of them that the list shows. */
@@ -69,28 +80,21 @@ function Month({ month, days, text, model, onDay, onTrip }: { month: string; day
   )
 }
 
-function Trips({ trips, diary, model, onTrip }: { trips: Trip[]; diary: DiaryDay[]; model: Model; onTrip: (trip: Trip) => void }) {
-  const photos = useMemo(() => {
-    const count = new Map<Trip, number>()
-    for (const d of diary) if (d.trip) count.set(d.trip, (count.get(d.trip) ?? 0) + d.photos)
-    return count
-  }, [diary])
-  return [...Map.groupBy(trips, t => t.from.slice(0, 4))].map(([year, list]) => (
+/** The trips of each year, below a heading that opens the year itself. A year without any trip has a page too. */
+function Trips({ trips, years, diary, model, onTrip, onYear }: { trips: Trip[]; years: string[]; diary: DiaryDay[]; model: Model; onTrip: (trip: Trip) => void; onYear: (year: string) => void }) {
+  const byYear = Map.groupBy(trips, t => t.from.slice(0, 4))
+  const withPlaces = new Set([...model.areaOfDay.keys()].map(day => day.slice(0, 4)))
+  const sayNone = (year: string) => {
+    // Without any place, nobody knows whether there were trips.
+    if (!withPlaces.has(year)) return 'No places are known.'
+    // Each trip is listed once, but the page of this year has it too.
+    const over = trips.find(t => t.from < year && t.to >= year)
+    return over ? `Only the trip over New Year, listed under ${over.from.slice(0, 4)}.` : 'No trips.'
+  }
+  return years.map(year => (
     <section key={year} className="card">
-      <h2>{year}</h2>
-      <ul className="list">
-        {list.map(t => (
-          <li key={t.from}>
-            <button className="plain-row split" onClick={() => onTrip(t)}>
-              <span>
-                <b>{tripTitle(t, model)}</b>
-                <small className="small">{[formatTripDays(t), counted(daysBetween(t.from, t.to) + 1, 'day'), photos.get(t) ? counted(photos.get(t)!, 'photo') : ''].filter(Boolean).join(' · ')}</small>
-              </span>
-              <Chevron to="right" />
-            </button>
-          </li>
-        ))}
-      </ul>
+      <h2><button className="plain-row split year-head" aria-label={`The year ${year}`} onClick={() => onYear(year)}><span>{year}</span><Chevron to="right" /></button></h2>
+      {byYear.has(year) ? <TripRows trips={byYear.get(year)!} diary={diary} model={model} onTrip={onTrip} /> : <p className="small">{sayNone(year)}</p>}
     </section>
   ))
 }
@@ -104,7 +108,7 @@ function placeShown({ areas, spots }: Model, place: DiaryView['place']) {
   return spot && (kind && kind.toLowerCase() !== spot.name.toLowerCase() ? `${spot.name}, ${kind}` : spot.name)
 }
 
-function DiaryList({ model, diary, view, onView, onDay, scrollRef, notes }: DiaryProps & { diary: DiaryDay[] }) {
+function DiaryList({ model, diary, view, onView, onOpen, onDay, scrollRef, notes }: DiaryProps & { diary: DiaryDay[] }) {
   // The field answers every key at once. The list follows a moment later.
   const text = useDeferredValue(view.text).trim()
   const place = placeShown(model, view.place)
@@ -171,7 +175,9 @@ function DiaryList({ model, diary, view, onView, onDay, scrollRef, notes }: Diar
     if (at + MONTHS > most) flushSync(() => drawMonths(at + MONTHS))
     list.current?.querySelector(`[data-month="${month}"]`)?.scrollIntoView({ block: 'start' })
   }
-  const onTrip = (trip: Trip) => onView({ ...view, trip: trip.from })
+  const onTrip = (trip: Trip) => onOpen({ ...view, trip: trip.from })
+  // With a search or a place, only the years that have something of it.
+  const years = place !== undefined || text ? [...new Set(trips.map(t => t.from.slice(0, 4)))] : yearsOf(model.daysWithData)
   const month = months.some(([m]) => m === inView) ? inView! : months[0]?.[0]
   const facts = days.length > 0 && [
     [formatCount(days.length), days.length === 1 ? 'day' : 'days'],
@@ -211,9 +217,12 @@ function DiaryList({ model, diary, view, onView, onDay, scrollRef, notes }: Diar
       )}
       {showsDays
         ? <><div ref={list}>{months.slice(0, most).map(([m, list]) => <Month key={m} month={m} days={list} text={text} model={model} onDay={onDay} onTrip={onTrip} />)}</div><div ref={end} /></>
-        : trips.length > 0
-          ? <Trips trips={trips} diary={diary} model={model} onTrip={onTrip} />
-          : days.length > 0 && <section className="card"><p>No trips here. <span className="small">A trip is one or more days in a row away from the cities you live in.</span></p></section>}
+        : (
+          <>
+            <Trips trips={trips} years={years} diary={diary} model={model} onTrip={onTrip} onYear={year => onOpen({ ...view, year })} />
+            {!trips.length && days.length > 0 && <section className="card"><p>No trips here. <span className="small">A trip is one or more days in a row away from the cities you live in.</span></p></section>}
+          </>
+        )}
     </>
   )
 }

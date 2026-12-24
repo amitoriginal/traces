@@ -44,8 +44,8 @@ paths:
 - The phone holds real data in the `traces` database. To change its tables, add a new `this.version(n)` in
   `db.ts` and leave the older ones alone. Never rename it: the app's storage would start empty, as it did once, when
   the app moved to its new address and name.
-- `db.meta` also holds settings, and deleting the loaded data keeps those. The home city is there too, but it says where
-  someone lives, so it is deleted with the data. Compare tables by name, because
+- `db.meta` also holds settings, and deleting the loaded data keeps those. The home city and the places that need no name
+  are there too, but they say where someone lives and goes, so they are deleted with the data. Compare tables by name, because
   `db.tables` does not contain the same object as `db.meta`.
 - Names and notes (`areaNames`, `spotNames`, `dayNotes`, `tripNames`, `hidden` and the home city) change only through the writers
   in `db.ts`. Each one calls `touch()`, and the time it keeps (`entriesChangedAt`) decides whether a backup may replace

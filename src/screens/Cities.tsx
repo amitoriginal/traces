@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { Hours, WeekDays, WeekLines } from '../charts/WeekStrips'
 import { addDays, formatClock, formatDay, isWeekend } from '../data/dates'
 import { chooseHome } from '../data/db'
@@ -10,7 +10,8 @@ import { journeysBetween, minutesByKind, minutesPer, partsOf, partsWithin, photo
 import { mean, type DayValue } from '../stats/daily'
 import { DAY_MINUTES } from '../stats/day'
 import { formatCount, formatDuration, formatSpan, listed } from '../ui/format'
-import { Card, Chevron, Empty, Select } from '../ui/parts'
+import { useKept } from '../ui/kept'
+import { Arrow, Card, Empty, Select } from '../ui/parts'
 
 /** A year of lines still fits on a phone. */
 const MOST_WEEKS = 53
@@ -29,22 +30,27 @@ const daysIn = (cities: City[]) => listed(cities.map(({ area, days }) => `${days
 /** An average, and how many days it comes from. Not every day has every measure. */
 interface Average { value: number; days: number }
 
-/** One measure in each city, as bars of the same scale. */
-function Versus({ title, cities, value, show }: { title: string; cities: City[]; value: (days: DayKey[]) => Average | undefined; show: (value: number) => string }) {
-  const rows = cities.map(c => {
+interface Measure { title: string; cities: City[]; value: (days: DayKey[]) => Average | undefined; show: (value: number) => string }
+
+/** Whether a measure is known in two cities at least. With one there is nothing to compare. */
+const canCompare = ({ cities, value }: Pick<Measure, 'cities' | 'value'>) => cities.filter(c => value(c.days)).length > 1
+
+/** One measure in each city that has it, as bars of the same scale. */
+function Versus({ title, cities, value, show }: Measure) {
+  if (!canCompare({ cities, value })) return null
+  const rows = cities.flatMap(c => {
     const found = value(c.days)
-    return { ...c, value: found?.value, few: found && found.days < FEW_DAYS && found.days < c.days.length ? found.days : undefined }
+    return found ? [{ ...c, value: found.value, few: found.days < FEW_DAYS && found.days < c.days.length ? found.days : undefined }] : []
   })
-  const max = Math.max(...rows.map(r => r.value ?? 0))
-  if (rows.every(r => r.value === undefined)) return null
+  const max = Math.max(...rows.map(r => r.value))
   return (
     <div className="versus">
       <h3>{title}</h3>
       <ul className="bars">
         {rows.map(r => (
           <li key={r.area.id}>
-            <div className="row"><span>{r.area.name}{r.few && <small className="small"> from only {dayCount(r.few)}</small>}</span><b>{r.value === undefined ? 'No data' : show(r.value)}</b></div>
-            <div className="track" aria-hidden="true">{r.value !== undefined && <i style={{ width: `${max ? (r.value / max) * 100 : 0}%`, background: r.color }} />}</div>
+            <div className="row"><span>{r.area.name}{r.few && <small className="small"> from only {dayCount(r.few)}</small>}</span><b>{show(r.value)}</b></div>
+            <div className="track" aria-hidden="true"><i style={{ width: `${max ? (r.value / max) * 100 : 0}%`, background: r.color }} /></div>
           </li>
         ))}
       </ul>
@@ -63,22 +69,21 @@ function usualTimes(parts: TypicalPart[]) {
 
 /** A day as colored places, with the same in words below. */
 function TypicalDay({ city, parts, nameOf }: { city: City; parts: TypicalPart[]; nameOf: (spot: string) => string }) {
+  if (!parts.some(p => p.spot)) return null
   const usual = [...Map.groupBy(parts.filter(p => p.spot), p => p.spot!)]
   const length = (of: TypicalPart[]) => of.reduce((sum, p) => sum + p.to - p.from, 0)
   usual.sort((a, b) => length(b[1]) - length(a[1]))
   const shade = (spot: string) => `spot-${Math.min(usual.findIndex(([id]) => id === spot), MOST_SPOTS)}`
   return (
     <div className="typical" style={{ ['--color' as string]: city.color }}>
-      <div className="split"><h3>{city.area.name}</h3><span className="small">{dayCount(city.days.length, 'whole day')}</span></div>
+      <div className="split"><h3>{city.area.name}</h3>{city.days.length > 0 && <span className="small">{dayCount(city.days.length, 'whole day')}</span>}</div>
       <div className="strip" aria-hidden="true">
         {parts.filter(p => p.spot).map(p => <i key={p.from} className={shade(p.spot!)} style={{ left: `${(p.from / DAY_MINUTES) * 100}%`, width: `calc(${((p.to - p.from) / DAY_MINUTES) * 100}% - 1px)` }} />)}
       </div>
       <Hours />
-      {usual.length ? (
-        <ul className="spots">
-          {usual.map(([spot, of]) => <li key={spot}><i className={shade(spot)} /><b>{nameOf(spot)}</b> {usualTimes(of)}</li>)}
-        </ul>
-      ) : <p className="small">Different from day to day, or not enough saves yet.</p>}
+      <ul className="spots">
+        {usual.map(([spot, of]) => <li key={spot}><i className={shade(spot)} /><b>{nameOf(spot)}</b> {usualTimes(of)}</li>)}
+      </ul>
     </div>
   )
 }
@@ -96,8 +101,8 @@ function Direction({ to, journeys }: { to: Area; journeys: Journey[] }) {
 
 /** A life between two cities: every week in colors, both cities side by side, and the way between them. */
 export function Cities({ model, onDay }: { model: Model; onDay: (day: DayKey) => void }) {
+  const [picked, setPicked] = useKept<DayKey | undefined>('week', undefined)
   const { data, period: p, areas, areaOfDay, areaOfSave, spots, spotOf, home, city, third, homeChosen, lastPlaceDay, steps, screen, daysWithData, marked, trips } = model
-  const [picked, setPicked] = useState<DayKey>()
   const saves = useMemo(() => savesOf(data.points, areaOfSave, spotOf), [data, areaOfSave, spotOf])
   const journeys = useMemo(() => (home && city ? journeysBetween(saves, home.id, city.id) : []), [saves, home, city])
   const ids = useMemo(() => ({ home: home?.id ?? '', city: city?.id, third: third?.id }), [home, city, third])
@@ -159,7 +164,20 @@ export function Cities({ model, onDay }: { model: Model; onDay: (day: DayKey) =>
   const usual = usualJourney(recent)
   const unnamed = [...new Set(cities.flatMap(c => typical.get(c.area.id)!.flatMap(part => part.spot ?? [])))].filter(id => !spots.get(id)!.named)
   const nameOf = (id: string) => (unnamed.includes(id) ? `Place ${unnamed.indexOf(id) + 1}` : spots.get(id)!.name)
-  const typicalDays = cities.map(c => <TypicalDay key={c.area.id} city={c} parts={typical.get(c.area.id)!} nameOf={nameOf} />)
+  const onWeekdaysToo: Measure = { title: 'Steps on weekdays', cities: onWeekdays, value: average(steps), show: formatCount }
+  const measures: Measure[] = [
+    { title: 'Steps a day', cities, value: average(steps), show: formatCount },
+    { title: 'Screen time a day', cities, value: average(screen), show: formatDuration },
+    { title: 'Photos a week', cities, value: photosAWeek, show: formatCount },
+  ].filter(canCompare)
+  const hasTypicalDay = cities.some(c => typical.get(c.area.id)!.some(part => part.spot))
+  // What stays away until there is something to show, and what it takes.
+  const missing = [
+    !city && 'With saves in a second city, both are compared here.',
+    city && !measures.length && 'Both cities side by side need whole days in each of them, with steps, screen time or photos.',
+    !hasTypicalDay && 'A typical day needs a few days with saves at the same hours.',
+    city && !recent.length && 'Journeys need a save in both cities, less than 18 hours apart, with no long stop on the way.',
+  ].filter(text => typeof text === 'string')
   const shortDay = (day: DayKey) => formatDay(day, { day: 'numeric', month: 'short' })
   const range = (monday: DayKey) => `${shortDay(monday)} to ${shortDay(addDays(monday, 6))}`
   const totals = (monday: DayKey) => minutesPer(inWeek(monday))
@@ -187,9 +205,9 @@ export function Cities({ model, onDay }: { model: Model; onDay: (day: DayKey) =>
       >
         <WeekLines weeks={weeks} parts={parts} chosen={week} onChoose={setPicked} />
         <div className="calendar-head week-head">
-          <button className="button" onClick={() => setPicked(weeks[at + 1])} disabled={!weeks[at + 1]} aria-label="Earlier week"><Chevron to="left" /></button>
+          <Arrow className="button" to="left" label="Earlier week" isEnd={!weeks[at + 1]} onClick={() => setPicked(weeks[at + 1])} />
           <h3 aria-live="polite">{range(week)}</h3>
-          <button className="button" onClick={() => setPicked(weeks[at - 1])} disabled={!weeks[at - 1]} aria-label="Later week"><Chevron to="right" /></button>
+          <Arrow className="button" to="right" label="Later week" isEnd={!weeks[at - 1]} onClick={() => setPicked(weeks[at - 1])} />
         </div>
         <WeekDays week={week} parts={parts} nameOf={nameOfPart} onOpen={onDay} hasDay={day => dayKeys.has(day)} />
         <dl className="week-key">
@@ -203,58 +221,60 @@ export function Cities({ model, onDay }: { model: Model; onDay: (day: DayKey) =>
         {namedTrips.map(t => <p key={t.from} className="small trip-line">Trip {tripSpan(t.from, t.to)}: <b>{t.name}</b></p>)}
       </Card>
 
-      {city ? (
+      {city && measures.length > 0 && (
         <Card title="Side by side">
           <p className="small">
             Averages of whole days: {daysIn(cities)}. Days with a journey count for both cities, so they are left out.{markedHere && ' So are the days you marked.'}
             {cities === both && !!visited?.days.length && ` With only ${dayCount(visited.days.length, 'whole day')} in this period, ${inSentence(visited.area)} is not compared.`}
           </p>
-          <Versus title="Steps a day" cities={cities} value={average(steps)} show={formatCount} />
-          <Versus title="Screen time a day" cities={cities} value={average(screen)} show={formatDuration} />
-          <Versus title="Photos a week" cities={cities} value={photosAWeek} show={formatCount} />
-          {atWeekend && (
+          {measures.map(m => <Versus key={m.title} {...m} />)}
+          {atWeekend && (!weekdaysThere || canCompare(onWeekdaysToo)) && (
             <div className="aside">
               <h3>Is it the city or the weekend?</h3>
               {weekdaysThere ? (
                 <>
                   <p className="small">You spend most weekends in {inSentence(atWeekend)}. These are only the weekdays: {daysIn(onWeekdays)}.</p>
-                  <Versus title="Steps on weekdays" cities={onWeekdays} value={average(steps)} show={formatCount} />
+                  <Versus {...onWeekdaysToo} />
                 </>
               ) : <p className="small">You spend most weekends in {inSentence(atWeekend)}, and there was no whole weekday there in this period. So the city and the weekend cannot be told apart.</p>}
             </div>
           )}
         </Card>
-      ) : <Card title="Side by side"><p className="small">There was only one city in the last 12 months. As soon as there are saves in a second one, both are compared here.</p></Card>}
+      )}
 
-      <Card title="A typical day" note={`Where you are on at least half of the days. At other times it changes from day to day.${unnamed.length ? ' Name your places in the Day or Map tab to see their names here.' : ''}`}>
-        {typicalDays}
-      </Card>
+      {hasTypicalDay && (
+        <Card title="A typical day" note={`Where you are on at least half of the days. At other times it changes from day to day.${unnamed.length ? ' Name your places in the Day or Map tab to see their names here.' : ''}`}>
+          {cities.map(c => <TypicalDay key={c.area.id} city={c} parts={typical.get(c.area.id)!} nameOf={nameOf} />)}
+        </Card>
+      )}
 
-      {city && (
+      {city && recent.length > 0 && (
         <Card title={`Between ${inSentence(home)} and ${inSentence(city)}`} note="Counted from the last save in one city to the first in the other, so the real journey can be shorter. With a save when you leave and when you arrive, it is exact.">
-          {recent.length ? (
-            <>
-              <dl className="facts">
-                {usual && <div><dd>{formatSpan(usual.minutes)}</dd><dt>usual journey</dt></div>}
-                <div><dd>{formatSpan(recent.reduce((sum, j) => sum + j.minutes, 0))}</dd><dt>on the way, in {recent.length} {recent.length === 1 ? 'journey' : 'journeys'}</dt></div>
-              </dl>
-              {usual && <ul className="list directions">{[home, city].map(to => <Direction key={to.id} to={to} journeys={recent.filter(j => j.to === to.id)} />)}</ul>}
-              <h3 className="list-title">Recent journeys</h3>
-              <ul className="list">
-                {recent.slice(0, MOST_JOURNEYS).map(j => (
-                  <li key={j.left.at}>
-                    <button className="plain-row split" onClick={() => onDay(j.left.day)}>
-                      <span>
-                        {formatDay(j.left.day, { weekday: 'short', day: 'numeric', month: 'short' })}, to {inSentence(j.to === home.id ? home : city)}
-                        <small className="small">{formatClock(j.left.at % DAY_MINUTES)} to {formatClock(j.arrived.at % DAY_MINUTES)}</small>
-                      </span>
-                      <b>{formatSpan(j.minutes)}</b>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </>
-          ) : <p className="small">No journey in this period could be timed. That takes a save on both ends, less than 18 hours apart, and no long stop on the way.</p>}
+          <dl className="facts">
+            {usual && <div><dd>{formatSpan(usual.minutes)}</dd><dt>usual journey</dt></div>}
+            <div><dd>{formatSpan(recent.reduce((sum, j) => sum + j.minutes, 0))}</dd><dt>on the way, in {recent.length} {recent.length === 1 ? 'journey' : 'journeys'}</dt></div>
+          </dl>
+          {usual && <ul className="list directions">{[home, city].map(to => <Direction key={to.id} to={to} journeys={recent.filter(j => j.to === to.id)} />)}</ul>}
+          <h3 className="list-title">Recent journeys</h3>
+          <ul className="list">
+            {recent.slice(0, MOST_JOURNEYS).map(j => (
+              <li key={j.left.at}>
+                <button className="plain-row split" onClick={() => onDay(j.left.day)}>
+                  <span>
+                    {formatDay(j.left.day, { weekday: 'short', day: 'numeric', month: 'short' })}, to {inSentence(j.to === home.id ? home : city)}
+                    <small className="small">{formatClock(j.left.at % DAY_MINUTES)} to {formatClock(j.arrived.at % DAY_MINUTES)}</small>
+                  </span>
+                  <b>{formatSpan(j.minutes)}</b>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+
+      {missing.length > 0 && (
+        <Card title="With more saves">
+          <ul className="list">{missing.map(text => <li key={text} className="small">{text}</li>)}</ul>
         </Card>
       )}
 

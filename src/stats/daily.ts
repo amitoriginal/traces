@@ -1,7 +1,8 @@
 import { addDays, daysBetween, isWeekend, toDayKey, weekday, weekStart } from '../data/dates'
 import type { Dataset, DayKey, PlacePoint } from '../data/types'
 
-export type Range = 30 | 90 | 365 | 'all'
+/** So many days up to the last full one, everything, or a calendar year such as '2025'. */
+export type Range = 30 | 90 | 365 | 'all' | `${number}`
 export interface DayValue { date: DayKey; value: number }
 
 export const mean = (values: number[]) => values.reduce((sum, v) => sum + v, 0) / values.length
@@ -33,11 +34,32 @@ export function lastFullDay(data: Dataset, today = toDayKey(new Date())): DayKey
   return last === data.savedAt?.slice(0, 10) ? addDays(last, -1) : last
 }
 
-export interface Period { from: DayKey; to: DayKey; days: number }
+export interface Period {
+  from: DayKey
+  to: DayKey
+  days: number
+  /** The last day of a calendar year, which its places never go past. */
+  end?: DayKey
+}
 
 export function period(range: Range, to: DayKey, firstDay: DayKey): Period {
+  if (typeof range === 'string' && range !== 'all') {
+    const [from, end] = [`${range}-01-01`, `${range}-12-31`]
+    // This year only goes as far as its days are over. A year that has none of them yet keeps its first one.
+    const last = end < to ? end : to > from ? to : from
+    return { from, to: last, days: daysBetween(from, last) + 1, end }
+  }
   const days = range === 'all' ? Math.max(1, daysBetween(firstDay, to) + 1) : range
   return { from: addDays(to, 1 - days), to, days }
+}
+
+/**
+ * The last day of a period for places. They need no full day, so a period that runs up to now goes on to the last save.
+ * On the first of January the last full day still belongs to the old year, and the new day must not.
+ */
+export function lastPlaceIn({ to, end }: Period, lastDay: DayKey, lastPlaceDay: DayKey): DayKey {
+  const last = to === lastDay ? lastPlaceDay : to
+  return end && last > end ? end : last
 }
 
 export const within = <T extends { date: DayKey }>(rows: T[], p: Period) => rows.filter(r => r.date >= p.from && r.date <= p.to)

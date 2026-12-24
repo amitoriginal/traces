@@ -130,4 +130,6 @@ export interface Dataset extends Entries {
   events: CalendarEvent[]
   /** When the newest Health file was written on the phone. */
   savedAt?: string
+  /** Where the places are that need no name, as the person said. */
+  skipped?: { lat: number; lon: number }[]
 }

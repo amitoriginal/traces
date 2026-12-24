@@ -2,6 +2,8 @@
 paths:
   - "src/screens/Diary.tsx"
   - "src/screens/Trip.tsx"
+  - "src/screens/Year.tsx"
+  - "src/stats/year.ts"
   - "src/ui/DayRow.tsx"
   - "src/stats/diary.ts"
   - "src/stats/moments.ts"
@@ -49,12 +51,13 @@ day different* and *On this day*.
 
 ## Also
 
-- `tests/review4.test.ts` and `tests/review5.test.ts` hold what independent reviews found here. Each test fails without its
+- `tests/review4.test.ts` to `tests/review6.test.ts` hold what independent reviews found here. Each test fails without its
   fix. `tests/limits.test.ts` holds the limits below which a star says nothing, and `tests/madeUp.ts` the made-up person.
 - A test that passes says little until it fails with the code broken on purpose. Break the line and look.
 - The days at a place must be the ones the Map counts. `tests/diary.test.ts` compares the two for every place of the sample.
-- Everything that leads into the diary goes through `showTrip` and `showPlace` in `src/App.tsx`. A tap on the open tab
-  leaves a trip or a place first, and goes to the top after that.
+- Everything that leads into the diary goes through `showTrip`, `showPlace` or `onOpen` in `src/App.tsx`, so a swipe leads
+  back. A tap on the open Diary tab leaves a trip, a year or a place first, and goes to the top after that.
+- The last full day belongs to the old year on the first of January. Use `lastPlaceIn` for the end of a period of places.
 - A day's line stays short: areas, named places, numbers, and the note cut to a few lines. Of many names only four are
   listed, and the rest is counted.
 

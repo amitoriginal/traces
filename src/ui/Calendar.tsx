@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { addDays, daysOfMonth, formatDay, monthsOf, weekday } from '../data/dates'
 import type { DayKey } from '../data/types'
-import { Chevron, Select } from './parts'
+import { Arrow, Select } from './parts'
 import { useToday } from './useToday'
 
 const MONDAY = '2024-01-01'
@@ -35,9 +35,9 @@ export function Calendar({ day, days, withMap, onPick, onClose }: { day: DayKey;
   return (
     <section ref={panel} className="calendar glass panel" aria-label="Choose a day">
       <div className="calendar-head">
-        <button className="button" onClick={() => setMonth(months[at + 1])} disabled={!months[at + 1]} aria-label="Earlier month"><Chevron to="left" /></button>
+        <Arrow className="button" to="left" label="Earlier month" isEnd={!months[at + 1]} onClick={() => setMonth(months[at + 1])} />
         <Select label="Month" value={month} options={months.map(m => [m, formatDay(`${m}-01`, { month: 'long', year: 'numeric' })])} onChange={setMonth} />
-        <button className="button" onClick={() => setMonth(months[at - 1])} disabled={!months[at - 1]} aria-label="Later month"><Chevron to="right" /></button>
+        <Arrow className="button" to="right" label="Later month" isEnd={!months[at - 1]} onClick={() => setMonth(months[at - 1])} />
       </div>
       <div className="calendar-grid">
         {WEEKDAYS.map(name => <span key={name} aria-hidden="true">{name}</span>)}

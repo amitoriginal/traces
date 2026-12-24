@@ -1,8 +1,9 @@
-import { useLayoutEffect, useRef, useState, type MouseEvent } from 'react'
+import { useLayoutEffect, useRef, type MouseEvent } from 'react'
 import { addDays, formatDay, weekStart } from '../data/dates'
 import type { DayKey } from '../data/types'
 import { DayReadout } from '../ui/DayReadout'
 import { formatCount } from '../ui/format'
+import { useKept } from '../ui/kept'
 
 const LEVELS = [2500, 5000, 7500, 10000]
 const LEVEL_NAMES = ['under 2,500', 'to 5,000', 'to 7,500', 'to 10,000', 'more']
@@ -10,15 +11,18 @@ const levelOf = (steps: number) => 1 + LEVELS.filter(limit => steps >= limit).le
 
 /** One square per day for the last year, darker (or brighter, in dark mode) for more steps. */
 export function YearGrid({ steps, lastDay, placeOf, onOpen }: { steps: Map<DayKey, number>; lastDay: DayKey; placeOf: (day: DayKey) => string | undefined; onOpen: (day: DayKey) => void }) {
-  const [picked, setPicked] = useState<DayKey>()
+  const [picked, setPicked] = useKept<DayKey | undefined>('day in the grid', undefined)
   const scroller = useRef<HTMLDivElement>(null)
   const first = weekStart(addDays(lastDay, -364))
   // Falls back to the newest day, also when loading new files moves the picked one out of view.
   const chosen = picked && picked >= first && picked <= lastDay ? picked : lastDay
 
-  // Starts at the newest week. Older ones are a swipe away.
+  // Starts at the newest week, or at the day that was picked before someone went to look at it. The others are a swipe away.
   useLayoutEffect(() => {
-    if (scroller.current) scroller.current.scrollLeft = scroller.current.scrollWidth
+    const box = scroller.current
+    if (!box) return
+    const [square, frame] = [box.querySelector('.chosen')?.getBoundingClientRect(), box.getBoundingClientRect()]
+    if (square) box.scrollLeft += square.left - frame.left - frame.width / 2
   }, [lastDay])
 
   const weeks: DayKey[] = []

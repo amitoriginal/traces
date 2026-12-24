@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { backupSaved, chooseHome, db, deleteEverything, hide, loadFiles, markDay, nameSpot, nameTrip, readEntries, readHome, showAgain, writeNote } from '../src/data/db'
+import { backupSaved, chooseHome, db, deleteEverything, hide, loadFiles, markDay, nameSpot, nameTrip, readEntries, readHome, readSkipped, showAgain, skipPlace, writeNote } from '../src/data/db'
 import { READER } from '../src/data/parse'
 import { countEntries, toBackupText } from '../src/data/entries'
 import { readSetting, setSetting } from '../src/data/settings'
@@ -97,6 +97,17 @@ it('keeps good files when one cannot be opened', async () => {
   expect(result.filesRead).toBe(1)
   expect(result.problems[0].text).toContain('syncing')
   expect(await db.days.count()).toBe(1)
+})
+
+it('remembers which places need no name, until the data is deleted', async () => {
+  expect(await readSkipped()).toEqual([])
+  await skipPlace({ lat: 46.2, lon: 6.1 })
+  await skipPlace({ lat: 46.3, lon: 6.2 })
+  expect(await readSkipped()).toEqual([{ lat: 46.2, lon: 6.1 }, { lat: 46.3, lon: 6.2 }])
+  // Skipping is no change to the names and notes, so it asks for no new backup.
+  expect(await db.meta.get('entriesChangedAt')).toBeUndefined()
+  await deleteEverything()
+  expect(await readSkipped()).toEqual([])
 })
 
 it('remembers the home city, and forgets it together with the data', async () => {

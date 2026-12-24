@@ -9,6 +9,9 @@ export function listed(texts: string[], most = Infinity) {
 
 export const formatCount = (n: number) => Math.round(n).toLocaleString()
 
+/** A number with what it counts, such as "1 day" or "12 days". */
+export const counted = (n: number, one: string) => `${formatCount(n)} ${n === 1 ? one : `${one}s`}`
+
 export function formatDuration(seconds: number) {
   const minutes = Math.round(seconds / 60)
   return minutes < 60 ? `${minutes}m` : `${Math.floor(minutes / 60)}h ${String(minutes % 60).padStart(2, '0')}m`

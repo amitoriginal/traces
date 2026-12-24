@@ -172,6 +172,9 @@ The sizes and contrasts come from Apple's
 - **Day leaves one finger to the page.** A swipe on its map scrolls on, and two fingers move the map. On the Map screen
   the map is the point, so one finger moves it.
 - **No swipe to change the day.** Apple advises against extra gestures where buttons already do the job.
+- **The focus is never lost.** A button that goes away or is switched off takes it along, and a screen reader then starts
+  again at the top. So an opened page starts at its title, and the arrow at the end of a row turns gray but stays a button
+  (`Arrow` in `src/ui/parts.tsx`).
 
 ## A few fixed questions instead of every possible pattern
 
@@ -291,6 +294,10 @@ other file.
 - **A kind saves as soon as it is picked,** like Mark the day, as the owner chose on 23 December 2026. It needed Save
   before, and a kind picked without it was lost. A name still needs Save, but one that is typed when a kind is picked is
   saved along with it.
+- **A note is kept when its field or its page is left,** or when the app is put away, because an iPhone may close it there
+  without a word. The Update button waits until it is stored (`src/ui/drafts.ts`). Only Cancel throws away what was typed,
+  and it brings back the note that was there when the form was opened. A draft of its own was the other way, but then there
+  would be two versions of one note.
 - **A place without a name is called by its kind.** That name follows to another kind, and None takes it away while the
   form is open. A name the person gave always stays (`nameWithKind` in `src/data/entries.ts`).
 
@@ -302,8 +309,8 @@ trip, moments such as sleep on the timeline, and the way to a day's photos.
 
 - **A tab of its own.** The list is another way to choose a day, but it is long, and it has to stay where someone left it.
   With it there are five tabs, as many as Apple's own tab bar shows on an iPhone before it hides some under More.
-- **It comes back to where it was left.** Whoever opens a day from the list wants the next line afterwards. Every other
-  screen starts at the top.
+- **It comes back to where it was left.** Whoever opens a day from the list wants the next line afterwards. So the diary
+  keeps its place even when another tab was opened in between. The other tabs then start at the top.
 - **A few months are drawn at a time** (`src/screens/Diary.tsx`). All days at once took over half a second for one year
   in Safari's engine on Windows, and a diary only grows. Three months are drawn first and more as the end comes near, so
   ten years open as fast as one.
@@ -317,8 +324,8 @@ trip, moments such as sleep on the timeline, and the way to a day's photos.
 - **A trip is told like a day** (`tellTrip` in `src/stats/diary.ts`): the same map and the same player, with its days run
   on in one line of time. Without a name, a trip is called by the areas it went to. Its steps and kilometers say for how
   many of its days they are known, and "so far" while the trip goes on.
-- **The search text is forgotten with the app.** Only the part of the diary and the open trip are remembered, because the
-  app keeps no loaded data outside its database.
+- **The search text is forgotten with the app.** Only the part of the diary and the open year and trip are remembered,
+  because the app keeps no loaded data outside its database.
 
 ## What made a day different
 
@@ -369,6 +376,66 @@ and there it took the place of the button "See a year earlier".
   place or names a hidden day. On a day marked as sick only someone's own words count, and not the long night.
 - **What is hidden is the place itself,** found again as the closest one to its position (`src/stats/hidden.ts`). A circle
   around it was tried first. With a café next door to home, it hid every day at home as well.
+
+## A page for each year
+
+The heading of a year in Diary, Trips opens the year: a map of its places, what it adds up to, its trips, the most of
+everything, the days that stood out, the places that were new, and where its days went (`src/stats/year.ts`). The owner
+chose it on 23 December 2026. In [a survey of 141 people](https://homes.cs.washington.edu/~jfogarty/publications/ubicomp2016.pdf)
+who log their location, those with a long log wanted to see months and years.
+
+- **A year without a trip has a heading too,** so every year with any day can be opened.
+- **The days that stood out** are those on which most stars came together. A star counts up to one year back, and one that
+  nothing has beaten counts double. Five are shown, and the rest behind a button.
+- **It says for how many days something is known.** Steps can be there for a whole year, and places for a third of it. A
+  year counts up to yesterday, or to its last day, also when the files end in June. The days since then are missing, and
+  not over. Without a single place, the page says nothing about trips.
+- **A year ends on 31 December,** even on the first of January, when the last full day still belongs to it and the newest
+  save doesn't.
+- **A trip over New Year** stands on the pages of both years, and its days count for the year they are in. The list of
+  trips has it once, under the year in which it began. First only that year had it, but then the next one could say
+  "0 trips" next to "6 days away".
+- **The Map can show a single year** as well, with every kind of data. It starts with all time since then, because a map is
+  about where someone has ever been, and 90 days hid every older trip. Trends keeps a period of its own.
+
+## The way back is the browser's
+
+A swipe from the left edge leads back in every iPhone app. On the Home Screen it follows the browser's history, and Traces
+never wrote anything there, so the gesture did nothing. Now every page that is opened from another one gets an entry
+(`src/ui/wayBack.ts`): a day, a trip, a year, the days at a place, naming places, and the guide. The back button of a
+browser works with it too.
+
+- **The entry holds only a number.** Where someone was stays in memory, because it can name a day or a place, and a browser
+  may write its history down.
+- **People come back to exactly where they were,** with the same part of Trends, the same place open on the Map, the same
+  lists unfolded, the same day picked in a chart, and scrolled as far as before. Another tab starts afresh.
+- **Nothing lies below a tab.** Another tab goes back to the first entry. Otherwise a swipe that starts at the edge of a
+  map would leave the tab by accident. A tap on the open Day tab keeps the day that was opened, and the way back from it,
+  because that tab has no first page to go to.
+- **Two quick taps on Back are one,** as in Apple's apps, where taps don't count while a page slides in. The page below has
+  its own Back button at the same place, so a double tap would skip that page.
+- **A step to the next day, trip or year** is no new page, so it takes one swipe to leave them all.
+- **After the app was loaded again** nobody remembers the way. The Back button on a page then closes that page.
+
+## Places are named one after the other, on the map
+
+Naming a place needs its day or its circle on the Map, one by one. Photos alone bring a hundred places without a name.
+The Map now leads from one to the next, the ones with the most days first (`src/screens/NamePlaces.tsx`).
+
+- **On the map and not in a list,** because nobody knows a place by "Place near Graz, 3 days". The map shows the street, the
+  places that have a name already, and one tap shows the day.
+- **The list is made once,** and the app keeps it while someone looks at a day. So naming a place, here or on its day,
+  doesn't move the others along, and the way back leads to the same one.
+- **The arrow saves a typed name too.** Everywhere else a name needs Save, but in a row of a hundred places the arrow feels
+  like "done".
+- **"Needs no name"** is remembered, so a hotel from years ago isn't asked about again. It is no entry of the person's and
+  needs no backup. It is kept with the loaded data and deleted with it, because it is a position.
+- **The keyboard stays away** until someone taps the field, or it would cover the map.
+
+## Only what is known is shown
+
+Cities had many parts that said "No data" while places were few. A part without data is left out now, and one card at the
+end says what the missing ones need. A comparison needs two cities that have the measure.
 
 ## Words from other shortcuts become moments
 

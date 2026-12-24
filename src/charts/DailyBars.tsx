@@ -2,11 +2,12 @@ import { BarChart, LineChart } from 'echarts/charts'
 import { GridComponent, TooltipComponent } from 'echarts/components'
 import { init, use as registerParts, type ECharts, type EChartsCoreOption } from 'echarts/core'
 import { SVGRenderer } from 'echarts/renderers'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { addDays, formatDay } from '../data/dates'
 import type { DayKey } from '../data/types'
 import type { Bucket, BucketSize } from '../stats/daily'
 import { DayReadout } from '../ui/DayReadout'
+import { useKept } from '../ui/kept'
 import type { TableData } from '../ui/parts'
 import { useTheme } from './theme'
 
@@ -70,12 +71,15 @@ export function DailyBars({ buckets, size, kind, format, axisFormat, axisStep, u
   const lineColor = theme[`${kind}-line`]
   // Only then is one bar one day, which can be averaged with its neighbors and opened.
   const hasAverage = size === 'day'
-  const [picked, setPicked] = useState<DayKey>()
+  const [picked, setPicked] = useKept<DayKey | undefined>(`day in ${kind}`, undefined)
   const pickedAt = hasAverage ? buckets.findIndex(b => b.start === picked) : -1
+  // The chart is made once and listens from then on, so it asks here what its bars are and how to pick one.
   const days = useRef<DayKey[]>([])
+  const pickDay = useRef(setPicked)
   useEffect(() => {
     days.current = hasAverage ? buckets.map(b => b.start) : []
-  }, [buckets, hasAverage])
+    pickDay.current = setPicked
+  }, [buckets, hasAverage, setPicked])
 
   const option = useMemo((): EChartsCoreOption => {
     const top = Math.max(...buckets.map(b => b.value ?? 0), axisStep)
@@ -157,7 +161,7 @@ export function DailyBars({ buckets, size, kind, format, axisFormat, axisStep, u
       const at = [event.offsetX, event.offsetY]
       if (!instance.containPixel({ gridIndex: 0 }, at)) return
       const day = days.current[Math.round(instance.convertFromPixel({ gridIndex: 0 }, at)[0])]
-      if (day) setPicked(day)
+      if (day) pickDay.current(day)
     }
     instance.getZr().on('click', pick)
     // A finger can slide along the bars until the right one is marked. A mouse only chooses with a click.

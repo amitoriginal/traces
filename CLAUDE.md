@@ -53,8 +53,8 @@ A push to `main` publishes the app to https://amitoriginal.github.io/traces/ (`.
   No lines inside it, no colored rims, and nothing that swings past its place. All of that was tried and looked like
   plastic. Cards, lists and charts stay solid. Only the one main button of a screen is blue (`.button.main`). The look
   comes from the `--glass-*` values in `src/styles.css`, so change it there and not on single buttons.
-- **Maps run behind the controls.** Day, Map and a trip's page show their map over the full width (`src/ui/Stage.tsx`), because glass
-  only looks like glass with something behind it.
+- **Maps run behind the controls.** Day, Map, the pages of a trip and a year, and naming places show their map over the
+  full width (`src/ui/Stage.tsx`), because glass only looks like glass with something behind it.
 - **Easy to touch and read.** Touch areas are 44 px, and never under 28. Text has 4.5:1 contrast, and bars, dots and
   circles have 3:1. Nothing is cut off with text at double size (`font-size: 34px` on `html`).
 - **Light and dark.** Check both at 402 × 874, the size of an iPhone 17. Colors are defined once, in
@@ -106,5 +106,7 @@ A push to `main` publishes the app to https://amitoriginal.github.io/traces/ (`.
   breaks the page when it is left. Write it in braces.
 - The app was called My Dashboard until 21 December 2026. Backups from then carry that name as their marker, so
   `parseBackup` keeps accepting it.
+- A page that is opened from another one goes through `open` in `src/App.tsx`, and a tab through `go`. Whatever sets the
+  state directly leaves the way back out of step, and a swipe then leads to the wrong place.
 - The icon is drawn in `public/icon.svg`. The PNGs next to it are exported from it at 180, 192 and 512 px, and the
   maskable one has the drawing at 78%, so Android can cut a circle out of it. Change them together.

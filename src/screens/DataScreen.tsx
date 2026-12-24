@@ -13,10 +13,10 @@ import { shareBackup } from '../ui/backup'
 import { BUILT } from '../built'
 import { formatMoment, formatVersion } from '../ui/format'
 import type { FileLoader } from '../ui/loader'
-import { Card, Glyph, Switch } from '../ui/parts'
+import { Card, Glyph, Switch, update } from '../ui/parts'
 import { Promises } from '../ui/Privacy'
 import { runShortcut, SAVE_SCREEN_TIME, SAVE_STEPS, SAVE_STEPS_YEAR } from '../ui/shortcuts'
-import { lookForUpdate, switchToUpdate, useUpdate, type UpdateState } from '../ui/update'
+import { lookForUpdate, useUpdate, type UpdateState } from '../ui/update'
 import { useToday } from '../ui/useToday'
 
 const DAYS = 30
@@ -37,7 +37,7 @@ function CheckForUpdates() {
     <>
       <p className="small" role="status">{UPDATE_WORDS[state]}</p>
       {state === 'ready'
-        ? <button className="button" onClick={switchToUpdate}>Update</button>
+        ? <button className="button" onClick={update}>Update</button>
         : <button className="button" onClick={lookForUpdate} disabled={state === 'looking' || state === 'downloading'}>Check for updates</button>}
     </>
   )

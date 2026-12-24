@@ -11,6 +11,7 @@ import { LensRow } from '../ui/LensRow'
 import { NameForm } from '../ui/NameForm'
 import { Card } from '../ui/parts'
 import { Stage } from '../ui/Stage'
+import { UnnamedCard } from './NamePlaces'
 
 const DataMap = lazy(() => import('../map/DataMap'))
 const MOST_CIRCLES = 40
@@ -26,11 +27,23 @@ const LAYERS: Record<Layer, { name: string; title: string; color: string; note: 
 const fullDay = (day: DayKey) => formatDay(day, { day: 'numeric', month: 'short', year: 'numeric' })
 const dayCount = (b: Bubble) => `${b.days} ${b.days === 1 ? 'day' : 'days'}`
 
-export function MapScreen({ model, onDay, onPlace, notes }: { model: Model; onDay: (day: DayKey) => void; onPlace: (place: PlaceRef) => void; notes?: ReactNode }) {
-  const [layer, setLayer] = useState<Layer>('time')
+/** What someone is looking at. The app keeps it, so the Map shows it again when they come back to it. */
+export interface MapView { layer: Layer; pick?: PlaceRef }
+export const FIRST_VIEW: MapView = { layer: 'time' }
+
+export function MapScreen({ model, view, onView, onDay, onPlace, onNaming, notes }: {
+  model: Model
+  view: MapView
+  onView: (view: MapView) => void
+  onDay: (day: DayKey) => void
+  onPlace: (place: PlaceRef) => void
+  onNaming: () => void
+  notes?: ReactNode
+}) {
+  const { layer, pick } = view
   const [seen, setSeen] = useState<MapWindow>()
-  const [pick, setPick] = useState<Pick<Bubble, 'id' | 'kind'>>()
-  const [focus, setFocus] = useState<{ lat: number; lon: number }>()
+  // The map moves to the place that was open when it was left.
+  const [focus, setFocus] = useState<{ lat: number; lon: number } | undefined>(() => pick && (pick.kind === 'spot' ? model.spots.get(pick.id) : model.areas.find(a => a.id === pick.id)))
   const [naming, setNaming] = useState(false)
 
   const close = seen?.close ?? false
@@ -47,7 +60,7 @@ export function MapScreen({ model, onDay, onPlace, notes }: { model: Model; onDa
   const shownKind = kind && KIND_NAMES[kind].toLowerCase() !== chosen!.name.toLowerCase() ? `${KIND_NAMES[kind]}, ` : ''
 
   const choose = (bubble: Bubble) => {
-    setPick({ id: bubble.id, kind: bubble.kind })
+    onView({ layer, pick: { id: bubble.id, kind: bubble.kind } })
     setNaming(false)
   }
 
@@ -59,7 +72,7 @@ export function MapScreen({ model, onDay, onPlace, notes }: { model: Model; onDa
             <DataMap bubbles={bubbles} areas={areas} color={about.color} chosen={chosen?.id} focus={focus} onChoose={choose} onMove={setSeen} />
           </Suspense>
         )}
-        top={<LensRow className="range layers glass" label="Show on the map" value={layer} onChange={setLayer} items={(Object.keys(LAYERS) as Layer[]).map(key => ({ key, content: <><i style={{ background: LAYERS[key].color }} />{LAYERS[key].name}</> }))} />}
+        top={<LensRow className="range layers glass" label="Show on the map" value={layer} onChange={next => onView({ ...view, layer: next })} items={(Object.keys(LAYERS) as Layer[]).map(key => ({ key, content: <><i style={{ background: LAYERS[key].color }} />{LAYERS[key].name}</> }))} />}
       >
         {chosen ? (
           <div>
@@ -104,6 +117,7 @@ export function MapScreen({ model, onDay, onPlace, notes }: { model: Model; onDa
           </ul>
         </Card>
       )}
+      <UnnamedCard model={model} onNaming={onNaming} />
     </>
   )
 }

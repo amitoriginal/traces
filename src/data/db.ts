@@ -265,6 +265,19 @@ export const nameTrip = ({ from, to }: { from: string; to: string }, name: strin
     await touch()
   })
 
+/**
+ * The places that someone chose not to name, so nobody asks about them again. That is no entry of theirs and needs no
+ * backup, but a position says where they were, so it is deleted with the loaded data.
+ */
+export async function readSkipped(): Promise<{ lat: number; lon: number }[]> {
+  return JSON.parse((await db.meta.get('skippedPlaces'))?.value ?? '[]')
+}
+
+export const skipPlace = ({ lat, lon }: { lat: number; lon: number }) =>
+  db.transaction('rw', db.meta, async () => {
+    await db.meta.put({ key: 'skippedPlaces', value: JSON.stringify([...await readSkipped(), { lat, lon }]) })
+  })
+
 /** Keeps something out of "On this day". */
 export const hide = (what: Hidden) =>
   db.transaction('rw', db.hidden, db.meta, async () => {
@@ -296,10 +309,10 @@ async function restore(backup: Backup) {
 export const backupSaved = (savedAt: string) => db.meta.put({ key: 'backupSavedAt', value: savedAt })
 
 export async function deleteEverything() {
-  // Settings are kept, because they are choices and not loaded data. The home city says where someone lives, so it goes
-  // too, and so do names, notes and the times of their last change and backup.
+  // Settings are kept, because they are choices and not loaded data. The home city and skipped places say where someone
+  // was, so they go too, and so do names, notes and the times of their last change and backup.
   await db.transaction('rw', db.tables, async () => {
     await Promise.all(db.tables.filter(t => t.name !== 'meta').map(t => t.clear()))
-    await db.meta.bulkDelete(['savedAt', 'loadedAt', 'home', 'entriesChangedAt', 'backupSavedAt'])
+    await db.meta.bulkDelete(['savedAt', 'loadedAt', 'home', 'entriesChangedAt', 'backupSavedAt', 'skippedPlaces'])
   })
 }

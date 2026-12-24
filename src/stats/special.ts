@@ -95,6 +95,9 @@ const AT_HOME = { from: 9 * 60, to: 20 * 60, apart: 390 }
 /** Someone who gets up for less than this, in minutes, is still in the same night. */
 const AWAKE = 120
 
+/** What a day with a first visit says before the names of the places. */
+export const NEW_HERE = 'New in Traces: '
+
 /** The visits to a place that are worth a word. */
 const ROUND = [10, 25, 50, 100, 200, 300, 400, 500, 1000]
 
@@ -270,7 +273,7 @@ export function specialsOf(model: Source, lines: Line[], savesOn: Map<DayKey, Sa
       const names = [...fresh]
       // "near Graz, Linz and Wels" instead of three times "near".
       const near = names.length > 1 && names.every(name => name.startsWith('near '))
-      say(l.day, 'first', daysBetween(placed[0].day, l.day), `New in Traces: ${near ? `near ${listed(names.map(name => name.slice(5)), 3)}` : listed(names, 3)}`)
+      say(l.day, 'first', daysBetween(placed[0].day, l.day), `${NEW_HERE}${near ? `near ${listed(names.map(name => name.slice(5)), 3)}` : listed(names, 3)}`)
     }
   }
 

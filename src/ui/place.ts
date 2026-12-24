@@ -11,8 +11,11 @@ const KEY = 'where-i-was'
  */
 const SHORT_BREAK = 3 * 60 * 60 * 1000
 
-/** What the Diary shows: days or trips, searched for a text, only those at one place, or a single trip by any of its days. */
-export interface DiaryView { part: DiaryPart; text: string; place?: PlaceRef; trip?: DayKey }
+/**
+ * What the Diary shows: days or trips, searched for a text, only those at one place, a single year such as '2025', or a
+ * single trip by any of its days. A trip can be opened from its year, and then lies on top of it.
+ */
+export interface DiaryView { part: DiaryPart; text: string; place?: PlaceRef; year?: string; trip?: DayKey }
 
 /**
  * Where someone is in the app. Holds no loaded data, only which screen, day and period were chosen. What was searched
@@ -21,16 +24,20 @@ export interface DiaryView { part: DiaryPart; text: string; place?: PlaceRef; tr
 export interface Place {
   tab: Tab
   part: TrendsPart
-  diary: Pick<DiaryView, 'part' | 'trip'>
+  diary: Pick<DiaryView, 'part' | 'year' | 'trip'>
+  /** The period of Trends, and the one of the Map, which starts with all time and can be a calendar year. */
   range?: Range
+  mapRange?: Range
   day?: DayKey
   setup: boolean
+  /** Whether places are being named one after the other. */
+  naming: boolean
   /** The guides that were unfolded in the setup steps. */
   guides: string[]
   scroll: number
 }
 
-export const START: Place = { tab: 'day', part: 'overview', diary: { part: 'days' }, setup: false, guides: [], scroll: 0 }
+export const START: Place = { tab: 'day', part: 'overview', diary: { part: 'days' }, setup: false, naming: false, guides: [], scroll: 0 }
 
 /** What was saved can be from an older version, so every value is checked before it is used. */
 export function recallPlace(now = Date.now()): Place {
@@ -46,9 +53,15 @@ export function recallPlace(now = Date.now()): Place {
     if (!(now - saved.at < SHORT_BREAK)) return kept
     return {
       ...kept,
+      ...(RANGES.some(([range]) => range === saved.mapRange) || /^\d{4}$/.test(saved.mapRange) ? { mapRange: saved.mapRange } : {}),
       ...(typeof saved.day === 'string' && isIsoDate(saved.day) ? { day: saved.day } : {}),
-      ...(typeof saved.diary?.trip === 'string' && isIsoDate(saved.diary.trip) ? { diary: { ...kept.diary, trip: saved.diary.trip } } : {}),
+      diary: {
+        ...kept.diary,
+        ...(/^\d{4}$/.test(saved.diary?.year) ? { year: saved.diary.year } : {}),
+        ...(typeof saved.diary?.trip === 'string' && isIsoDate(saved.diary.trip) ? { trip: saved.diary.trip } : {}),
+      },
       setup: saved.setup === true,
+      naming: saved.naming === true,
       guides: Array.isArray(saved.guides) ? saved.guides.filter((g: unknown) => typeof g === 'string') : [],
       scroll: Number.isFinite(saved.scroll) ? saved.scroll : 0,
     }

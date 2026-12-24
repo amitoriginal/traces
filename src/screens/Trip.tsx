@@ -9,7 +9,7 @@ import { tellTrip, tripTitle, type DiaryDay, type Total } from '../stats/diary'
 import { DayRow } from '../ui/DayRow'
 import { formatCount, formatTripDays } from '../ui/format'
 import { NameForm } from '../ui/NameForm'
-import { Chevron, Head } from '../ui/parts'
+import { Arrow, Head } from '../ui/parts'
 import { Replay, useReplay } from '../ui/Replay'
 import { runShortcut, SHOW_PHOTOS } from '../ui/shortcuts'
 import { Stage } from '../ui/Stage'
@@ -30,6 +30,13 @@ export function TripPage({ model, diary, trip, onTrip, onBack, onDay }: {
   const story = useMemo(() => tellTrip(model, trip, diary), [model, trip, diary])
   const replay = useReplay(story.length, Math.max(10, Math.round(story.length / TICKS)))
   const [naming, setNaming] = useState(false)
+  // Another trip starts afresh. The page itself stays, so the focus stays on the arrow that led to it.
+  const [shown, setShown] = useState(trip.from)
+  if (shown !== trip.from) {
+    setShown(trip.from)
+    replay.moveTo(story.length)
+    setNaming(false)
+  }
   // In braces, because newer browsers answer scrollTo with a promise, and React would take it for the effect's cleanup.
   useLayoutEffect(() => { scrollTo(0, 0) }, [])
 
@@ -59,9 +66,9 @@ export function TripPage({ model, diary, trip, onTrip, onBack, onDay }: {
         )}
         top={(
           <div className="day-picker glass">
-            <button onClick={() => onTrip(before)} disabled={!before} aria-label="Earlier trip"><Chevron to="left" /></button>
+            <Arrow to="left" label="Earlier trip" isEnd={!before} onClick={() => onTrip(before)} />
             <p className="day-title">{formatTripDays(trip, true)}</p>
-            <button onClick={() => onTrip(after)} disabled={!after} aria-label="Later trip"><Chevron to="right" /></button>
+            <Arrow to="right" label="Later trip" isEnd={!after} onClick={() => onTrip(after)} />
           </div>
         )}
       >

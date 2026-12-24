@@ -2,7 +2,7 @@ import { minutesOf } from '../data/dates'
 import type { DayKey } from '../data/types'
 import type { Model } from '../model'
 import { formatCount, formatDuration } from '../ui/format'
-import { mean, median, type DayValue } from './daily'
+import { lastPlaceIn, mean, median, type DayValue } from './daily'
 
 export type Layer = 'time' | 'steps' | 'screen' | 'photos'
 
@@ -29,10 +29,11 @@ const FEW_DAYS = 7
 const daysText = (n: number) => `${formatCount(n)} ${n === 1 ? 'day' : 'days'}`
 
 /** Adds up screen time where it happened: each hour belongs to the last place saved before that hour ended. */
-function screenByPlace(model: Model, from: DayKey, placeOf: (pointKey: string) => string) {
+function screenByPlace(model: Model, placeOf: (pointKey: string) => string) {
+  const { from, to } = model.period
   const perPlace = new Map<string, Map<DayKey, number>>()
-  const savesOn = Map.groupBy(model.data.points.filter(p => p.day >= from && p.source !== 'photo'), p => p.day)
-  const recordsOn = Map.groupBy(model.data.screen.filter(r => r.date >= from && r.date <= model.lastDay && r.byHour), r => r.date)
+  const savesOn = Map.groupBy(model.data.points.filter(p => p.day >= from && p.day <= to && p.source !== 'photo'), p => p.day)
+  const recordsOn = Map.groupBy(model.data.screen.filter(r => r.date >= from && r.date <= to && r.byHour), r => r.date)
   for (const [day, records] of recordsOn) {
     const saves = (savesOn.get(day) ?? []).map(p => ({ minute: minutesOf(p.time, p.source === 'track'), place: placeOf(p.key) })).sort((a, b) => a.minute - b.minute)
     for (let h = 0; h < 24; h++) {
@@ -53,8 +54,9 @@ function screenByPlace(model: Model, from: DayKey, placeOf: (pointKey: string) =
  */
 export function mapBubbles(model: Model, layer: Layer, close: boolean): Bubble[] {
   const { data, period: p, lastDay, areas, areaOfDay, areaOfSave, spots, spotOf, steps, screen, lastPlaceDay } = model
-  const inPeriod = data.points.filter(point => point.day >= p.from && point.day <= lastPlaceDay)
-  const hasHours = data.screen.some(r => r.byHour && r.date >= p.from && r.date <= lastDay)
+  const until = lastPlaceIn(p, lastDay, lastPlaceDay)
+  const inPeriod = data.points.filter(point => point.day >= p.from && point.day <= until)
+  const hasHours = data.screen.some(r => r.byHour && r.date >= p.from && r.date <= p.to)
   const useSpots = close && (layer === 'time' || layer === 'photos' || (layer === 'screen' && hasHours))
 
   const placeOf = (key: string) => (useSpots ? spotOf : areaOfSave).get(key)!
@@ -74,12 +76,12 @@ export function mapBubbles(model: Model, layer: Layer, close: boolean): Bubble[]
     const value = middle(days)
     values.set(id, { value, shown: `${show(value)} a day`, days: days.length, few: days.length < FEW_DAYS })
   }
-  const perArea = (series: DayValue[]) => Map.groupBy(series.filter(d => d.date >= p.from && areaOfDay.has(d.date)), d => areaOfDay.get(d.date)!)
+  const perArea = (series: DayValue[]) => Map.groupBy(series.filter(d => d.date >= p.from && d.date <= p.to && areaOfDay.has(d.date)), d => areaOfDay.get(d.date)!)
 
   if (layer === 'time') visits.forEach((v, id) => values.set(id, { value: v.days.size, shown: daysText(v.days.size), days: v.days.size, few: false }))
   if (layer === 'photos') visits.forEach((v, id) => v.photos && values.set(id, { value: v.photos, shown: `${formatCount(v.photos)} ${v.photos === 1 ? 'photo' : 'photos'}`, days: v.days.size, few: false }))
   if (layer === 'steps') perArea(steps).forEach((days, id) => average(id, days.map(d => d.value), median, v => `${formatCount(v)} steps`))
-  if (layer === 'screen' && hasHours) screenByPlace(model, p.from, placeOf).forEach((days, id) => average(id, [...days.values()], mean, formatDuration))
+  if (layer === 'screen' && hasHours) screenByPlace(model, placeOf).forEach((days, id) => average(id, [...days.values()], mean, formatDuration))
   if (layer === 'screen' && !hasHours) perArea(screen).forEach((days, id) => average(id, days.map(d => d.value), mean, formatDuration))
 
   const places = useSpots ? spots : new Map(areas.map(a => [a.id, a]))

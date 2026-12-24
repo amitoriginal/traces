@@ -21,7 +21,8 @@ you can look around before telling it anything about yourself.
   work and come back. The plot is thin, but the lead is excellent.
 - **Diary:** every day you've had, in one long list that you never had to write. Scroll through your months, or ask it
   when you were last in Madrid. Each trip gets a page with its own map, and pressing play on that is cheaper than going
-  again. Old photos fill in the years before the app existed, down to the city they were taken near.
+  again. Each year has a page too, with its trips, its longest walk and the days that stood out. Old photos fill in the
+  years before the app existed, down to the city they were taken near.
 - **Looking back:** a star marks the days that were different, such as your most steps since February, your first time in
   Graz or the earliest you've been up in months. Most days get no star, and nobody makes a fuss about it. The Day tab also
   brings up this date in earlier years. Whatever you'd rather not meet there again can be hidden.
@@ -31,7 +32,8 @@ you can look around before telling it anything about yourself.
   With a fourth, please consider going home.
 - **Trends:** finds patterns, such as walking more at weekends, and compares you with yourself in the same weeks of last
   year. When it doesn't have enough days to be sure, it says so. For a dashboard, that counts as character.
-- **Your own words:** name your places and say what they are, so it can count your hours at work. Write a note on a
+- **Your own words:** name your places and say what they are, so it can count your hours at work. The Map leads you from
+  one nameless place to the next, for evenings when nothing is on. Write a note on a
   day, mark the days you were on holiday or sick so they don't spoil the comparisons, and give a trip a name. The app
   can't tell that Tuesday was a fever, but it listens. A few taps save it all as a backup next to your other files.
 

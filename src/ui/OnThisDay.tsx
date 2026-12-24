@@ -5,6 +5,7 @@ import type { DayKey, Hidden } from '../data/types'
 import type { Model } from '../model'
 import { hideChoices, nameOfHidden, onThisDay, type Memory } from '../stats/onThisDay'
 import { DayWhat } from './DayRow'
+import { useKept } from './kept'
 
 /** Of more years than this, the older ones wait behind a button. */
 const MOST_YEARS = 3
@@ -47,7 +48,7 @@ function Year({ memory: { line, exact }, model, open, onOpen, onHide, onDay }: {
  */
 export function OnThisDay({ model, date, withOrdinary = false, onDay }: { model: Model; date: DayKey; withOrdinary?: boolean; onDay: (day: DayKey) => void }) {
   const memories = useMemo(() => onThisDay(model, model.diary(), date).filter(m => withOrdinary || !m.plain), [model, date, withOrdinary])
-  const [all, setAll] = useState(false)
+  const [all, setAll] = useKept(`all years of ${date}`, false)
   const [open, setOpen] = useState<DayKey>()
   const [hidden, setHidden] = useState<Hidden>()
   // Each of these buttons disappears once it was pressed. The focus needs a new place then, or a screen reader starts again

@@ -39,13 +39,13 @@ export function DayWhat({ line, special, also = [] }: { line: DiaryDay; special?
   )
 }
 
-/** One day as a line of the diary. */
-export function DayRow({ line, special = line.specials[0], also, onDay }: { line: DiaryDay; special?: Special; also?: string[]; onDay: (day: DayKey) => void }) {
+/** One day as a line of the diary. Below the heading of a month the weekday says enough, and elsewhere the month does. */
+export function DayRow({ line, special = line.specials[0], also, withMonth = false, onDay }: { line: DiaryDay; special?: Special; also?: string[]; withMonth?: boolean; onDay: (day: DayKey) => void }) {
   const { day } = line
   return (
     <li>
       <button className="plain-row day-row" onClick={() => onDay(day)}>
-        <span className="day-date"><small>{WEEKDAYS[weekday(day)]}</small> <b>{Number(day.slice(8))}</b></span>
+        <span className="day-date"><small>{withMonth ? formatDay(day, { month: 'short' }) : WEEKDAYS[weekday(day)]}</small> <b>{Number(day.slice(8))}</b></span>
         <DayWhat line={line} special={special} also={also} />
       </button>
     </li>

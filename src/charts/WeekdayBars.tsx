@@ -1,13 +1,13 @@
-import { useState } from 'react'
 import type { WeekdayStat } from '../stats/daily'
 import { formatCount } from '../ui/format'
+import { useKept } from '../ui/kept'
 
 export const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 
 /** A bar for the typical value of each weekday, with a line for the middle half of those days. */
 export function WeekdayBars({ pattern }: { pattern: WeekdayStat[] }) {
   const busiest = pattern.reduce((best, w) => (w.typical > best.typical ? w : best))
-  const [chosen, setChosen] = useState<number>()
+  const [chosen, setChosen] = useKept<number | undefined>('weekday', undefined)
   const top = Math.max(...pattern.map(w => w.high), 1) * 1.04
   const height = (value: number) => `${(value / top) * 100}%`
   const shown = pattern[chosen ?? busiest.weekday]

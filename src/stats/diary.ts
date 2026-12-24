@@ -85,6 +85,9 @@ export function diaryOf(model: Omit<Model, 'diary' | 'range' | 'period'>): Diary
   return lines.map(line => ({ ...line, specials: specials.get(line.day) ?? [] })).reverse()
 }
 
+/** Every year with any data, newest first. */
+export const yearsOf = (daysWithData: DayKey[]): string[] => [...new Set(daysWithData.map(d => d.slice(0, 4)))].reverse()
+
 const wordsOf = (text: string) => plain(text).split(/[\s,]+/).filter(Boolean)
 const isNumber = (word: string) => /^\d+$/.test(word)
 /** Whether a text contains a word. A number counts only as a word of its own, or 1 would find every "Q1" and "1:1". */

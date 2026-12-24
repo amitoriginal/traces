@@ -12,7 +12,7 @@ import { Star } from '../ui/DayRow'
 import { formatCount, formatDuration, formatTripDays } from '../ui/format'
 import { NameForm, NoteForm } from '../ui/NameForm'
 import { OnThisDay } from '../ui/OnThisDay'
-import { Chevron, Select } from '../ui/parts'
+import { Arrow, Chevron, Select } from '../ui/parts'
 import { Replay, useReplay } from '../ui/Replay'
 import { runShortcut, SHOW_PHOTOS } from '../ui/shortcuts'
 import { Stage } from '../ui/Stage'
@@ -144,12 +144,14 @@ function Row({ entry, later, onChoose, naming, onName, canName }: {
   )
 }
 
-export function Day({ model, day, today, onDay, onTrip, notes }: {
+export function Day({ model, day, today, onDay, onOpen, onTrip, notes }: {
   model: Model
   day: DayKey
   /** Given when the newest day is shown, as when the app opens. Then the memories are those of today. */
   today?: DayKey
   onDay: (day: DayKey) => void
+  /** Opens another day on top of this one, from which someone can come back. */
+  onOpen: (day: DayKey) => void
   onTrip: (day: DayKey) => void
   notes?: ReactNode
 }) {
@@ -184,10 +186,6 @@ export function Day({ model, day, today, onDay, onTrip, notes }: {
   const before = daysWithData.findLast(d => d < day)
   const after = daysWithData.find(d => d > day)
   const specials = useMemo(() => model.diary().find(d => d.day === day)?.specials ?? [], [model, day])
-  const goBackTo = (earlier: DayKey) => {
-    onDay(earlier)
-    scrollTo(0, 0)
-  }
   const hasAnything = story.entries.length > 0 || story.record || story.screenSeconds !== undefined || story.allDay.length > 0
 
   const map = story.route.length > 0 && (
@@ -198,12 +196,12 @@ export function Day({ model, day, today, onDay, onTrip, notes }: {
   const dates = (
     <>
       <div className="day-picker glass">
-        <button onClick={() => before && onDay(before)} disabled={!before} aria-label="Earlier day"><Chevron to="left" /></button>
+        <Arrow to="left" label="Earlier day" isEnd={!before} onClick={() => onDay(before!)} />
         <button ref={title} className="day-title" onClick={() => setChoosing(c => !c)} aria-expanded={choosing}>
           <span>{formatDay(day, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}</span>
           <Chevron />
         </button>
-        <button onClick={() => after && onDay(after)} disabled={!after} aria-label="Later day"><Chevron to="right" /></button>
+        <Arrow to="right" label="Later day" isEnd={!after} onClick={() => onDay(after!)} />
       </div>
       {choosing && <Calendar day={day} days={daysWithData} withMap={withMap} onPick={d => { closeCalendar(true); onDay(d) }} onClose={closeCalendar} />}
     </>
@@ -218,7 +216,7 @@ export function Day({ model, day, today, onDay, onTrip, notes }: {
         {minute < DAY_MINUTES && <p className="card-note">{lastSeen(story, minute, formatClock)}</p>}
       </Stage>
       {notes}
-      {today && <OnThisDay key={today} model={model} date={today} onDay={goBackTo} />}
+      {today && <OnThisDay key={today} model={model} date={today} onDay={onOpen} />}
 
       {!hasAnything && <DayNotes key={day} model={model} day={day} onTrip={onTrip} />}
       {hasAnything && (
@@ -258,7 +256,7 @@ export function Day({ model, day, today, onDay, onTrip, notes }: {
           )}
         </>
       )}
-      {!today && <OnThisDay key={day} model={model} date={day} withOrdinary onDay={goBackTo} />}
+      {!today && <OnThisDay key={day} model={model} date={day} withOrdinary onDay={onOpen} />}
     </>
   )
 }
