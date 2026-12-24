@@ -24,7 +24,8 @@ The app is called Traces and lives at https://amitoriginal.github.io/traces/, la
 | Progress while files load, with a bar, also for a made-up folder of 813 files | A laptop at iPhone size |
 | Loading a whole folder forgets files deleted from it, and an empty year file of steps is no problem | Automatic tests, and the published app on a laptop with made-up files |
 | Loading skips files that haven't changed, Read all files again, and the backup reminder in the Data tab | Automatic tests, and a laptop at iPhone size, light and dark |
-| The blue box at the top of the Data tab: steps that are behind, with a button that runs Save steps, or Save steps year, with the year to type, when no steps are saved or the gap is over two months, and a missing day of screen time, with a button that hands Save screen time that day | Automatic tests, and a laptop at iPhone size, light and dark and with double text |
+| The blue box at the top of the Data tab: steps that are behind, with a button that runs Save steps, or Save steps year, with the year to type, when no steps are saved or the gap is over two months, and a missing day of screen time, with a button that hands Save screen time that day. Once a button was tapped, its row says to load the folder | Automatic tests, and Safari's engine and Edge on a laptop at iPhone size, light and dark and with double text |
+| Run Save steps in that box starts the shortcut | An iPhone |
 | Tidy screen time app names: invisible marks removed, User Authentication, CoreServicesUIAgent and Setup left out, InCallService counted as Phone | Automatic tests, and a real file from the iPhone |
 | The day's map on a day with a journey: stops that would cover each other show as one, with how many more, and a tap zooms in | Automatic tests, and a laptop at iPhone size, light and dark and with double text, by touch and keyboard |
 | The diary: every day in a list, the search, the month menu, trips and a trip's page, all days at a place from the Map, and coming back to where the list was left | Automatic tests, and Safari's engine and Edge on a laptop at iPhone size, light and dark and with double text. The owner's real steps and photo files gave no problem in the tests |
@@ -41,6 +42,7 @@ The app is called Traces and lives at https://amitoriginal.github.io/traces/, la
 | Compared with the same weeks a year earlier, in Trends | The same |
 | A page for each year, with its map, trips, most, first times and days that stood out, also on 1 January and with nothing but steps | Automatic tests, the owner's real files in a temporary test, and Safari's engine and Edge on a laptop at iPhone size, light and dark and with double text |
 | Going back from every opened page to exactly where someone was, with the browser's Back, also with lists unfolded and a day picked in a chart, and after double taps | Automatic tests, and Safari's engine and Edge on a laptop |
+| Swiping back from the left edge | An iPhone |
 | Naming places one after the other on the Map, skipping some for good, and coming back from one of their days | Automatic tests, and Safari's engine and Edge on a laptop, light and dark and with double text |
 | A note that isn't saved yet is kept when the tab is left, the app is put away or a new version is switched to, and Cancel still throws it away | Safari's engine and Edge on a laptop |
 | The Map starts with all time and offers each year, and Cities leaves out what has no data | Automatic tests, and Edge on a laptop at iPhone size, light and dark and with double text |
@@ -59,14 +61,13 @@ The app is called Traces and lives at https://amitoriginal.github.io/traces/, la
   Photo, is new in iOS 27. Nobody has checked whether Photos can be swiped from the picture it opens.
 - **Photo files from a trip to another time zone.** That Shortcuts writes a photo's time in the phone's current zone is
   assumed, not tested. The app keeps each photo once either way.
-- **Swiping back** from the left edge. It follows the browser's history, which was tested with the browser's own Back.
 - **A page for each year,** naming places one after the other, and a note that is kept without Save.
 - **On this day,** the stars in the diary, What made it different on the Day tab, and the comparison with last year.
 - **The Update button** and Check for updates. The version before them still needs the app to be opened, closed completely
   and opened again, once.
 - **Loading a large folder** and its progress notice. The 813 made-up files were loaded on a laptop only.
-- **The buttons in the Data tab that run Save steps, Save steps year and Save screen time,** the day the screen time
-  button hands over, and Save steps year's question when a link starts it. The link follows Apple's guide, but Safari may ask before it opens Shortcuts.
+- **The buttons in the Data tab that run Save steps year and Save screen time,** the day the screen time button hands over,
+  and Save steps year's question when a link starts it. The one that runs Save steps works.
 - **The shortcuts**, described in [shortcuts.md](shortcuts.md):
   - Save places was built with Siri, and on 18 December it wrote correct lines when run by hand. On the same day the
     monthly file, the Do Not Disturb trigger and a save without internet worked. Not confirmed yet: the fixed times,

@@ -1,6 +1,8 @@
 import { useRef, useState, useSyncExternalStore, type ChangeEvent, type ReactNode } from 'react'
 import { loadFiles, type LoadProgress, type LoadResult } from '../data/db'
+import type { DayKey } from '../data/types'
 import { formatMoment, listed } from './format'
+import { recallStarted, rememberStarted, type Started } from './shortcuts'
 
 type LoadState =
   | { status: 'idle' }
@@ -40,6 +42,13 @@ export function useFileLoader() {
   const again = useRef(false)
   const [state, setState] = useState<LoadState>({ status: 'idle' })
   const [progress] = useState(progressOf)
+  // A page can't look into iCloud by itself. So it only knows that a shortcut was started here, and that its file waits
+  // in the folder until someone loads that.
+  const [started, setStarted] = useState(recallStarted)
+  const keepStarted = (next: Started) => {
+    rememberStarted(next)
+    setStarted(next)
+  }
 
   const open = (input: HTMLInputElement | null) => {
     if (!input) return
@@ -55,7 +64,9 @@ export function useFileLoader() {
     try {
       // The folder input gives the whole folder, so files that are gone from it were deleted there.
       const whole = event.currentTarget === folder.current
-      setState({ status: 'done', result: await loadFiles(picked, { again: again.current, whole, onProgress: progress.set }) })
+      const result = await loadFiles(picked, { again: again.current, whole, onProgress: progress.set })
+      setState({ status: 'done', result })
+      if (whole && (result.filesRead || result.skipped)) keepStarted({})
     } catch (error) {
       console.error('Loading failed', error)
       setState({ status: 'failed' })
@@ -86,6 +97,8 @@ export function useFileLoader() {
       open(folder.current)
     },
     dismiss: () => setState({ status: 'idle' }),
+    started,
+    start: (shortcut: string, today: DayKey) => keepStarted({ ...started, [shortcut]: today }),
   }
 }
 

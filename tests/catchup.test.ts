@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { catchUp } from '../src/data/catchUp'
 import type { DayRecord, ScreenRecord } from '../src/data/types'
-import { runShortcut } from '../src/ui/shortcuts'
+import { recallStarted, rememberStarted, runShortcut } from '../src/ui/shortcuts'
 
 const today = '2026-12-22'
 const steps = (...dates: string[]): DayRecord[] => dates.map(date => ({ date, steps: 5000 }))
@@ -49,6 +49,30 @@ describe('what the shortcuts could still add', () => {
   it('skips screen time the iPhone no longer keeps, and asks for none when there never was any', () => {
     expect(catchUp({ days: steps(today), screen: screen('2026-10-01') }, today).screen).toBe('2026-11-25')
     expect(catchUp({ days: steps(today), screen: [] }, today).screen).toBeUndefined()
+  })
+})
+
+describe('what was started from the Data tab', () => {
+  afterEach(() => { vi.unstubAllGlobals() })
+  const storage = (stored: Record<string, string> = {}) => ({ getItem: (key: string) => stored[key] ?? null, setItem: (key: string, value: string) => { stored[key] = value } })
+
+  it('is still known after the iPhone closed the app, and gone once the folder was loaded', () => {
+    vi.stubGlobal('localStorage', storage())
+    expect(recallStarted()).toEqual({})
+    rememberStarted({ 'Save steps': '2026-12-24' })
+    expect(recallStarted()).toEqual({ 'Save steps': '2026-12-24' })
+    rememberStarted({})
+    expect(recallStarted()).toEqual({})
+  })
+
+  it('is nothing when the storage is blocked or holds something else', () => {
+    for (const text of ['not json', 'null', '7', '[]', '{"Save steps":true,"Save screen time":"soon"}']) {
+      vi.stubGlobal('localStorage', storage({ 'started-shortcuts': text }))
+      expect(recallStarted()).toEqual({})
+    }
+    vi.stubGlobal('localStorage', { getItem: () => { throw new Error('blocked') }, setItem: () => { throw new Error('blocked') } })
+    expect(recallStarted()).toEqual({})
+    expect(() => rememberStarted({ 'Save steps': '2026-12-24' })).not.toThrow()
   })
 })
 

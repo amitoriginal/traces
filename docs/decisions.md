@@ -229,6 +229,12 @@ owner chose on 22 December 2026 to save them by hand. Once yesterday is missing,
 that runs Save steps. The button is a `shortcuts://` link, which only opens the Shortcuts app on the same iPhone
 ([Apple](https://support.apple.com/guide/shortcuts/run-a-shortcut-from-a-url-apd624386f42/ios)).
 
+Coming back from Shortcuts, the steps are still missing, because the page can't look into iCloud and isn't told how the
+run went. The owner took that for a failure on 24 December 2026. Since then the row says so itself: once Save steps is
+done, load the Traces folder. It says that until the folder was loaded or the day is over, also when the iPhone closed the
+app in between (`Started` in `src/ui/shortcuts.ts`). The words don't claim that anything was saved, because the app can't
+know.
+
 Save steps takes nothing in and searches a fixed window: the last 60 days, three searches each with its unit set,
 into a new file on each run, `health-<day>.txt`. Two other designs failed on the iPhone. One took the day to start
 from, but a date handed from an If into the Health search came out empty, and so did searches without a unit. The

@@ -166,30 +166,37 @@ function stepsBehind({ ends, years }: NonNullable<CatchUp['steps']>, today: DayK
 }
 
 /**
+ * Something that is missing, with a button that runs the shortcut for it. Whoever comes back from Shortcuts finds the
+ * next step in the same place, because the new file only counts once the folder is loaded. The words are true however
+ * the run went, because the page never hears about that.
+ */
+function MissingRow({ text, button, shortcut, day, isStarted, onStart }: { text: string; button: string; shortcut: string; day?: DayKey; isStarted: boolean; onStart: () => void }) {
+  return (
+    <div className="catch-up-row">
+      <p>{isStarted ? <>Once {shortcut} is done, <b>load the Traces folder</b> to see the new days.</> : text}</p>
+      <a className="button" href={runShortcut(shortcut, day)} onClick={onStart}>{isStarted ? 'Run again' : button}</a>
+    </div>
+  )
+}
+
+/**
  * What the shortcuts could still add, above the button that loads it, and whether names and notes need a backup.
  * Steps are saved by hand, and the button runs Save steps, or Save steps year for a gap longer than 60 days. Screen
  * time saves itself at 11:00, so a missing day of it means a save went wrong, and its button hands over that day.
  */
-function CatchUpLines({ model, backup }: { model: Model; backup: BackupSaving }) {
+function CatchUpLines({ model, backup, loader }: { model: Model; backup: BackupSaving; loader: FileLoader }) {
   const today = useToday()
   if (model.data.isSample) return null
   const { steps, screen } = catchUp(model.data, today)
   if (!steps && !screen && !backup.behind && !backup.note) return null
+  const saveSteps = steps?.years ? SAVE_STEPS_YEAR : SAVE_STEPS
+  const run = (shortcut: string) => ({ shortcut, isStarted: loader.started[shortcut] === today, onStart: () => loader.start(shortcut, today) })
+  const [runSteps, runScreen] = [steps && run(saveSteps), screen && run(SAVE_SCREEN_TIME)]
   return (
     <div className="catch-up">
-      {steps && (
-        <div className="catch-up-row">
-          <p>{stepsBehind(steps, today)}</p>
-          <a className="button" href={runShortcut(steps.years ? SAVE_STEPS_YEAR : SAVE_STEPS)}>Run {steps.years ? SAVE_STEPS_YEAR : SAVE_STEPS}</a>
-        </div>
-      )}
-      {screen && (
-        <div className="catch-up-row">
-          <p>Screen time is missing from {formatDay(screen)}.</p>
-          <a className="button" href={runShortcut(SAVE_SCREEN_TIME, screen)}>Save {formatDay(screen)}</a>
-        </div>
-      )}
-      {(steps || screen) && <p className="small">Run what is needed, then load the Traces folder.</p>}
+      {steps && runSteps && <MissingRow text={stepsBehind(steps, today)} button={`Run ${saveSteps}`} {...runSteps} />}
+      {screen && runScreen && <MissingRow text={`Screen time is missing from ${formatDay(screen)}.`} button={`Save ${formatDay(screen)}`} day={screen} {...runScreen} />}
+      {[runSteps, runScreen].some(r => r && !r.isStarted) && <p className="small">Run what is needed, then load the Traces folder.</p>}
       {backup.behind && (
         <div className="catch-up-row">
           <p>{backup.times?.saved ? 'Your names and notes have changed since the last backup.' : 'Your names and notes have no backup yet.'}</p>
@@ -216,7 +223,7 @@ export function DataScreen({ model, loader, onSetup }: { model: Model; loader: F
   return (
     <>
       <Card title="Load your files" note="Files are read on this device and never uploaded. Loading again only adds what is new.">
-        <CatchUpLines model={model} backup={backup} />
+        <CatchUpLines model={model} backup={backup} loader={loader} />
         <div className="stack">
           <button className="button main" onClick={loader.pickFolder} disabled={reading}>Load Traces folder</button>
           <button className="button" onClick={loader.pickFiles} disabled={reading}>Choose files instead</button>

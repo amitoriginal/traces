@@ -1,3 +1,6 @@
+import { isIsoDate } from '../data/dates'
+import type { DayKey } from '../data/types'
+
 /**
  * The app runs these shortcuts by their names, so the setup guide gives them exactly these names. Renaming one on the
  * iPhone, or here, breaks its button.
@@ -17,4 +20,27 @@ export const SHOW_PHOTOS = 'Show photos'
 export function runShortcut(name: string, day?: string) {
   const input = day ? `&input=text&text=${encodeURIComponent(day)}` : ''
   return `shortcuts://run-shortcut?name=${encodeURIComponent(name)}${input}`
+}
+
+/** The shortcuts that were started from the Data tab and whose files nobody loaded since, each with the day it was. */
+export type Started = Record<string, DayKey>
+
+const KEY = 'started-shortcuts'
+
+/** Remembered outside the app too, because an iPhone may close it while Shortcuts is open. */
+export function rememberStarted(started: Started) {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(started))
+  } catch {
+    // Then only this visit knows.
+  }
+}
+
+export function recallStarted(): Started {
+  try {
+    const saved: unknown = JSON.parse(localStorage.getItem(KEY) ?? '{}')
+    return Object.fromEntries(Object.entries(saved ?? {}).filter(([, day]) => typeof day === 'string' && isIsoDate(day)))
+  } catch {
+    return {}
+  }
 }
