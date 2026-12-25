@@ -47,6 +47,9 @@ The controls are made of glass that looks like Apple's, so your bad habits have 
    **Data**, tap **Load Traces folder** and pick the folder.
 3. Charts happen.
 
+Your old photos already know where you've been. With a cable and a laptop with Windows, the years before the app take one
+afternoon coffee ([how](docs/shortcuts.md#old-photos-from-a-laptop-with-windows)).
+
 Why isn't it a real app? Keeping your own app on your own phone costs $99 a year. This costs about four taps.
 
 ## Who sees your data

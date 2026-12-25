@@ -47,6 +47,7 @@ surroundings. A *stretch* is the time between two saves, and a *part* the same, 
 | `npm run test:browser` | Taps through the built app in the engines of Safari and Chrome, so `build` comes first. The first time, `npx playwright install webkit` gets the one of Safari |
 | `node scripts/city-names.mjs <file>` | Renew the list of cities from GeoNames. The script says where the file comes from |
 
+| `scripts/photos-from-iphone.cs` | Read when and where old photos were taken, from an iPhone on a cable. How to build and start it is in [docs/shortcuts.md](docs/shortcuts.md) |
 A push to `main` publishes the app to https://amitoriginal.github.io/traces/ (`.github/workflows/publish.yml`), but only when
 all of these pass there. So push only when the owner asks for it. It runs on the version of Node in `.node-version`.
 

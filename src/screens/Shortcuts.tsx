@@ -192,20 +192,22 @@ const GUIDES: Guide[] = [
       <>
         <ol className="steps">
           <li>Duplicate Save photo places, and name the copy “Save photos year”.</li>
-          <li>At the top, add <b>Ask for Input</b>: Text, “From which day? Such as 2026-01-01”</li>
-          <li><b>Get Dates from Input</b>: <V>Provided Input</V>. Then <b>Set Variable</b>: first day</li>
-          <li><b>Adjust Date</b>: add 1 year to <V>first day</V>. Then <b>Set Variable</b>: last day</li>
+          <li>At the top, add <b>Ask for Input</b>: Text, “From which day? Such as 2026-01-01”. Then <b>Set Variable</b>: start</li>
+          <li><b>Get Dates from Input</b>: <V>start</V>. Then <b>Set Variable</b>: first day</li>
+          <li><b>Adjust Date</b>: add 1 year to <V>first day</V>. Then <b>Format Date</b>: Custom, <code>yyyy-MM-dd</code></li>
+          <li><b>Ask for Input</b>: Text, “Up to which day? Tap Done for a whole year.” Tap Show More, and set Default Answer to <V>Formatted Date</V>.</li>
+          <li><b>Get Dates from Input</b>: the second <V>Provided Input</V>. <b>Adjust Date</b>: add 1 day, so that this day is included. Then <b>Set Variable</b>: last day</li>
           <li>In Find Photos, set Date Taken is between <V>first day</V> and <V>last day</V>, and add Media Type is Image. Keep the oldest first, or a run that stopped cannot go on from there.</li>
           <li>
             Inside the repeat, below the Text, add <b>Append to Text File</b>: the Text
             <ul>
-              <li>Folder: Traces, File Path: <Name>photos-from-<V>Provided Input</V>.txt</Name></li>
+              <li>Folder: Traces, File Path: <Name>photos-from-<V>start</V>.txt</Name></li>
               <li>Make New Line: on</li>
             </ul>
           </li>
           <li>Delete everything after the repeat. This way, each photo is saved at once.</li>
         </ol>
-        <p>Try it with a day of last week first, and see whether the file is right. Then type the first day of a year, such as 2026-01-01. Many photos can take more than an hour. Plug in the iPhone, keep Shortcuts open, and set Auto-Lock to Never in Settings › Display & Brightness until it is done.</p>
+        <p>Try it with one day of last week first, typed for both questions, and see whether the file is right. Then type the first day of a year, such as 2026-01-01, and tap Done at the second question. For a part of a year, type its last day there. Many photos can take more than an hour. Plug in the iPhone, keep Shortcuts open, and set Auto-Lock to Never in Settings › Display & Brightness until it is done.</p>
         <p>If it stops with an error, nothing is lost. Load the Traces folder, see under Loaded files up to which day it came, and run it again from that day. If it stops there again, the next picture in Photos may be the reason. Then go on from the day after that picture, which skips the rest of its day.</p>
       </>
     ),

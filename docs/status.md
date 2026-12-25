@@ -48,7 +48,8 @@ How to make each one is in [shortcuts.md](shortcuts.md), and what went wrong on 
 | Save steps | Steps, distance and floors of 60 days, by hand on 22 December and from the Data tab | |
 | Save steps year | All 365 days of 2025, 1 January kept | Other years |
 | Save photo places | A correct file by hand on 23 December | Its run on Sundays |
-| Save photos year | 2025, with the first version, after a long run | The version that saves each photo at once. The first one ran for about an hour for 2026 and ended with an error, and nothing was left |
+| Save photos year | 2025, with the first version, after a long run | The newer version, which saves each photo at once and asks for the last day. It was never built, because old photos came over a cable. The first one ran for about an hour for 2026 and ended with an error, and nothing was left |
+| Old photos, over a cable | Read on 25 December, all years in one go. For 2025, they match the file of the shortcut | Loading these files on the iPhone |
 | Show photos | | Not built. Its last action, Open Photo, is new in iOS 27, and nobody knows whether Photos can be swiped from the picture it opens |
 | Save calendar | | Not built, because the owner hardly uses one |
 
@@ -76,8 +77,7 @@ How to make each one is in [shortcuts.md](shortcuts.md), and what went wrong on 
    tab offers to save it.
 4. Run **Save steps year** for 2026, which fills this year's distance, then for 2024 and earlier, until a file comes
    out empty. Delete Save steps history and its file, `health-history-2026-12-22.txt`.
-5. Make **Save photos year** again from its new description. Run it from 2026-01-01, then from 1 January of 2024 and of each
-   earlier year. The file for 2025 is fine.
+5. Put the files with the **old photos** into iCloud Drive › Traces and load the folder. The one for 2025 is there already.
 6. Build **Show photos** and try its button on a day and on a trip.
 7. Look at a day with `sleep`, `wake up` or the car on the Day tab, and see whether every word there makes sense. From
    February 2027 on, read the first stars about sleep, the car and screen time, which need a month or two of saves.

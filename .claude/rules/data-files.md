@@ -32,6 +32,8 @@ paths:
   Data tab shows it.
 - The words after `event` in a places file become moments on the Day tab (`src/stats/moments.ts`). A new word with a
   meaning of its own changes that file, its tests, the list in `docs/files.md` and the guide for Save places.
+- The same photo can come with two positions, about a meter apart, when a shortcut wrote one and the picture itself the other. So
+  photos of the same moment are one within ten meters. Compared by their fifth digit, one in seven would have counted twice.
 - The same photo can come with two times, because Shortcuts writes them in the phone's current time zone. `mergePhotos` in
   `merge.ts` keeps one, chosen by its position and not by the order of the files. It also compares with stored photos. Clocks run
   about 25 minutes ahead of the sun, and in Europe and North America one hour more in summer. Counting that hour everywhere

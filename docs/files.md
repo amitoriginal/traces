@@ -127,11 +127,15 @@ One photo per line. Only dates and positions are saved, not the pictures.
   `photos-from-2026-01-01.txt`. It can stop halfway, so Loaded files says up to which day a photo file goes, also when the
   last photos have no location. It names no day when the photos aren't in order, the oldest first, because then nobody can
   tell what is missing. Photos dated after today don't count for that.
+- A laptop with Windows can read the photos of an iPhone over a cable, and writes a file for each year, such as `photos-2024.txt`
+  ([how](shortcuts.md#old-photos-from-a-laptop-with-windows)). It has the videos too, but nothing without a position. Its times are
+  those of the clocks where the photo was taken, with their time zone since about 2019.
 - On a day with other saves, photos count for that day only where one of those saves was made too, because a photo can
   come from someone else's phone. The Map counts every photo.
 - Photos come without a city, so the app says which one they were taken near, from a list of its own.
-- A photo counts once, however many files have it. Shortcuts writes its time in the zone where the phone is at that
-  moment, so after a trip abroad two files can hold two times for the same photo. The one that fits its position stays.
+- A photo counts once, however many files have it, also when its position is a meter off in one of them. Shortcuts writes
+  its time in the zone where the phone is at that moment, so after a trip abroad two files can hold two times for the same
+  photo. The one that fits its position stays.
 - A photo dated in the future comes from a camera with a wrong clock. It is no visit and no trip.
 
 ## Screen time: `screentime-<day>`

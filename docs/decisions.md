@@ -325,6 +325,19 @@ Turned down: starting either one whenever an everyday app is opened. The phone i
 shortcut runs many times a day.
 
 ## The Data tab holds what is needed every week
+Old photos came over a cable in the end. On 25 December 2026 the owner asked for the easiest way to save them, and a shortcut
+that needs an hour of open screen for each year wasn't it. From a laptop with Windows, all years come in one go
+(`scripts/photos-from-iphone.cs`), and a month in which the shortcut may have given up took two minutes. It also knows more: a picture
+holds the time of the clocks where it was taken, while a shortcut writes the time of where the phone is now. And it doesn't know
+what was changed in Photos later, such as the date of a scan. So a print from 1987 doesn't put someone into the room with the
+scanner in that year. Reading only the start of each file would have been quicker still, but the iPhone then refused the next ones.
+Turned down: copying the pictures to the laptop first, which nobody needs, and picking them in the app, which would load every one.
+
+Save photos year stays for whoever has no such laptop. It asks for the last day too, as the owner suggested on the same day.
+Before, a run always covered a year, so whoever saved October first and August later looked up October twice. The last day can
+be skipped: the day one year later is already filled in. Leaving the answer empty would need an If, and dates that came out of
+one found nothing before. The typed day is included, because nobody would notice that the photos of one day are missing.
+
 
 It had grown to ten parts on more than three screens, from loading files to deleting everything. On 24 December 2026 the
 owner asked to arrange it by the latest guidelines. Read that day:
@@ -628,6 +641,8 @@ The owner asked on 24 December 2026 whether the libraries and the ways of workin
 was, and what surrounds it changed:
 
 - **A new release has to be a week old** (`min-release-age` in `.npmrc`). Hacked releases of well-known libraries are usually
+A photo that is deleted later still counts for its day and place. The owner is fine with that, because they were there.
+
   found within days, and one in this app could read everything it knows, whatever the app promises. An urgent fix can be let
   through by its name with `min-release-age-exclude`. Libraries may not run anything of their own when installed, either, and
   every one comes from npm itself. The version of Node is an exact one (`.node-version`), so it waits its week too.

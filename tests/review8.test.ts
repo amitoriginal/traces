@@ -91,8 +91,8 @@ describe('the guides in the app and the descriptions for Siri', () => {
 
   it('both make Save photos year so that it can go on after it stopped', () => {
     const guide = guides.slice(guides.indexOf("title: '4. Save photo places'"), guides.indexOf("title: '5. "))
-    for (const part of ['Order: Oldest First', 'Such as 2026-01-01', 'add 1 year', 'Media Type is Image', 'Append to Text File', 'photos-from-', 'Make New Line: on', 'Delete everything after the repeat', '“Save photos year”']) expect(guide, part).toContain(part)
+    for (const part of ['Order: Oldest First', 'Such as 2026-01-01', 'add 1 year', 'Up to which day? Tap Done for a whole year.', 'set Default Answer to', 'add 1 day', 'Media Type is Image', 'Append to Text File', 'photos-from-', 'Make New Line: on', 'Delete everything after the repeat', '“Save photos year”']) expect(guide, part).toContain(part)
     const description = notes.slice(notes.indexOf('Create a shortcut named "Save photos year"')).split('```')[0]
-    for (const part of ['Such as 2026-01-01', 'Add 1 year', 'media type is image', 'the oldest first', 'Append this text as a new line', '"photos-from-"', 'Nothing comes after the repeat']) expect(description, part).toContain(part)
+    for (const part of ['Such as 2026-01-01', 'Add 1 year', 'Up to which day? Tap Done for a whole year.', 'as the default answer', 'add 1 day', 'media type is image', 'the oldest first', 'Append this text as a new line', '"photos-from-"', 'Nothing comes after the repeat']) expect(description, part).toContain(part)
   })
 })

@@ -1,4 +1,5 @@
 import type { CalendarEvent, DayRecord, PlacePoint } from './types'
+import { distanceKm } from './parse'
 
 const FIELDS = ['steps', 'distanceKm', 'floors'] as const
 
@@ -57,8 +58,8 @@ export function mergeEvents(stored: CalendarEvent[], files: CalendarEvent[][]): 
   return [...byDay.values()].flatMap(d => [...d.events.values()])
 }
 
-/** The same photo, whichever time zone the phone was in when the shortcut wrote it down. */
-const photoOf = (p: PlacePoint) => `${Date.parse(p.time) || p.time}|${p.lat.toFixed(5)}|${p.lon.toFixed(5)}`
+/** The same photo comes with a position that is about a meter off when it was read in two ways, by a shortcut and from the picture itself. */
+const SAME_SPOT_KM = 0.01
 
 /**
  * How many hours the clock of a photo's text is away from the clocks where the photo was taken. All over the world those run
@@ -79,12 +80,16 @@ function clockOff({ time, lat, lon }: PlacePoint) {
  * whatever order the files are loaded in. Also returns the keys of stored photos that go for it.
  */
 export function mergePhotos(stored: PlacePoint[], found: PlacePoint[]): { photos: PlacePoint[]; gone: string[] } {
-  const best = new Map<string, PlacePoint>()
+  const photos: PlacePoint[] = []
+  /** Which of them were taken at the same moment, whichever time zone the phone was in when it was written down. */
+  const byMoment = new Map<number | string, number[]>()
   for (const p of [...stored, ...found]) {
-    const known = best.get(photoOf(p))
-    if (!known || clockOff(p) < clockOff(known) || (clockOff(p) === clockOff(known) && p.key < known.key)) best.set(photoOf(p), p)
+    const moment = Date.parse(p.time) || p.time
+    const then = byMoment.get(moment) ?? []
+    const at = then.find(i => distanceKm(photos[i]!.lat, photos[i]!.lon, p.lat, p.lon) <= SAME_SPOT_KM)
+    if (at === undefined) byMoment.set(moment, [...then, photos.push(p) - 1])
+    else if (clockOff(p) < clockOff(photos[at]!) || (clockOff(p) === clockOff(photos[at]!) && p.key < photos[at]!.key)) photos[at] = p
   }
-  const photos = [...best.values()]
   const kept = new Set(photos.map(p => p.key))
   return { photos, gone: stored.filter(p => !kept.has(p.key)).map(p => p.key) }
 }

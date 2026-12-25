@@ -14,7 +14,7 @@ the guides, so change all three together.
 | Save steps | The last 60 days in `health-yyyy-MM-dd.txt`, a new file on each run | About once a week, when the Data tab asks, from its button or in the Shortcuts app | Built with Siri on 22 December. A correct file when run by hand and from the Data tab. A 20-year version ran for over 2 minutes, then failed |
 | Save steps year | One calendar year, asked for when it runs, in `health-yyyy.txt` | Once for each year you want to see, and when the Data tab asks after a long break, which is one of more than two months | Built with Siri on 22 December. A correct file for 2025 |
 | Save photo places | Date and position of the photos of the last 14 days in `photos-yyyy-MM-dd.txt` | Every Sunday morning at 11:30 | Built with Siri on 23 December. A correct file when run by hand. The Sunday run isn't confirmed yet |
-| Save photos year | The same for one year from a day that you type, saved photo by photo in `photos-from-yyyy-MM-dd.txt` | Once for each year you want to see, and after two weeks without Save photo places | The first version, built with Siri on 23 December, wrote a correct file for 2025, but failed for 2026 after about an hour. The one below isn't tried yet |
+| Save photos year | The same from a day that you type, for one year or up to another day, saved photo by photo in `photos-from-yyyy-MM-dd.txt` | Once for each year you want to see, and after two weeks without Save photo places | The first version, built with Siri on 23 December, wrote a correct file for 2025, but failed for 2026 after about an hour. The one below isn't tried yet |
 | Save calendar | `calendar-yyyy-MM-dd.txt` | Every evening, if you use the calendar | Not built. Use the guide in the app |
 | Show photos | Nothing. It opens Photos at the first picture of a day | When you tap its button on a day or a trip | Not built yet |
 
@@ -185,39 +185,80 @@ with an empty position, which Traces takes as normal. Check that the search says
 and that latitude and longitude come from the location of the Repeat Item. On its first run, allow all photos and choose
 **Always Allow**.
 
-**Save photos year** does the same for one year, from a day that you type. It saves each photo at once, so nothing is
+### Old photos, from a laptop with Windows
+
+This is the easiest way for the past, and the one that the owner chose on 25 December 2026. The iPhone hangs on a cable, and
+[photos-from-iphone.cs](../scripts/photos-from-iphone.cs) writes down when and where each picture and video was taken, one file for
+each year, such as `photos-2024.txt`. All years come in one go, at about 400 photos a minute. The pictures only pass through the
+memory of the laptop and are stored nowhere.
+
+1. On the iPhone, look under **Settings › your name › iCloud › Photos**. With **Optimize iPhone Storage**, some originals may
+   be only in iCloud, and [a cable doesn't reach those](https://support.apple.com/en-us/120267).
+2. Get **Apple Devices** from the Microsoft Store, connect the iPhone, unlock it and tap **Trust**. Close whatever else looks at
+   its photos, because only one program can at a time.
+3. In PowerShell, in the folder of this project, build the program. Windows has the compiler:
+
+   ```powershell
+   & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /platform:x64 "/out:$env:TEMP\photos-from-iphone.exe" scripts\photos-from-iphone.cs
+   ```
+
+4. Start it with a folder for the files, and with the first and the last day if not everything is wanted. The folder has to lie
+   outside this project, because the project is public and the files are personal:
+
+   ```powershell
+   & "$env:TEMP\photos-from-iphone.exe" "D:\Old photos" 2010-01-01 2024-12-31
+   ```
+
+5. It begins with the newest month. If the cable comes off, start it again, and it goes on where it stopped. A video of more than
+   150 MB is left out, unless another size stands behind the last day.
+6. On icloud.com, put the `photos-` files into **iCloud Drive › Traces**, and load the folder in Traces. The folder `progress` stays on
+   the laptop.
+
+Leave out the days that Save photo places has saved already. They would do no harm, because a photo counts once, but there is no use
+in having them twice.
+
+### Old photos, with a shortcut
+
+Without such a laptop, **Save photos year** does the same. The owner never built the version below, because the cable was faster.
+It asks for the first day and for the last one, and offers the day one year
+later as the answer to the second question, so a tap on Done covers a whole year. It saves each photo at once, so nothing is
 lost when it stops, and it leaves out videos, which may be what takes long.
 
 ```text
 Create a shortcut named "Save photos year" with exactly these steps, in this order:
-1. Ask for text with the question "From which day? Such as 2026-01-01".
-2. Get the date from the provided input, and set a variable named "first day" to it.
-3. Add 1 year to "first day", and set a variable named "last day" to it.
-4. Find all photos whose media type is image, whose date taken is between "first day" and "last day", and that are not screenshots, sorted by date taken with the oldest first, without a limit.
-5. Repeat with each of these photos. Inside the repeat, do exactly these three steps:
+1. Ask for text with the question "From which day? Such as 2026-01-01", and set a variable named "start" to the provided input.
+2. Get the date from the variable "start", and set a variable named "first day" to it.
+3. Add 1 year to "first day", and format the result as yyyy-MM-dd.
+4. Ask for text with the question "Up to which day? Tap Done for a whole year.", with the formatted date from step 3 as the default answer.
+5. Get the date from the provided input of step 4, add 1 day to it, and set a variable named "last day" to the result.
+6. Find all photos whose media type is image, whose date taken is between "first day" and "last day", and that are not screenshots, sorted by date taken with the oldest first, without a limit.
+7. Repeat with each of these photos. Inside the repeat, do exactly these three steps:
    a. Get the location of the Repeat Item.
    b. Make a text on one line: the date taken of the Repeat Item in ISO 8601 format with the time, " | ", the latitude of that location, " | ", the longitude of that location.
-   c. Append this text as a new line to the text file named "photos-from-", then the provided input from step 1, then ".txt", in the folder "Traces" in iCloud Drive, and create the file if it doesn't exist.
+   c. Append this text as a new line to the text file named "photos-from-", then the value of the variable "start", then ".txt", in the folder "Traces" in iCloud Drive, and create the file if it doesn't exist.
 Nothing comes after the repeat. Don't add any automation: I will run it myself. Do nothing else: no other checks, no other questions, no notifications, and don't show the result.
 ```
 
-Check that the search has Media Type is Image, sorts by Date Taken with **Oldest First** and has no limit, that Append to Text
-File is the last step inside the repeat, and that nothing follows the repeat. The order matters most: with the newest photos
+Check that the second question has the formatted date as its **Default Answer** (tap Show More), and that 1 day is added to
+what it returns, so that the last day is included. Check that the search has Media Type is Image, sorts by Date Taken with
+**Oldest First** and has no limit, that Append to Text File is the last step inside the repeat, and that nothing follows the
+repeat. The order matters most: with the newest photos
 first, a run that stopped would leave a gap that nobody sees.
 
 To run it:
 
-1. Try it with a day of last week first. That is quick, and shows whether the file is right.
+1. Try it with one day of last week first, typed for both questions. That is quick, and shows whether the file is right.
 2. Plug in the iPhone, and set **Settings › Display & Brightness › Auto-Lock** to Never until it is done. It looks up the
    location of each photo one by one, so a year with many photos can take more than an hour.
-3. Type the first day of the year, such as 2026-01-01, and keep Shortcuts open.
+3. Type the first day, such as 2026-01-01. For a whole year, tap Done at the second question. For a part of it, such as two
+   or three months, type its last day there. Then keep Shortcuts open.
 4. If it stops with an error, load the Traces folder. **Loaded files** has the file at the top and says up to which day it
    goes. Without a day, its photos aren't in order. Run it again from that day. A photo that is saved twice counts once.
 5. If it stops there again, the next picture in Photos may be the reason. Go on from the day after that picture, which skips
    the rest of its day.
 
-A run always covers one year from the typed day, which starts at midnight, as Save steps year showed with the same step. One
-that goes on in October also goes into the next October.
+A typed day starts at midnight, as Save steps year showed with the same step. Parts can be saved in any order. Where two of
+them overlap, the photos are looked up twice, which only takes time, because each of them counts once.
 
 The first version asked for a year and saved one file at the end. It wrote a correct file for 2025 on 23 December, after a
 long run for fewer than a thousand photos. For 2026 it ran for about an hour on 24 December and then stopped with an

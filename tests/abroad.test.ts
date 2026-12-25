@@ -30,3 +30,16 @@ describe('a photo from abroad that was written down again at home', () => {
     for (const times of [[there, home], [home, there]]) expect(mergePhotos([], photos(...times.map(t => `${t} | ${at}`))).photos.map(p => p.time)).toEqual([there])
   })
 })
+
+it('counts a photo once whose position was read in two ways, and two that were taken in the same second in two places', () => {
+  const at = (lat: number, lon: number) => `2026-07-10T18:00:00+02:00 | ${lat} | ${lon}`
+  // Written with more digits or fewer, the last one differs. That is about a meter.
+  const [one, other] = [at(48.208204, 16.373846), at(48.20821, 16.37384)]
+  const kept = [[one, other], [other, one]].map(lines => mergePhotos([], photos(...lines)).photos.map(p => p.key))
+  expect(kept[0]).toHaveLength(1)
+  expect(kept[1]).toEqual(kept[0])
+  const [stored] = photos(one)
+  expect(mergePhotos([stored!], photos(other)).gone.length + mergePhotos(photos(other), [stored!]).gone.length).toBe(1)
+  // Twenty meters apart, someone else took it.
+  expect(mergePhotos([], photos(one, at(48.2084, 16.373846))).photos).toHaveLength(2)
+})
