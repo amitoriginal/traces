@@ -3,7 +3,7 @@ import { bucketTable, DailyBars } from '../charts/DailyBars'
 import type { DayKey } from '../data/types'
 import type { Model } from '../model'
 import { buckets, bucketSize, changeOf, mean, weekendSplit, within } from '../stats/daily'
-import { counted, formatDuration } from '../ui/format'
+import { counted, formatDuration, knownFor } from '../ui/format'
 import { Card, Delta, Empty, NamedBars, Tile } from '../ui/parts'
 
 const TOP_APPS = 8
@@ -29,11 +29,13 @@ export function ScreenTime({ model, onDay }: { model: Model; onDay: (day: DayKey
   const { weekend, weekdays } = weekendSplit(inPeriod)
   const averageOf = (rows: typeof screen) => (rows.length ? formatDuration(mean(rows.map(d => d.value))) : 'No data')
   const average = mean(inPeriod.map(d => d.value))
+  const known = knownFor(inPeriod.length, p.days)
 
   return (
     <>
       <Card title="Screen time a day" table={bucketTable(bars, size, 'Screen time', formatDuration)}>
         <p className="big">{formatDuration(average)}</p>
+        {known && <p className="small">{known}</p>}
         {range !== 'all' && <Delta change={changeOf(screen, p)} days={p.days} />}
         <DailyBars buckets={bars} size={size} kind="screen" format={formatDuration} axisFormat={hours} axisStep={3600} unit="on screen" label={`Screen time, average ${formatDuration(average)} a day`} onOpen={onDay} />
       </Card>
@@ -43,7 +45,7 @@ export function ScreenTime({ model, onDay }: { model: Model; onDay: (day: DayKey
         <Tile label="Weekends" value={averageOf(weekend)} note={weekend.length ? counted(weekend.length, 'day') : undefined} />
       </div>
 
-      <Card title="Most used apps" table={{ head: ['App', 'A day'], rows: apps.map(a => [a.app, formatDuration(a.daily)]) }} note="Average for each day in this period.">
+      <Card title="Most used apps" table={{ head: ['App', 'A day'], rows: apps.map(a => [a.app, formatDuration(a.daily)]) }} note={`Average over ${counted(inPeriod.length, 'day')} with screen time.`}>
         <NamedBars bars={top} color="var(--screen)" />
       </Card>
     </>

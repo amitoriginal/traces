@@ -1,5 +1,6 @@
 import { isIsoDate, toDayKey } from './dates'
 import { parseBackup } from './entries'
+import { counted } from '../ui/format'
 import type { CalendarEvent, DayKey, DayRecord, FileKind, ParsedFile, PlacePoint, PointSource, ScreenRecord } from './types'
 
 const ISO_HINT = 'In the shortcut, tap the date and set Date Format to ISO 8601.'
@@ -23,13 +24,10 @@ export function fileKind(name: string): FileKind {
   return 'unknown'
 }
 
-/** iCloud leaves a stand-in like ".health-2026-12-16.txt.icloud" for a file that is not on the phone yet. */
-export const isNotDownloaded = (name: string) => /^\..+\.icloud$/i.test(name)
-
 const empty = (kind: FileKind): ParsedFile => ({ kind, days: [], points: [], screen: [], events: [], problems: [] })
 
-const linesOf = (text: string) =>
-  text.replace(/^\uFEFF/, '').split(/\r\n|\r|\n/).map(l => l.replace(/[\u00A0\u202F]/g, ' ').trim()).filter(Boolean)
+/** The lines of a file, with one plain space for any others. Thousands of them in a row would keep some patterns busy for minutes. */
+const linesOf = (text: string) => text.split(/\r\n|\r|\n/).map(l => l.replace(/\s+/g, ' ').trim()).filter(Boolean)
 
 /**
  * Reads a number the way the phone's region writes it. "5,321" is five thousand steps,
@@ -51,33 +49,34 @@ export function parseNumber(text: string, expect: 'whole' | 'decimal'): number |
 }
 
 type Metric = 'steps' | 'distanceKm' | 'floors'
+/** Kilometers in a meter. */
+const METERS = 0.001
 
 function metricHeader(line: string): { metric: Metric; scale: number } | undefined {
   const m = line.toLowerCase().match(/^(steps|distance|floors)(?:\s*\(?(km|mi|m)\)?)?:?$/)
   if (!m) return undefined
   if (m[1] === 'steps') return { metric: 'steps', scale: 1 }
   if (m[1] === 'floors') return { metric: 'floors', scale: 1 }
-  return { metric: 'distanceKm', scale: m[2] === 'mi' ? 1.609344 : m[2] === 'm' ? 0.001 : 1 }
+  return { metric: 'distanceKm', scale: m[2] === 'mi' ? 1.609344 : m[2] === 'm' ? METERS : 1 }
 }
 
 /** More than anyone manages in a day. A larger number means its decimal mark was taken for a thousands mark. */
-const DAILY_LIMIT = { steps: 200_000, floors: 2_000 }
+const DAILY_LIMIT = { steps: 200_000, floors: 2_000, meters: 200_000 }
 
-function readValue(line: string, metric: Metric): number | undefined {
+function readValue(line: string, { metric, scale }: Pick<Block, 'metric' | 'scale'>): number | undefined {
   if (!/^[\d.,'’\s]+(?:[a-z/ ]*)$/i.test(line)) return undefined
-  if (metric === 'distanceKm') return parseNumber(line, 'decimal')
+  if (metric === 'distanceKm' && scale !== METERS) return parseNumber(line, 'decimal')
+  // Meters are counted like steps, so "5,321" are five thousand of them. But "812.345" are not even one kilometer.
   const value = parseNumber(line, 'whole')
-  if (value === undefined || value <= DAILY_LIMIT[metric]) return value
+  if (value === undefined || value <= DAILY_LIMIT[metric === 'distanceKm' ? 'meters' : metric]) return value
   return Math.round(parseNumber(line, 'decimal')!)
 }
 
 interface Block { name: string; metric: Metric; scale: number; dates: string[]; values: number[] }
 
-const counted = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
-
 function problemWith({ name, dates, values }: Block): string | undefined {
   if (dates.length !== values.length) {
-    return `${name}: found ${counted(dates.length, 'date')} but ${counted(values.length, 'value')}, so this part was skipped.`
+    return `${name}: ${counted(dates.length, 'date')} but ${counted(values.length, 'value')}, so this part was skipped.`
   }
   if (new Set(dates.map(d => d.slice(0, 10))).size < dates.length) {
     return `${name}: some days appear more than once, so this part was skipped. In the shortcut, set Group by to Day in Find Health Samples.`
@@ -85,8 +84,11 @@ function problemWith({ name, dates, values }: Block): string | undefined {
   return undefined
 }
 
-/** A steps file for one calendar year, such as health-2025.txt. Spaces around a typed year, as QuickType adds, are fine. */
-const WHOLE_YEAR = /^health-\s*\d{4}\s*(?:\.[a-z]+)?$/i
+/**
+ * A steps file for one calendar year, such as health-2025.txt. Spaces around a typed year, as QuickType adds, are fine, and so
+ * is the number of a second copy, as in "health-2025 2.txt".
+ */
+const WHOLE_YEAR = /^health-\s*\d{4}(?:\s+\d{1,2})?\s*(?:\.[a-z]+)?$/i
 
 /**
  * Health files hold one block per measure: its name, then a list of dates, then a list of values.
@@ -96,21 +98,28 @@ export function parseHealth(text: string, name = ''): ParsedFile {
   const out = empty('health')
   const blocks: Block[] = []
   let strayLines = 0
+  let block: Block | undefined
 
   for (const line of linesOf(text)) {
-    const block = blocks.at(-1)
     const saved = line.match(/^saved:?\s+(\S+)/i)
     const header = metricHeader(line)
     if (saved) {
-      if (isIsoDate(saved[1])) out.savedAt = saved[1]
+      // Without this moment, the unfinished day of saving would count as a full one, so an unreadable one is no small matter.
+      if (isIsoDate(saved[1]!)) out.savedAt = saved[1]!
+      else strayLines++
     } else if (header) {
-      blocks.push({ name: line.replace(/:$/, ''), ...header, dates: [], values: [] })
+      block = { name: line.charAt(0).toUpperCase() + line.slice(1).replace(/:$/, ''), ...header, dates: [], values: [] }
+      blocks.push(block)
     } else if (block && isIsoDate(line)) {
       block.dates.push(line)
     } else {
-      const value = block && readValue(line, block.metric)
-      if (value === undefined) strayLines++
-      else block!.values.push(value)
+      const value = block && readValue(line, block)
+      if (value !== undefined) block!.values.push(value)
+      else {
+        strayLines++
+        // The name of a measure that is unknown here. What follows belongs to it, and not to the measure above.
+        if (/^\p{L}/u.test(line)) block = undefined
+      }
     }
   }
 
@@ -132,7 +141,7 @@ export function parseHealth(text: string, name = ''): ParsedFile {
     block.dates.forEach((date, i) => {
       const day = date.slice(0, 10)
       if (day === cutOff) return
-      const value = block.values[i] * block.scale
+      const value = block.values[i]! * block.scale
       byDay.set(day, { ...byDay.get(day), date: day, [block.metric]: block.metric === 'distanceKm' ? Math.round(value * 1000) / 1000 : value })
     })
   }
@@ -150,8 +159,9 @@ export function parseHealth(text: string, name = ''): ParsedFile {
   return out
 }
 
-const validPosition = (lat?: number, lon?: number): lat is number =>
-  lat !== undefined && lon !== undefined && Math.abs(lat) <= 90 && Math.abs(lon) <= 180 && !(lat === 0 && lon === 0)
+/** A track from another app can also have an empty position, or one in words. */
+const validPosition = (lat?: unknown, lon?: unknown): lat is number =>
+  typeof lat === 'number' && typeof lon === 'number' && Math.abs(lat) <= 90 && Math.abs(lon) <= 180 && !(lat === 0 && lon === 0)
 
 export function makePoint(time: string, day: string, lat: number, lon: number, source: PointSource, city?: string): PlacePoint {
   return { key: `${time}|${lat.toFixed(5)}|${lon.toFixed(5)}`, time, day, lat, lon, source, ...(city ? { city } : {}) }
@@ -164,7 +174,7 @@ function readExtras(fields: string[]) {
   const extras: Pick<PlacePoint, 'weather' | 'battery' | 'song' | 'event'> = {}
   for (const field of fields) {
     const m = field.match(EXTRA)
-    if (m) extras[m[1].toLowerCase() as keyof typeof extras] = m[2]
+    if (m) extras[m[1]!.toLowerCase() as keyof typeof extras] = m[2]
   }
   return extras
 }
@@ -176,7 +186,8 @@ export function parsePlaces(text: string, source: 'log' | 'photo'): ParsedFile {
   let badLines = 0
   let placeless = 0
   const photos = new Map<string, string>()
-  for (const line of linesOf(text)) {
+  // Without Make New Line, Shortcuts appends each save right behind the one before. A date with a time only starts a line.
+  for (const line of linesOf(text.replace(/([^\n])(?=\d{4}-\d{2}-\d{2}T\d{2}:\d{2})/g, '$1\n'))) {
     const [time = '', latText = '', lonText = '', ...more] = line.split('|').map(part => part.trim())
     if (source === 'photo' && isIsoDate(time)) photos.set(`${time}|${latText}|${lonText}`, time)
     // Photos often have no location, such as one that someone sent, so their lines are complete without it.
@@ -193,8 +204,8 @@ export function parsePlaces(text: string, source: 'log' | 'photo'): ParsedFile {
   }
   if (photos.size) out.photos = { count: photos.size, ...reached([...photos.values()]) }
   // Not one location in the whole file can mean that the shortcut doesn't hand them over. With a few photos it can be chance.
-  if (placeless && !out.points.length) out.problems.push(`${photos.size === 1 ? 'The only photo here has no location.' : `None of the ${photos.size} photos here has a location.`} If that can’t be right, check in the shortcut that latitude and longitude come from the photo's location.`)
-  if (badDates) out.problems.push(`${badDates} ${badDates === 1 ? 'save has a date' : 'saves have dates'} that could not be read. ${ISO_HINT}`)
+  if (placeless && !out.points.length) out.problems.push(`${photos.size === 1 ? 'The only photo here has no location.' : `None of the ${photos.size} photos here has a location.`} If that cannot be right, check in the shortcut that latitude and longitude come from the location of the photo.`)
+  if (badDates) out.problems.push(`${counted(badDates, 'save has a date', 'saves have dates')} that could not be read. ${ISO_HINT}`)
   if (badLines) out.problems.push(`${badLines} ${badLines === 1 ? 'line has' : 'lines have'} no usable position and ${badLines === 1 ? 'was' : 'were'} skipped.`)
   return out
 }
@@ -207,7 +218,7 @@ export function parsePlaces(text: string, source: 'log' | 'photo'): ParsedFile {
 function reached(times: string[]): { upTo?: DayKey } {
   const today = toDayKey(new Date())
   const known = times.filter(time => time.slice(0, 10) <= today)
-  const isInOrder = known.every((time, i) => !i || Date.parse(time) >= Date.parse(known[i - 1]))
+  const isInOrder = known.every((time, i) => !i || Date.parse(time) >= Date.parse(known[i - 1]!))
   return known.length && isInOrder ? { upTo: known.map(time => time.slice(0, 10)).sort().at(-1) } : {}
 }
 
@@ -223,19 +234,19 @@ const UNIT_SECONDS: [RegExp, number][] = [
  * names, the year files of steps and the events of places did, so the next load reads every file again instead of
  * skipping the ones that haven't changed.
  */
-export const READER = 6
+export const READER = 7
 
 /** Marks that set the direction of text. They can't be seen, and Apple puts one before some app names. */
 const INVISIBLE = /[\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g
 /** Parts of iOS that the Screen Time action lists like apps, though no one opens them. Add others as they show up. */
 const SYSTEM = new Set(['User Authentication', 'CoreServicesUIAgent', 'Setup'])
 /** The call screen is part of the Phone app. */
-const PART_OF: Record<string, string> = { InCallService: 'Phone' }
+const PART_OF = new Map([['InCallService', 'Phone']])
 
 /** The name an app's time counts under, or none for a part of iOS. */
-export function appName(written: string) {
+function appName(written: string) {
   const name = written.replace(INVISIBLE, '').trim()
-  return SYSTEM.has(name) ? undefined : (PART_OF[name] ?? name)
+  return SYSTEM.has(name) ? undefined : (PART_OF.get(name) ?? name)
 }
 
 /**
@@ -253,6 +264,7 @@ export function parseScreenTime(text: string, name: string): ParsedFile {
   const byHour = new Map<string, number[]>()
   let hour: number | undefined
   let unread = 0
+  let isTooMuch = false
   for (const line of linesOf(text)) {
     const header = line.match(/^hour\s+(\d{1,2})(?::00)?$/i)
     if (header && Number(header[1]) < 24) {
@@ -261,23 +273,29 @@ export function parseScreenTime(text: string, name: string): ParsedFile {
     }
     const m = line.match(/^(.*\S)\s*\(([^()]*)\)$/)
     let seconds = 0
-    for (const [, amount, unit] of (m?.[2] ?? '').matchAll(/(\d+)\s*([a-z]+)/gi)) {
+    for (const [, amount, unit = ''] of (m?.[2] ?? '').matchAll(/(?<!\d)(\d{1,6}) ?([a-z]+)/gi)) {
       seconds += Number(amount) * (UNIT_SECONDS.find(([name]) => name.test(unit))?.[1] ?? NaN)
     }
     if (!m || !seconds) {
       unread++
       continue
     }
-    const app = appName(m[1])
+    if (hour !== undefined && seconds > 3600) isTooMuch = true
+    const app = appName(m[1]!)
     if (!app) continue
     byApp.set(app, (byApp.get(app) ?? 0) + seconds)
     if (hour !== undefined) {
       const hours = byHour.get(app) ?? Array<number>(24).fill(0)
-      hours[hour] += seconds
+      hours[hour]! += seconds
       byHour.set(app, hours)
     }
   }
-  if (unread) out.problems.push(`${unread} ${unread === 1 ? 'line' : 'lines'} could not be read as an app with a time, such as “Safari (1h 35m)”.`)
+  // Shortcuts that looked up the whole day for each hour would make 76 hours out of three.
+  if (isTooMuch) {
+    out.problems.push('An hour here has more than 60 minutes of one app, so this file was not used. Check in the shortcut that each hour is looked up on its own.')
+    return out
+  }
+  if (unread) out.problems.push(`${counted(unread, 'line')} could not be read as an app with a time, such as “Safari (1h 35m)”.`)
   out.screen = [...byApp].map(([app, seconds]): ScreenRecord => ({ date, app, seconds, ...(byHour.has(app) ? { byHour: byHour.get(app) } : {}) }))
   return out
 }
@@ -289,7 +307,8 @@ export function parseCalendar(text: string): ParsedFile {
   for (const line of linesOf(text)) {
     const saved = line.match(/^saved:?\s+(\S+)/i)
     if (saved && !line.includes('|')) {
-      if (isIsoDate(saved[1])) out.savedAt = saved[1]
+      if (isIsoDate(saved[1]!)) out.savedAt = saved[1]!
+      else unread++
       continue
     }
     const [start = '', end = '', ...title] = line.split('|').map(part => part.trim())
@@ -341,9 +360,9 @@ export function parseTrack(text: string): ParsedFile {
     const time = f?.properties?.timestamp
     const at = time ? Date.parse(time) : NaN
     if (!validPosition(lat, lon) || !Number.isFinite(at)) continue
-    if (last && at - last.at < 600_000 && distanceKm(last.lat, last.lon, lat, lon) < 0.25) continue
-    last = { at, lat, lon }
-    out.points.push(makePoint(time!, toDayKey(new Date(at)), lat, lon, 'track'))
+    if (last && at - last.at < 600_000 && distanceKm(last.lat, last.lon, lat, lon!) < 0.25) continue
+    last = { at, lat, lon: lon! }
+    out.points.push(makePoint(time!, toDayKey(new Date(at)), lat, lon!, 'track'))
   }
   if (!out.points.length) out.problems.push('No positions found inside.')
   return out

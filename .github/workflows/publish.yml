@@ -1,4 +1,6 @@
-# Checks, builds and publishes the app to GitHub Pages after every push to main.
+# Checks, builds and publishes the app to GitHub Pages after every push to main. When it failed by chance, start it again with
+# "Re-run failed jobs", or after a day with "Run workflow". "Re-run all jobs" brings the app a second time, and then the last
+# step doesn't know which one to publish.
 name: Publish
 
 on:
@@ -6,35 +8,73 @@ on:
     branches: [main]
   workflow_dispatch:
 
-permissions:
-  contents: read
-  pages: write
-  id-token: write
+# Nothing by itself. Each job says what it may do, so no library can publish anything besides what it puts into dist.
+permissions: {}
 
 concurrency:
   group: pages
   cancel-in-progress: false
 
+# Each step is pinned to an exact commit, because a version such as v7 can be moved to other code. The comment says which
+# version that is.
 jobs:
-  publish:
+  # Only what makes the files runs here. Nothing that merely checks them can change what gets published.
+  build:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    environment:
-      name: github-pages
-      url: ${{ steps.publish.outputs.page_url }}
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version: 24
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+      - run: npm ci
+      - run: npm run build
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: dist
+
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
           cache: npm
       - run: npm ci
       - run: npm run lint
       - run: npm test
       - run: npm run build
-      - uses: actions/configure-pages@v6
-      - uses: actions/upload-pages-artifact@v5
+      - run: npx playwright install --with-deps chromium webkit
+      - run: npm run test:browser
+      # The computer is gone after the run. What a failed check saw stays for a week. All of it is made up.
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          path: dist
+          name: browser-checks
+          path: test-results
+          if-no-files-found: ignore
+          retention-days: 7
+
+  publish:
+    needs: [build, check]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
       - id: publish
-        uses: actions/deploy-pages@v5
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

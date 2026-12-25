@@ -64,7 +64,8 @@ export function LensRow<T extends string>({ className, label, items, value, onCh
   const now = (): Pose => {
     if (drag.current?.pose) return drag.current.pose
     const rest = restSize()
-    const [outer, inner] = [lens, copy].map(e => new DOMMatrix(getComputedStyle(e.current!).transform))
+    const matrix = (e: HTMLElement) => new DOMMatrix(getComputedStyle(e).transform)
+    const [outer, inner] = [matrix(lens.current!), matrix(copy.current!)]
     const [width, height] = [outer.a * rest.width, outer.d * rest.height]
     return { x: outer.e + width / 2, y: outer.f + height / 2, width, height, zoom: inner.a * outer.a }
   }
@@ -88,7 +89,7 @@ export function LensRow<T extends string>({ className, label, items, value, onCh
   }
 
   const glide = (from: Pose) => {
-    const parts = [lens.current!, copy.current!]
+    const parts = [lens.current!, copy.current!] as const
     parts.forEach(e => e.getAnimations().forEach(a => a.cancel()))
     const to = settle()
     if (!to || matchMedia('(prefers-reduced-motion: reduce)').matches) return
@@ -132,7 +133,7 @@ export function LensRow<T extends string>({ className, label, items, value, onCh
   const follow = (held: Drag, rest: Size) => {
     if (drag.current !== held || !held.pose) return
     const all = places()
-    const over = all[nearest(all, held.x, held.y)]
+    const over = all[nearest(all, held.x, held.y)]!
     const edge = over.width / 2 + 4
     const step = (Math.min(Math.max(held.x, edge), row.current!.clientWidth - edge) - held.pose.x) * FOLLOW
     const stretch = Math.min(0.22, Math.abs(step) / 90)
@@ -171,7 +172,7 @@ export function LensRow<T extends string>({ className, label, items, value, onCh
     }
     cancelAnimationFrame(held.frame!)
     delete row.current!.dataset.dragging
-    const next = event.type === 'pointerup' ? items[nearest(places(), held.x, held.y)].key : value
+    const next = event.type === 'pointerup' ? items[nearest(places(), held.x, held.y)]!.key : value
     // With a new choice, the lens glides on from under the finger as soon as the row knows about it.
     if (next !== value) return onChange(next)
     drag.current = null

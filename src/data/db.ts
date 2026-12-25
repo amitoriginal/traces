@@ -1,18 +1,29 @@
 import Dexie, { type Table } from 'dexie'
 import { AREA_KM } from '../stats/areas'
 import { SPOT_KM } from '../stats/spots'
+import { counted } from '../ui/format'
 import { addDays, formatDay } from './dates'
 import { mergeDays, mergeEvents, mergePhotos } from './merge'
-import { distanceKm, fileKind, isNotDownloaded, parseFile, READER } from './parse'
-import { countEntries, describeEntries, shouldRestore } from './entries'
-import type { AreaName, Backup, CalendarEvent, DayMark, DayNote, DayRecord, Entries, FileNote, PlaceKind, PlacePoint, ScreenRecord, TripName } from './types'
+import { distanceKm, fileKind, parseFile, READER } from './parse'
+import { countEntries, describeEntries } from './entries'
+import type { AreaName, Backup, CalendarEvent, Dataset, DayKey, DayMark, DayNote, DayRecord, Entries, FileNote, PlaceKind, PlacePoint, ScreenRecord, TripName } from './types'
 
 const MAX_FILE_BYTES = 40_000_000
+/** So many files are read at the same time. One after the other, a large folder takes about four times as long. */
+const AT_ONCE = 16
+
+/** All screen time of a day in one record, the apps by name. With one for each app, ten years are 77,000 records, and reading them takes seconds. */
+interface ScreenDay { date: DayKey; apps: Omit<ScreenRecord, 'date'>[] }
+
+const dayOfScreen = (records: ScreenRecord[]): ScreenDay => ({
+  date: records[0]!.date,
+  apps: records.map(({ app, seconds, byHour }) => ({ app, seconds, ...(byHour ? { byHour } : {}) })).sort((a, b) => (a.app < b.app ? -1 : 1)),
+})
 
 class TracesDb extends Dexie {
   days!: Table<DayRecord, string>
   points!: Table<PlacePoint, string>
-  screen!: Table<ScreenRecord, [string, string]>
+  screenDays!: Table<ScreenDay, string>
   files!: Table<FileNote, string>
   events!: Table<CalendarEvent, string>
   areaNames!: Table<AreaName, string>
@@ -23,7 +34,8 @@ class TracesDb extends Dexie {
 
   constructor() {
     // The app was called My Dashboard until 21 December 2026. It moved to a new address then, so it starts afresh here.
-    super('traces')
+    // Without the library's own copy of all it reads, which would hold everything twice and copy it each time.
+    super('traces', { cache: 'disabled' })
     this.version(1).stores({
       days: 'date',
       points: 'key, day',
@@ -37,6 +49,14 @@ class TracesDb extends Dexie {
     this.version(4).stores({ hidden: 'id' })
     // Days and places could be hidden from On this day for one day. The owner dropped that, so its table goes as well.
     this.version(5).stores({ hidden: null })
+    // Until then, the table screen had a record for each app and day.
+    this.version(6).stores({ screenDays: 'date' }).upgrade(async change => {
+      const byDay = Map.groupBy(await change.table<ScreenRecord>('screen').toArray(), r => r.date)
+      // An hour can't hold more than 60 minutes of an app. Files that say so are refused by now, so what they left goes as well.
+      const right = [...byDay.values()].map(dayOfScreen).filter(day => !day.apps.some(app => app.byHour?.some(seconds => seconds > 3600)))
+      await change.table<ScreenDay>('screenDays').bulkPut(right)
+    })
+    this.version(7).stores({ screen: null })
   }
 }
 
@@ -46,14 +66,16 @@ export interface LoadResult {
   filesRead: number
   daysFound: number
   placesAdded: number
+  photosAdded: number
   screenDays: number
   eventsFound: number
-  /** A backup in the folder, and whether it replaced the entries on this device. */
-  backup?: { used: boolean; savedAt: string; entries: string }
-  ignored: number
-  notDownloaded: number
+  /** A backup in the folder, whether it was used, and whether the entries on this device stayed next to it. */
+  backup?: { used: boolean; joined: boolean; savedAt: string; entries: string }
+  /** Files of Traces among those that were picked. */
+  ours: number
   /** Files that were read before and haven't changed since, so they were left alone. */
   skipped: number
+  /** What is wrong with a file, as far as it wasn't said before. The page Loaded files has all of it. */
   problems: { name: string; text: string }[]
 }
 
@@ -65,14 +87,27 @@ type ReadableFile = Pick<File, 'name' | 'size' | 'text'> & { lastModified?: numb
 /** Compares moments, not text, because the phone's time zone can change between saves. */
 const isLater = (a: string, b: string) => !b || Date.parse(a) > Date.parse(b)
 
-const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString()} ${n === 1 ? one : many}`
+/**
+ * What is in a file, or nothing when it can't be opened. Safari's engine refuses about every second file whose last change
+ * lies on a full second, and hands it over when it is asked again.
+ */
+async function textOf(file: ReadableFile): Promise<string | undefined> {
+  for (let tries = 0; tries < 20; tries++) {
+    try {
+      return await file.text()
+    } catch {
+      // Asked again.
+    }
+  }
+  return undefined
+}
 
 /**
  * Reads the files the person picked and adds them to what is already stored. Nothing leaves the phone.
  *
- * A file read before is skipped when its size and the moment of its last change are the same, the reader is the same,
- * and it had no problem then. Every save changes one of the two, so an updated file is always read. A browser that
- * gives no moment of change gets every file read, and so does `again`, the button Read all files again.
+ * A file read before is skipped when its size and the moment of its last change are the same, and the reader too. Every save
+ * changes one of the two, so an updated file is always read. One that could not be opened has no reader and is tried again.
+ * A browser that gives no moment of change gets every file read, and so does `again`, the button Read all files again.
  *
  * `whole` means the person picked a whole folder, so a file read before that isn't in it any more was deleted there. Its
  * note goes, so Loaded files stops listing it. What it added stays, as with any file.
@@ -85,7 +120,7 @@ export async function loadFiles(files: ReadableFile[], { again = false, whole = 
     told = Date.now()
     onProgress?.({ done, total: files.length, storing })
   }
-  const result: LoadResult = { filesRead: 0, daysFound: 0, placesAdded: 0, screenDays: 0, eventsFound: 0, ignored: 0, notDownloaded: 0, skipped: 0, problems: [] }
+  const result: LoadResult = { ours: 0, filesRead: 0, daysFound: 0, placesAdded: 0, photosAdded: 0, screenDays: 0, eventsFound: 0, skipped: 0, problems: [] }
   const readBefore = new Map(again ? [] : (await db.files.toArray()).map(note => [note.name, note]))
   const days: DayRecord[] = []
   const points = new Map<string, PlacePoint>()
@@ -95,58 +130,58 @@ export async function loadFiles(files: ReadableFile[], { again = false, whole = 
   let savedAt = ''
   let backup: Backup | undefined
 
-  for (const [index, file] of files.entries()) {
-    tell(index)
-    if (isNotDownloaded(file.name)) {
-      result.notDownloaded++
-      continue
-    }
-    if (fileKind(file.name) === 'unknown') {
-      result.ignored++
-      continue
-    }
+  const isUnchanged = (file: ReadableFile, before?: FileNote) => before !== undefined && Boolean(file.lastModified) && before.modified === file.lastModified && before.size === file.size
+  // The file that changed last comes last. So when two of them hold the same day, as after Keep Both, the newer one counts.
+  const inOrder = files.filter(file => fileKind(file.name) !== 'unknown').sort((a, b) => (a.lastModified ?? 0) - (b.lastModified ?? 0))
+  const toRead = inOrder.filter(file => {
     const before = readBefore.get(file.name)
-    const unchanged = before !== undefined && Boolean(file.lastModified) && before.modified === file.lastModified && before.size === file.size
-    if (unchanged && before.reader === READER && !before.problems.length) {
-      result.skipped++
-      continue
-    }
-    const note: FileNote = { name: file.name, kind: fileKind(file.name), found: 'Nothing', problems: [], loadedAt: Date.now(), size: file.size, ...(file.lastModified ? { modified: file.lastModified } : {}), reader: READER }
-    notes.push(note)
-    if (file.size > MAX_FILE_BYTES) {
-      note.problems.push('This file is too large to read here (over 40 MB).')
-    } else {
-      try {
-        const parsed = parseFile(file.name, await file.text())
+    return !isUnchanged(file, before) || before!.reader !== READER
+  })
+  result.ours = inOrder.length
+  result.skipped = inOrder.length - toRead.length
+
+  for (let first = 0; first < toRead.length; first += AT_ONCE) {
+    tell(files.length - toRead.length + first)
+    const group = toRead.slice(first, first + AT_ONCE)
+    const texts = await Promise.all(group.map(file => (file.size > MAX_FILE_BYTES ? undefined : textOf(file))))
+    for (const [i, file] of group.entries()) {
+      const note: FileNote = { name: file.name, kind: fileKind(file.name), found: 'Nothing', problems: [], size: file.size, ...(file.lastModified ? { modified: file.lastModified } : {}) }
+      notes.push(note)
+      const text = texts[i]
+      if (text === undefined) {
+        note.problems.push(file.size > MAX_FILE_BYTES ? 'This file is too large to read here (over 40 MB).' : 'This file could not be opened. It may still be syncing from iCloud.')
+      } else {
+        const parsed = parseFile(file.name, text)
+        note.reader = READER
         result.filesRead++
         days.push(...parsed.days)
         // Two shortcuts can save in the same second at the same place, and only one of them has something to tell.
         parsed.points.forEach(p => points.set(p.key, { ...points.get(p.key), ...p }))
-        if (parsed.screen.length) screenByDay.set(parsed.screen[0].date, parsed.screen)
+        if (parsed.screen[0]) screenByDay.set(parsed.screen[0].date, parsed.screen)
         if (parsed.events.length) eventFiles.push(parsed.events)
         if (parsed.kind === 'health' && parsed.savedAt && isLater(parsed.savedAt, savedAt)) savedAt = parsed.savedAt
         note.problems = parsed.problems
-        if (parsed.days.length) note.found = plural(parsed.days.length, 'day')
-        if (parsed.points.length) note.found = plural(parsed.points.length, 'save')
+        if (parsed.days.length) note.found = counted(parsed.days.length, 'day')
+        if (parsed.points.length) note.found = counted(parsed.points.length, 'save')
         // The date stays on one line where the list is narrow.
-        if (parsed.photos) note.found = `${plural(parsed.photos.count, 'photo')}${parsed.photos.upTo ? `, up to ${formatDay(parsed.photos.upTo, { day: 'numeric', month: 'short', year: 'numeric' }).replaceAll(' ', '\u00a0')}` : ''}`
-        if (parsed.screen.length) note.found = plural(parsed.screen.length, 'app')
-        if (parsed.events.length) note.found = plural(parsed.events.length, 'event')
+        if (parsed.photos) note.found = `${counted(parsed.photos.count, 'photo')}${parsed.photos.upTo ? `, up to ${formatDay(parsed.photos.upTo, { day: 'numeric', month: 'short', year: 'numeric' }).replaceAll(' ', '\u00a0')}` : ''}`
+        if (parsed.screen.length) note.found = counted(parsed.screen.length, 'app')
+        if (parsed.events.length) note.found = counted(parsed.events.length, 'event')
         if (parsed.backup) {
-          note.found = plural(countEntries(parsed.backup), 'entry', 'entries')
+          note.found = counted(countEntries(parsed.backup), 'entry', 'entries')
           // Saving the backup again may have kept both copies, so the newest one counts.
           if (!backup || isLater(parsed.backup.savedAt, backup.savedAt)) backup = parsed.backup
         }
-      } catch {
-        note.problems.push('This file could not be opened. It may still be syncing from iCloud.')
       }
+      // Some problems stay for good, such as an empty file from a locked phone. Said again on every load, they would hide a new one.
+      const before = readBefore.get(file.name)
+      if (!isUnchanged(file, before) || before!.problems.join() !== note.problems.join()) note.problems.forEach(problem => result.problems.push({ name: file.name, text: problem }))
     }
-    note.problems.forEach(text => result.problems.push({ name: file.name, text }))
   }
 
   tell(files.length)
   tell(files.length, true)
-  await db.transaction('rw', [db.days, db.points, db.screen, db.events, db.files, db.meta, ...ENTRY_TABLES()], async () => {
+  await db.transaction('rw', [db.days, db.points, db.screenDays, db.events, db.files, db.meta, ...ENTRY_TABLES()], async () => {
     const known = await db.days.bulkGet([...new Set(days.map(d => d.date))])
     const merged = mergeDays(known.filter(d => d !== undefined), days)
     await db.days.bulkPut(merged)
@@ -158,20 +193,18 @@ export async function loadFiles(files: ReadableFile[], { again = false, whole = 
     if (photos.length) {
       // One day more at both ends, because in another time zone a photo can belong to the day before or after.
       const days = photos.map(p => p.day).sort()
-      const stored = await db.points.where('day').between(addDays(days[0], -1), addDays(days.at(-1)!, 1), true, true).filter(p => p.source === 'photo').toArray()
+      const stored = await db.points.where('day').between(addDays(days[0]!, -1), addDays(days.at(-1)!, 1), true, true).filter(p => p.source === 'photo').toArray()
       const merged = mergePhotos(stored, photos)
       await db.points.bulkDelete(merged.gone)
       await db.points.bulkPut(merged.photos)
     }
+    const withPhotos = await db.points.count()
+    result.photosAdded = Math.max(0, withPhotos - before)
     await db.points.bulkPut(found.get('saves') ?? [])
-    result.placesAdded = Math.max(0, (await db.points.count()) - before)
+    result.placesAdded = await db.points.count() - withPhotos
 
-    // A Screen Time file is the whole day, so a new copy replaces that day instead of adding to it. All days are
-    // replaced in two steps rather than two for each day, which made a first load of a large folder slow.
-    if (screenByDay.size) {
-      await db.screen.where('date').anyOf([...screenByDay.keys()]).delete()
-      await db.screen.bulkPut([...screenByDay.values()].flat())
-    }
+    // A Screen Time file is the whole day, so a new copy replaces that day instead of adding to it.
+    await db.screenDays.bulkPut([...screenByDay.values()].map(dayOfScreen))
     result.screenDays = screenByDay.size
 
     if (eventFiles.length) {
@@ -184,28 +217,34 @@ export async function loadFiles(files: ReadableFile[], { again = false, whole = 
     }
 
     await db.files.bulkPut(notes)
-    if (whole) {
-      // iCloud's stand-in for a file that isn't downloaded is the file's name as .name.icloud, so that file is still there.
-      const inFolder = new Set(files.map(f => (isNotDownloaded(f.name) ? f.name.slice(1, -'.icloud'.length) : f.name)))
+    // A folder without a single file of Traces is another folder, and says nothing about what was deleted from this one.
+    if (whole && result.ours) {
+      const inFolder = new Set(files.map(f => f.name))
       const gone = await db.files.filter(note => !inFolder.has(note.name)).toArray()
       await db.files.bulkDelete(gone.map(note => note.name))
       // What they brought stays, but no folder could bring it back. The question before deleting has to say so.
       if (gone.some(note => note.kind !== 'backup' && note.found !== 'Nothing')) await db.meta.put({ key: 'filesGone', value: 'yes' })
+      // Only a whole folder shows what the shortcuts have saved until now.
+      await db.meta.put({ key: 'loadedAt', value: new Date().toISOString() })
     }
     const previous = (await db.meta.get('savedAt'))?.value ?? ''
     if (savedAt && isLater(savedAt, previous)) await db.meta.put({ key: 'savedAt', value: savedAt })
-    if (result.filesRead || result.skipped) await db.meta.put({ key: 'loadedAt', value: new Date().toISOString() })
     if (backup) {
-      const changedAt = (await db.meta.get('entriesChangedAt'))?.value
-      const savedHere = (await db.meta.get('backupSavedAt'))?.value
-      // The backup this app saved or restored last, with nothing changed since, is already in place. Saying more would
-      // only call it older, or bring back what is already here, on every load of the same folder.
-      const inPlace = savedHere !== undefined && Date.parse(savedHere) === Date.parse(backup.savedAt) && (!changedAt || !isLater(changedAt, savedHere))
-      if (!inPlace) {
-        const used = shouldRestore(backup.savedAt, changedAt, countEntries(await readEntries()))
-        if (used) await restore(backup)
-        result.backup = { used, savedAt: backup.savedAt, entries: describeEntries(backup) }
-      }
+      const changedAt = (await db.meta.get('entriesChangedAt'))?.value ?? ''
+      // The last backup that this app saved or used. When that very one lies in the folder, there is nothing to say: it is in
+      // place, and if something changed since, the Data tab asks for a new one.
+      const known = (await db.meta.get('backupSavedAt'))?.value ?? ''
+      if (isLater(backup.savedAt, known)) {
+        // It has something that was never here, as on a new phone or after using the app in two places. What was entered here
+        // since the last backup is in none, so it stays. Where both have something, the later one counts.
+        const here = await readEntries()
+        const joined = countEntries(here) > 0 && (!known || isLater(changedAt, known))
+        const isHereLater = changedAt !== '' && isLater(changedAt, backup.savedAt)
+        await restore(joined ? { ...(isHereLater ? join(backup, here) : join(here, backup)), savedAt: backup.savedAt } : backup)
+        // No backup has both yet, so the app has to ask for one.
+        if (joined) await touch()
+        result.backup = { used: true, joined, savedAt: backup.savedAt, entries: describeEntries(backup) }
+      } else if (isLater(known, backup.savedAt)) result.backup = { used: false, joined: false, savedAt: backup.savedAt, entries: describeEntries(backup) }
     }
   })
 
@@ -217,8 +256,14 @@ export async function loadFiles(files: ReadableFile[], { again = false, whole = 
 /** The tables that hold what the person entered, as opposed to what came from files. */
 const ENTRY_TABLES = () => [db.areaNames, db.spotNames, db.dayNotes, db.tripNames]
 
-/** Remembers when the entries last changed, so an older backup never undoes a newer change. */
-const touch = () => db.meta.put({ key: 'entriesChangedAt', value: new Date().toISOString() })
+/**
+ * Remembers when the entries last changed, so an older backup never undoes a newer change. Always later than the last backup,
+ * which can come from a time when the clock was ahead.
+ */
+const touch = async () => {
+  const backup = Date.parse((await db.meta.get('backupSavedAt'))?.value ?? '') || 0
+  await db.meta.put({ key: 'entriesChangedAt', value: new Date(Math.max(Date.now(), backup + 1)).toISOString() })
+}
 
 /** Saves a name for an area and drops older names for it, whose position may have shifted a little since. */
 type Position = Pick<AreaName, 'id' | 'lat' | 'lon'>
@@ -245,7 +290,7 @@ export const chooseHome = ({ lat, lon }: { lat: number; lon: number }) =>
 
 export async function readHome() {
   const [lat, lon] = (await db.meta.get('home'))?.value.split(',').map(Number) ?? []
-  return Number.isFinite(lat) && Number.isFinite(lon) ? { lat, lon } : undefined
+  return lat !== undefined && lon !== undefined && Number.isFinite(lat) && Number.isFinite(lon) ? { lat, lon } : undefined
 }
 
 /** Changes the note or the mark of a day. A day left with neither is removed. */
@@ -290,6 +335,8 @@ export interface Stored {
   files: FileNote[]
   /** Whether files are gone from the folder whose days are still here. */
   filesGone: boolean
+  /** When the whole folder was loaded last. What the shortcuts saved since then isn't known here. */
+  loadedAt?: string
   /** When names and notes were changed last, and when a backup of them was handed over last. */
   changedAt?: string
   backupAt?: string
@@ -300,14 +347,48 @@ export interface Stored {
 }
 
 export async function readStored(): Promise<Stored> {
-  const [files, gone, changed, backup, skipped] = await Promise.all([db.files.orderBy('name').reverse().toArray(), db.meta.get('filesGone'), db.meta.get('entriesChangedAt'), db.meta.get('backupSavedAt'), readSkipped()])
+  const [files, gone, loaded, changed, backup, skipped] = await Promise.all([db.files.orderBy('name').reverse().toArray(), db.meta.get('filesGone'), db.meta.get('loadedAt'), db.meta.get('entriesChangedAt'), db.meta.get('backupSavedAt'), readSkipped()])
   files.sort((a, b) => (b.modified ?? 0) - (a.modified ?? 0))
-  return { files, filesGone: gone !== undefined, changedAt: changed?.value, backupAt: backup?.value, skipped }
+  return { files, filesGone: gone !== undefined, loadedAt: loaded?.value, changedAt: changed?.value, backupAt: backup?.value, skipped }
 }
 
+/** Everything that came from files, oldest first. All keys begin with the time, so tables come in that order by themselves. */
+export async function readLoaded(): Promise<Omit<Dataset, 'isSample' | keyof Entries>> {
+  const [days, points, screenDays, events, saved] = await Promise.all([db.days.toArray(), db.points.toArray(), db.screenDays.toArray(), db.events.toArray(), db.meta.get('savedAt')])
+  // The points of a track are timed in UTC, so near midnight one can belong to the day before or after.
+  points.sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0))
+  return { days, points, screen: screenDays.flatMap(({ date, apps }) => apps.map(app => ({ date, ...app }))), events, savedAt: saved?.value }
+}
+
+/** What the person entered about places and trips. It decides what they are called, and what counts as a trip. */
+export async function readNames(): Promise<Omit<Entries, 'dayNotes'>> {
+  const [areaNames, spotNames, tripNames, home] = await Promise.all([db.areaNames.toArray(), db.spotNames.toArray(), db.tripNames.toArray(), readHome()])
+  return { areaNames, spotNames, tripNames, ...(home ? { home } : {}) }
+}
+
+/** What the person wrote about days. */
+export const readNotes = (): Promise<DayNote[]> => db.dayNotes.toArray()
+
 export async function readEntries(): Promise<Entries> {
-  const [areaNames, spotNames, dayNotes, tripNames, home] = await Promise.all([db.areaNames.toArray(), db.spotNames.toArray(), db.dayNotes.toArray(), db.tripNames.toArray(), readHome()])
-  return { areaNames, spotNames, dayNotes, tripNames, ...(home ? { home } : {}) }
+  const [names, dayNotes] = await Promise.all([readNames(), readNotes()])
+  return { ...names, dayNotes }
+}
+
+/**
+ * Two sets of entries as one. Where both have something for the same place, day or trip, the second one counts. What only
+ * the first one has stays, such as the kind of a place, or the note for a day that is only marked in the second one.
+ */
+function join(first: Entries, second: Entries): Entries {
+  const names = (radiusKm: number, a: AreaName[], b: AreaName[]) => {
+    const isSame = (x: AreaName, y: AreaName) => distanceKm(x.lat, x.lon, y.lat, y.lon) <= radiusKm
+    return [...a.filter(x => !b.some(y => isSame(x, y))), ...b.map(y => ({ ...a.find(x => isSame(x, y)), ...y }))]
+  }
+  const byDay = <T extends { day: DayKey }>(a: T[], b: T[]) => [...Map.groupBy([...a, ...b], x => x.day).values()].map((same): T => Object.assign({}, ...same))
+  const home = second.home ?? first.home
+  return {
+    areaNames: names(AREA_KM, first.areaNames, second.areaNames), spotNames: names(SPOT_KM, first.spotNames, second.spotNames),
+    dayNotes: byDay(first.dayNotes, second.dayNotes), tripNames: byDay(first.tripNames, second.tripNames), ...(home ? { home } : {}),
+  }
 }
 
 /** Puts the entries of a backup in place of the ones on this device. It counts as a backup that is already saved. */
@@ -329,4 +410,7 @@ export async function deleteEverything() {
     await Promise.all(db.tables.filter(t => t.name !== 'meta').map(t => t.clear()))
     await db.meta.bulkDelete(['savedAt', 'loadedAt', 'home', 'entriesChangedAt', 'backupSavedAt', 'skippedPlaces', 'filesGone'])
   })
+  // Until 21 December 2026 the app kept its data under this name, in the same browser and at the same address. Nobody waits
+  // for this, because a window that still shows that app can hold it.
+  void Dexie.delete('my-dashboard').catch(() => {})
 }

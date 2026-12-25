@@ -6,8 +6,8 @@ import { MARK_NAMES } from '../data/entries'
 import type { DayKey } from '../data/types'
 import type { Model } from '../model'
 import { weekdayPattern, within } from '../stats/daily'
-import { formatCount } from '../ui/format'
-import { Card, Empty } from '../ui/parts'
+import { counted, formatCount, formatKm } from '../ui/format'
+import { Card, Chevron, Empty } from '../ui/parts'
 
 const fullDay: Intl.DateTimeFormatOptions = { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }
 
@@ -34,7 +34,7 @@ export function Movement({ model, onDay }: { model: Model; onDay: (day: DayKey) 
 
       <Card
         title="Your typical week"
-        table={{ head: ['Weekday', 'Typical', 'Middle half', 'Days'], rows: pattern.map(w => [WEEKDAYS[w.weekday], formatCount(w.typical), `${formatCount(w.low)} to ${formatCount(w.high)}`, String(w.days)]) }}
+        table={{ head: ['Weekday', 'Typical', 'Middle half', 'Days'], rows: pattern.map(w => [WEEKDAYS[w.weekday]!, ...(w.days ? [formatCount(w.typical), `${formatCount(w.low)} to ${formatCount(w.high)}`] : ['', '']), String(w.days)]) }}
         note={`Each bar is the middle value for that weekday. The line shows where half of those days fall.${usualDays.length < inPeriod.length ? ' Days you marked are left out.' : ''}`}
       >
         {usualDays.length ? <WeekdayBars pattern={pattern} /> : <Empty what="steps" />}
@@ -51,9 +51,10 @@ export function Movement({ model, onDay }: { model: Model; onDay: (day: DayKey) 
                   <button className="plain-row split" onClick={() => onDay(d.date)}>
                     <span>
                       <h3>{formatDay(d.date, fullDay)}</h3>
-                      <small className="small">{[placeOf(d.date), marked.has(d.date) && MARK_NAMES[marked.get(d.date)!], km !== undefined && `${km.toFixed(1)} km`, floorCount !== undefined && `${floorCount} ${floorCount === 1 ? 'floor' : 'floors'}`].filter(Boolean).join(' · ')}</small>
+                      <small className="small">{[placeOf(d.date), marked.has(d.date) && MARK_NAMES[marked.get(d.date)!], km !== undefined && formatKm(km), floorCount !== undefined && counted(floorCount, 'floor')].filter(Boolean).join(' · ')}</small>
                     </span>
                     <b>{formatCount(d.value)}</b>
+                    <Chevron to="right" />
                   </button>
                 </li>
               )

@@ -6,7 +6,7 @@ import { formatCount } from '../ui/format'
 import { useKept } from '../ui/kept'
 
 const LEVELS = [2500, 5000, 7500, 10000]
-const LEVEL_NAMES = ['under 2,500', 'to 5,000', 'to 7,500', 'to 10,000', 'more']
+const LEVEL_NAMES = [...LEVELS.map((limit, i) => `${i ? 'to' : 'under'} ${formatCount(limit)}`), 'more']
 const levelOf = (steps: number) => 1 + LEVELS.filter(limit => steps >= limit).length
 
 /** One square per day for the last year, darker (or brighter, in dark mode) for more steps. */
@@ -39,7 +39,7 @@ export function YearGrid({ steps, lastDay, placeOf, onOpen }: { steps: Map<DayKe
       <div className="heat-scroll" ref={scroller}>
         <div className="heat" onClick={choose} role="group" aria-label="Steps for each day of the last year">
           {weeks.map((week, i) => {
-            const startsMonth = i === 0 || week.slice(0, 7) !== weeks[i - 1].slice(0, 7)
+            const startsMonth = i === 0 || week.slice(0, 7) !== weeks[i - 1]!.slice(0, 7)
             return [
               <span key={`month-${week}`} className="heat-month">{startsMonth && i < weeks.length - 1 ? formatDay(week, { month: 'short' }) : ''}</span>,
               ...Array.from({ length: 7 }, (_, k) => {

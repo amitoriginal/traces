@@ -6,12 +6,12 @@ import type { Model } from '../model'
 import { daysPerArea, inLine } from '../stats/areas'
 import { buckets, bucketSize, changeOf, mean, within, yearBefore, yearOfWeeksBefore } from '../stats/daily'
 import type { Insight } from '../stats/insights'
-import { formatCount, formatDuration, formatThousands } from '../ui/format'
+import { formatCount, formatDecimal, formatDuration, formatKm, formatThousands, knownFor } from '../ui/format'
 import { Card, Delta, Empty, Share, Tile } from '../ui/parts'
 
 const MARKS: Record<Insight['verdict'], { path: string; name: string }> = {
-  clear: { path: 'M5 10.500l3.500 3.500L15 7', name: 'Clear pattern' },
-  unclear: { path: 'M5 8h10M5 12h10', name: 'No clear pattern' },
+  clear: { path: 'M5 10.500l3.500 3.500L15 7', name: 'Stands out' },
+  unclear: { path: 'M5 8h10M5 12h10', name: 'Nothing clear' },
   'too few days': { path: 'M5 10h.01M10 10h.01M15 10h.01', name: 'Not enough days yet' },
 }
 
@@ -30,14 +30,12 @@ function Finding({ insight }: { insight: Insight }) {
   )
 }
 
-const oneDecimal = (n: number) => n.toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
-
 /** The same weeks a year earlier, for everything that is known in both years. Nothing at all before there is such a year. */
 function YearBefore({ model: { period: p, steps, floors, photos, screen } }: { model: Model }) {
   const year = yearOfWeeksBefore(p)
   const rows = [
     { name: 'Steps a day', series: steps, format: formatCount, moreIsGood: true },
-    { name: 'Floors a day', series: floors, format: oneDecimal, moreIsGood: true },
+    { name: 'Floors a day', series: floors, format: formatDecimal, moreIsGood: true },
     { name: 'Screen time a day', series: screen, format: formatDuration },
     { name: 'Photos', series: photos, format: formatCount, isTotal: true },
   ].flatMap(({ series, isTotal, ...row }) => {
@@ -62,7 +60,8 @@ function YearBefore({ model: { period: p, steps, floors, photos, screen } }: { m
 }
 
 export function Overview({ model, onDay }: { model: Model; onDay: (day: DayKey) => void }) {
-  const { period: p, range, steps, distance, floors, screen, areas, areaOfDay, lastPlaceDay, unfinished, insights } = model
+  const { data, period: p, range, steps, distance, floors, screen, areas, areaOfDay, areaOfSave, lastPlaceDay, unfinished } = model
+  const insights = model.insights()
   const size = bucketSize(p.days)
   const bars = useMemo(() => buckets(steps, p), [steps, p])
   const average = (rows: typeof steps) => {
@@ -73,8 +72,11 @@ export function Overview({ model, onDay }: { model: Model; onDay: (day: DayKey) 
   const distanceAverage = average(distance)
   const floorAverage = average(floors)
   const screenAverage = average(screen)
+  const known = (rows: typeof steps) => knownFor(within(rows, p).length, p.days)
 
   const daysByArea = daysPerArea(areaOfDay, p.from, lastPlaceDay)
+  // Also those where only a part of a day was spent, as on the Map.
+  const visited = new Set(data.points.filter(point => point.day >= p.from && point.day <= lastPlaceDay).map(point => areaOfSave.get(point.key)))
   const main = areas.find(a => a.id === [...daysByArea].sort((a, b) => b[1] - a[1])[0]?.[0])
 
   return (
@@ -87,6 +89,7 @@ export function Overview({ model, onDay }: { model: Model; onDay: (day: DayKey) 
         {stepAverage === undefined ? <Empty what="steps" /> : (
           <>
             <p className="big">{formatCount(stepAverage)}</p>
+            {known(steps) && <p className="small">{known(steps)}</p>}
             {range !== 'all' && <Delta change={changeOf(steps, p)} days={p.days} moreIsGood />}
             <DailyBars buckets={bars} size={size} kind="steps" format={formatCount} axisFormat={formatThousands} axisStep={1000} unit="steps" label={`Steps, average ${formatCount(stepAverage)} a day`} onOpen={onDay} />
           </>
@@ -94,10 +97,10 @@ export function Overview({ model, onDay }: { model: Model; onDay: (day: DayKey) 
       </Card>
 
       <div className="tiles">
-        <Tile label="Distance a day" value={distanceAverage === undefined ? 'No data' : `${distanceAverage.toFixed(1)} km`} />
-        <Tile label="Floors a day" value={floorAverage === undefined ? 'No data' : formatCount(floorAverage)} />
-        <Tile label="Screen time a day" value={screenAverage === undefined ? 'No data' : formatDuration(screenAverage)} />
-        <Tile label="Areas visited" value={formatCount(daysByArea.size)} note={main && `Mostly ${inLine(main)}`} />
+        <Tile label="Distance a day" value={distanceAverage === undefined ? 'No data' : formatKm(distanceAverage)} note={known(distance)} />
+        <Tile label="Floors a day" value={floorAverage === undefined ? 'No data' : formatCount(floorAverage)} note={known(floors)} />
+        <Tile label="Screen time a day" value={screenAverage === undefined ? 'No data' : formatDuration(screenAverage)} note={known(screen)} />
+        <Tile label="Areas visited" value={formatCount(visited.size)} note={main && `Mostly ${inLine(main)}`} />
       </div>
 
       <YearBefore model={model} />

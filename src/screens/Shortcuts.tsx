@@ -4,17 +4,22 @@ import { RUNS, SAVE_STEPS } from '../ui/shortcuts'
 
 /** Marks a value that is inserted in Shortcuts, as opposed to text that is typed. */
 const V = ({ children }: { children: ReactNode }) => <mark>{children}</mark>
+/** The name of a file. On two lines, nobody could tell whether a space belongs in between. */
+const Name = ({ children }: { children: ReactNode }) => <span className="whole">{children}</span>
 
 const SAVE_FILE = (
   <li>
     <b>Save File</b>: the Renamed Item
     <ul>
+      <li>Ask Where To Save: off. Only then you can choose the folder.</li>
       <li>Folder: Traces, in iCloud Drive</li>
-      <li>Ask Where To Save: off</li>
       <li>Overwrite If File Exists: on</li>
     </ul>
   </li>
 )
+
+/** Shortcuts has no such action to add. The block shows up by itself, once its value is used somewhere. */
+const RECEIVE = <>The block <b>Receive</b> appears at the top by itself, as soon as you insert <V>Shortcut Input</V>. Let it receive only Text, and if there’s no input: Continue.</>
 
 const FORMAT_TODAY = (
   <li>
@@ -42,21 +47,22 @@ const GUIDES: Guide[] = [
         <li>
           <b>Append to Text File</b>: the Text
           <ul>
-            <li>Folder: Traces, File Path: places-<V>Current Date</V>.txt</li>
+            <li>Folder: Traces, File Path: <Name>places-<V>Current Date</V>.txt</Name></li>
             <li>Tap that date. Date Format: Custom, Format String: <code>yyyy-MM</code>, with a capital MM. Each month then gets its own file.</li>
             <li>Make New Line: on</li>
           </ul>
         </li>
       </>
     ),
-    run: <p>Time of Day, several times a day, such as 8:00, 10:30, 13:00, 16:00, 19:00 and 22:00. Add Arrive and Leave for every home and workplace, also in a second city, so the app knows exactly when you travel. Do this one first, because missed saves cannot be filled in later.</p>,
+    run: <p>Time of Day, several times a day, such as 9:00, 15:00 and 21:00, and Charger, when it is connected and disconnected. Add Arrive and Leave for every home and workplace, also in a second city, so the app knows exactly when you travel. Do this one first, because missed saves cannot be filled in later.</p>,
     extra: (
       <>
         <p>Add weather, battery or the song that is playing to the end of the same line. Start each with its name:</p>
         <pre> | weather <V>Weather Conditions › Temperature</V> <V>Weather Conditions › Condition</V> | battery <V>Battery Level</V> | song <V>Current Song › Title</V></pre>
         <p>The values come from <b>Get Current Weather</b>, <b>Get Battery Level</b> and <b>Get Current Song</b>, placed before the Text.</p>
-        <p>The Day tab can also show when you went to sleep, woke up or got into the car. At the top, add <b>Receive</b> Text input, and if there’s no input: Continue. Then add this to the end of the line:</p>
+        <p>The Day tab can also show when you went to sleep, woke up or got into the car. Add this to the end of the line:</p>
         <pre> | event <V>Shortcut Input</V></pre>
+        <p>{RECEIVE}</p>
         <p>Let your other shortcuts and automations hand it a word: add a <b>Text</b> such as “sleep”, “wake up”, “Car connected” or “Car disconnected”, then <b>Run Shortcut</b>: Save places, with that Text as its input.</p>
       </>
     ),
@@ -75,14 +81,14 @@ const GUIDES: Guide[] = [
           </ul>
         </li>
         <li><b>Set Variable</b>: name it Steps</li>
-        <li>Add both actions again for <b>Walking + Running Distance</b> (Unit: km, name it Distance) and for <b>Flights Climbed</b> (Unit: count, name it Floors). Set every unit: without one, the search finds nothing.</li>
+        <li>Add both actions again for <b>Walking + Running Distance</b> (Unit: km, name it Distance) and for <b>Flights Climbed</b> (Unit: count, name it Floors). Set every unit: without one, the search finds nothing. Put the action <b>Nothing</b> before each of these two searches, or they only look through what was found before.</li>
         <li>
           <b>Text</b>:
           <pre>saved <V>Current Date</V>{'\n'}steps{'\n'}<V>Steps › Start Date</V>{'\n'}<V>Steps › Value</V>{'\n'}distance km{'\n'}<V>Distance › Start Date</V>{'\n'}<V>Distance › Value</V>{'\n'}floors{'\n'}<V>Floors › Start Date</V>{'\n'}<V>Floors › Value</V></pre>
           <ul><li>Tap each date. Date Format: ISO 8601</li></ul>
         </li>
         {FORMAT_TODAY}
-        <li><b>Set Name</b> of the Text: health-<V>Formatted Date</V></li>
+        <li><b>Set Name</b> of the Text: <Name>health-<V>Formatted Date</V></Name></li>
         {SAVE_FILE}
       </>
     ),
@@ -90,7 +96,14 @@ const GUIDES: Guide[] = [
     historyTitle: 'Past years, and after a long break',
     history: (
       <>
-        <p>Duplicate it, and name the copy exactly “Save steps year”. At the top, add <b>Ask for Input</b>: Text, “Which year?”. Then a <b>Text</b>: <V>Provided Input</V>-01-01, <b>Get Dates from Input</b>, and <b>Set Variable</b>: year start. Then <b>Adjust Date</b>: add 1 year to <V>year start</V>, and <b>Set Variable</b>: year end. In all three searches, set Start Date is between <V>year start</V> and <V>year end</V>, and set the name to health-<V>Provided Input</V> instead of the date.</p>
+        <ol className="steps">
+          <li>Duplicate Save steps, and name the copy exactly “Save steps year”.</li>
+          <li>At the top, add <b>Ask for Input</b>: Text, “Which year?”</li>
+          <li><b>Text</b>: <V>Provided Input</V>-01-01. Then <b>Get Dates from Input</b>, and <b>Set Variable</b>: year start</li>
+          <li><b>Adjust Date</b>: add 1 year to <V>year start</V>. Then <b>Set Variable</b>: year end</li>
+          <li>In all three searches, set Start Date is between <V>year start</V> and <V>year end</V>.</li>
+          <li>Set the name to <Name>health-<V>Provided Input</V></Name> instead of the date.</li>
+        </ol>
         <p>Type the year in four digits, such as 2025. Run it for this year, then for each earlier year, newest first, until a file comes out empty. A name that is only the year tells Traces that the file starts at midnight on 1 January. Keep this shortcut: after a break of more than two months, the Data tab asks you to run it again, and names the years in the order to run them.</p>
         <p>If a run stops because of the amount of data, turn on Settings › Apps › Shortcuts › Advanced › Allow Sharing Large Amounts of Data, and run it again.</p>
       </>
@@ -101,7 +114,7 @@ const GUIDES: Guide[] = [
     title: '3. Save screen time',
     actions: (
       <>
-        <li><b>Receive</b> Text input. If there's no input: Continue</li>
+        <li>{RECEIVE}</li>
         <li>
           <b>If</b> <V>Shortcut Input</V> has any value:
           <ul><li><b>Get Dates from Input</b>, then <b>Set Variable</b>: name it Day</li></ul>
@@ -119,7 +132,7 @@ const GUIDES: Guide[] = [
           <b>Format Date</b>: <V>Day</V>
           <ul><li>Date Format: Custom, Format String: <code>yyyy-MM-dd</code></li></ul>
         </li>
-        <li><b>Set Name</b> of the Text: screentime-<V>Formatted Date</V></li>
+        <li><b>Set Name</b> of the Text: <Name>screentime-<V>Formatted Date</V></Name></li>
         {SAVE_FILE}
       </>
     ),
@@ -169,7 +182,7 @@ const GUIDES: Guide[] = [
         </li>
         <li><b>Combine Text</b>: <V>Repeat Results</V>, with New Lines</li>
         {FORMAT_TODAY}
-        <li><b>Set Name</b> of the Combined Text: photos-<V>Formatted Date</V></li>
+        <li><b>Set Name</b> of the Combined Text: <Name>photos-<V>Formatted Date</V></Name></li>
         {SAVE_FILE}
       </>
     ),
@@ -177,8 +190,21 @@ const GUIDES: Guide[] = [
     historyTitle: 'Past years, and after a long break',
     history: (
       <>
-        <p>For older photos, duplicate it, and name the copy “Save photos year”. At the top, add <b>Ask for Input</b>: Text, “From which day? Such as 2026-01-01”. Then <b>Get Dates from Input</b>: <V>Provided Input</V>, and <b>Set Variable</b>: first day. Then <b>Adjust Date</b>: add 1 year to <V>first day</V>, and <b>Set Variable</b>: last day. Set Date Taken is between <V>first day</V> and <V>last day</V>, and add Media Type is Image. Keep the oldest first, or a run that stopped can’t go on from there.</p>
-        <p>Inside the repeat, below the Text, add <b>Append to Text File</b>: the Text, with Folder: Traces, File Path: photos-from-<V>Provided Input</V>.txt, and Make New Line: on. Then delete everything after the repeat. This way, each photo is saved at once.</p>
+        <ol className="steps">
+          <li>Duplicate Save photo places, and name the copy “Save photos year”.</li>
+          <li>At the top, add <b>Ask for Input</b>: Text, “From which day? Such as 2026-01-01”</li>
+          <li><b>Get Dates from Input</b>: <V>Provided Input</V>. Then <b>Set Variable</b>: first day</li>
+          <li><b>Adjust Date</b>: add 1 year to <V>first day</V>. Then <b>Set Variable</b>: last day</li>
+          <li>In Find Photos, set Date Taken is between <V>first day</V> and <V>last day</V>, and add Media Type is Image. Keep the oldest first, or a run that stopped cannot go on from there.</li>
+          <li>
+            Inside the repeat, below the Text, add <b>Append to Text File</b>: the Text
+            <ul>
+              <li>Folder: Traces, File Path: <Name>photos-from-<V>Provided Input</V>.txt</Name></li>
+              <li>Make New Line: on</li>
+            </ul>
+          </li>
+          <li>Delete everything after the repeat. This way, each photo is saved at once.</li>
+        </ol>
         <p>Try it with a day of last week first, and see whether the file is right. Then type the first day of a year, such as 2026-01-01. Many photos can take more than an hour. Plug in the iPhone, keep Shortcuts open, and set Auto-Lock to Never in Settings › Display & Brightness until it is done.</p>
         <p>If it stops with an error, nothing is lost. Load the Traces folder, see under Loaded files up to which day it came, and run it again from that day. If it stops there again, the next picture in Photos may be the reason. Then go on from the day after that picture, which skips the rest of its day.</p>
       </>
@@ -205,7 +231,7 @@ const GUIDES: Guide[] = [
           <ul><li>Tap the date. Date Format: ISO 8601, Include ISO 8601 Time: on</li></ul>
         </li>
         {FORMAT_TODAY}
-        <li><b>Set Name</b> of the Text: calendar-<V>Formatted Date</V></li>
+        <li><b>Set Name</b> of the Text: <Name>calendar-<V>Formatted Date</V></Name></li>
         {SAVE_FILE}
       </>
     ),
@@ -217,7 +243,7 @@ const GUIDES: Guide[] = [
     title: '6. Show photos',
     actions: (
       <>
-        <li><b>Receive</b> Text input. If there’s no input: Continue</li>
+        <li>{RECEIVE}</li>
         <li><b>Get Dates from Input</b>: <V>Shortcut Input</V></li>
         <li>
           <b>Find Photos</b>
@@ -255,7 +281,7 @@ export function Shortcuts({ guides, onGuides }: { guides: string[]; onGuides: (o
         <ol className="steps">
           <li>In the <b>Files</b> app, open iCloud Drive and make a folder named <b>Traces</b>.</li>
           <li>Touch and hold that folder and choose <b>Keep Downloaded</b>, so this app can always read it.</li>
-          <li>Check that <b>Settings › Screen Time › App &amp; Website Activity</b> is on.</li>
+          <li>Open <b>Settings › Screen Time › Manage Screen Time</b>, or only Screen Time on iOS 26. If it offers to turn on <b>App &amp; Website Activity</b>, do that. If it offers to turn it off, it is on already.</li>
         </ol>
         <p className="card-note">In the guides, <V>marked words</V> are values you insert. Type all other text in a field exactly as shown.</p>
       </section>
@@ -279,9 +305,10 @@ export function Shortcuts({ guides, onGuides }: { guides: string[]; onGuides: (o
         <h2>Let them run by themselves</h2>
         <ol className="steps">
           <li>Run each shortcut once by hand and choose <b>Always Allow</b>. A locked iPhone cannot show these questions later.</li>
-          <li>On iOS 27, open the shortcut, tap <b>Edit</b>, then <b>Automation</b>, and choose when it runs. Then, under Info › Privacy, turn on <b>Allow Running When Locked</b>.</li>
+          <li>On iOS 27, open the shortcut, tap <b>Edit</b>, then <b>Automation</b>, and choose when it runs. Tap the arrow next to it: <b>Automation</b> has to be on, and <b>Confirm Before Run</b> off if it is there. Then, under Info › Privacy, turn on <b>Allow Running When Locked</b>.</li>
           <li>On iOS 26, use the <b>Automation</b> tab instead: tap +, choose when it runs, then <b>Run Immediately</b>.</li>
-          <li>Save steps, the two for a year and Show photos need no automation. You run them, or a button in Traces does.</li>
+          <li>Save steps, the two for a year and Show photos need no automation. You run them, or a button in Traces does. If you made one from a copy, remove the automation that it may have brought along.</li>
+          <li>See whether it works on a locked iPhone: lock it, plug it in, and wait ten seconds. If Save places runs with the charger, this month’s file then ends with a line from that minute.</li>
         </ol>
       </section>
     </>

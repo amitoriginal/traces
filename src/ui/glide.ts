@@ -1,0 +1,2 @@
+/** Scrolls the page smoothly, or at once for someone who asked for less motion. Not every browser looks at that by itself. */
+export const glideTo = (top: number) => scrollTo({ top, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })

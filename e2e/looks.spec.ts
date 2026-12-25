@@ -1,0 +1,112 @@
+import AxeBuilder from '@axe-core/playwright'
+import type { Page } from '@playwright/test'
+import { type App, expect, test } from './app'
+
+// Contrast, names for screen readers, sizes for a finger, and whether everything fits, also with the largest text. The
+// engine makes no difference for these, so one is enough.
+test.skip(({ browserName }) => browserName !== 'chromium', 'Only in the engine of Chrome')
+
+/** Smaller than a finger needs, cut off, or wider than the screen. */
+const misfits = (page: Page) => page.evaluate(() => {
+  const name = (e: Element) => `${e.tagName.toLowerCase()} "${(e.getAttribute('aria-label') ?? e.textContent ?? '').trim().slice(0, 30)}"`
+  // The seven days of a week are lines close together. In the year of colored squares, a tap finds the nearest one.
+  const least = (e: Element) => (e.closest('.week-strip') ? 28 : 44)
+  const small = [...document.querySelectorAll('button, a, input, select, summary')].filter(e => {
+    const { width, height } = e.getBoundingClientRect()
+    if (!width || !height || getComputedStyle(e).visibility === 'hidden' || e.closest('.maplibregl-map, .switch, .heat')) return false
+    return Math.round(Math.min(width, height)) < least(e)
+  })
+  // Letters that the edge of their own box hides. What scrolls sideways, such as a table, can be reached.
+  const cut = [...document.querySelectorAll('main *, nav *')].filter(e => {
+    if (e.closest('.maplibregl-map, svg, select, option') || ![...e.childNodes].some(n => n.nodeType === 3 && n.textContent?.trim())) return false
+    const { overflowX, overflowY, visibility, position, width } = getComputedStyle(e)
+    // Words for screen readers only are a box of one pixel.
+    if (visibility === 'hidden' || (position === 'absolute' && parseFloat(width) <= 1)) return false
+    return (/hidden|clip/.test(overflowX) && e.scrollWidth > e.clientWidth + 1) || (/hidden|clip/.test(overflowY) && e.scrollHeight > e.clientHeight + 1)
+  })
+  return [...cut.map(e => `cut off: ${name(e)}`), ...small.map(e => `too small: ${name(e)}`), ...(document.documentElement.scrollWidth > document.documentElement.clientWidth ? ['the page is wider than the screen'] : [])]
+})
+
+// The buttons on the maps belong to it.
+test.use({ withMap: true })
+
+type Look = (screen: string) => Promise<void>
+
+/** Every screen, in three rounds, so they can be looked at side by side. Only the page about a closed storage is missing. */
+const ROUNDS: Record<string, (app: App, page: Page, looksRight: Look) => Promise<void>> = {
+  'the Data tab and its pages': async (app, _, looksRight) => {
+    await looksRight('Data')
+    for (const name of ['Shortcuts', 'Loaded files', 'Names and notes', 'Settings', 'About Traces'] as const) {
+      await app.dataPage(name)
+      await looksRight(name)
+    }
+  },
+  'days, years, trips and the map': async (app, page, looksRight) => {
+    await app.tab('Day')
+    await app.button('Add a note').tap()
+    await looksRight('Day')
+    await app.button('Cancel').tap()
+    await app.tab('Diary')
+    await looksRight('Diary')
+    await app.button('Trips').tap()
+    await app.button('The year 2026').tap()
+    await expect(app.title).toHaveText('Year')
+    await looksRight('Year')
+    await app.card('Trips').locator('.plain-row').first().tap()
+    await expect(app.title).toHaveText('Trip')
+    await looksRight('Trip')
+    await app.tab('Map')
+    await expect(page.locator('.card').first()).toBeVisible()
+    await looksRight('Map')
+    await page.getByRole('button', { name: /^Name (them|it)$/ }).tap()
+    await expect(page.locator('.name-form')).toBeVisible()
+    await looksRight('Name places')
+    await app.tab('Map')
+    await page.locator('.card .list .plain-row').first().tap()
+    await page.getByRole('button', { name: /^See all/ }).tap()
+    await expect(app.title).toHaveText('Diary')
+    await looksRight('All days at a place')
+  },
+  Trends: async (app, page, looksRight) => {
+    await app.tab('Trends')
+    for (const part of ['Overview', 'Cities', 'Movement', 'Screen time']) {
+      await app.button(part).tap()
+      await expect(page.locator('main .card').first()).toBeVisible()
+      await looksRight(part)
+    }
+  },
+}
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  for (const size of [17, 34]) {
+    for (const [round, visit] of Object.entries(ROUNDS)) {
+      test(`${round}, ${colorScheme}, with text at ${size} px`, async ({ app, page }) => {
+        await page.emulateMedia({ colorScheme })
+        await app.open()
+        // Arial is as wide as its stand-in on Linux, and close to the font of an iPhone. So every computer comes to the same result.
+        // The page's own security rule lets nobody add styles as text, so they come as an object.
+        await page.evaluate(css => {
+          const sheet = new CSSStyleSheet()
+          sheet.replaceSync(css)
+          document.adoptedStyleSheets = [sheet]
+        }, `html { font-size: ${size}px !important } * { font-family: Arial, 'Liberation Sans' !important }`)
+        const looksRight = async (screen: string) => {
+          const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()
+          expect.soft(violations.map(v => `${v.id}: ${v.nodes.map(n => n.target.join(' ')).slice(0, 3).join(', ')}`), `${screen}, accessibility`).toEqual([])
+          expect.soft(await misfits(page), `${screen}, sizes`).toEqual([])
+        }
+        if (round === 'Trends') await looksRight('Welcome')
+        await app.load()
+        // A long name without a gap has to fit everywhere, such as the one of this town in Germany.
+        await app.tab('Map')
+        await page.locator('.card .list .plain-row').first().tap()
+        await page.locator('.stage-panel').getByRole('button', { name: /^(Rename|Name this area)$/ }).tap()
+        await page.getByLabel('Name', { exact: true }).fill('Kirchheimbolanden')
+        await app.button('Save').tap()
+        await expect(page.locator('.stage-panel h2')).toHaveText('Kirchheimbolanden')
+        await app.tab('Data')
+        await visit(app, page, looksRight)
+      })
+    }
+  }
+}

@@ -140,6 +140,8 @@ body {
   color: var(--ink);
   font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
   line-height: 1.4;
+  /* Names of places and events can be a single long word. */
+  overflow-wrap: break-word;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -206,13 +208,10 @@ dd {
 }
 
 .app {
+  container: app / inline-size;
   max-width: 680px;
   margin: 0 auto;
   padding: calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 92px + 1.1rem);
-}
-
-.app {
-  container: app / inline-size;
 }
 
 :root {
@@ -277,9 +276,7 @@ dd {
   z-index: 5;
   height: calc(env(safe-area-inset-top) + 84px);
   background: linear-gradient(color-mix(in srgb, var(--page) 86%, transparent) 24%, transparent);
-  -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
-  -webkit-mask-image: linear-gradient(#000 46%, transparent);
   mask-image: linear-gradient(#000 46%, transparent);
   pointer-events: none;
 }
@@ -288,9 +285,7 @@ dd {
   inset: auto 0 0;
   height: calc(env(safe-area-inset-bottom) + 64px);
   background: linear-gradient(transparent, color-mix(in srgb, var(--page) 62%, transparent));
-  -webkit-backdrop-filter: none;
   backdrop-filter: none;
-  -webkit-mask-image: none;
   mask-image: none;
 }
 
@@ -329,7 +324,8 @@ dd {
 /* With very large text the header needs two lines. Then it scrolls away instead of covering half the screen. */
 @container app (width < 17rem) {
   .head {
-    position: static;
+    position: relative;
+    top: 0;
   }
 }
 
@@ -363,7 +359,6 @@ dd {
   text-align: center;
   text-overflow: ellipsis;
   appearance: none;
-  -webkit-appearance: none;
   cursor: pointer;
 }
 
@@ -444,7 +439,6 @@ h3 {
 
 .glass::before {
   background-color: var(--glass);
-  -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
 }
 
@@ -464,13 +458,11 @@ h3 {
 /* Set here and not on the panel, or its buttons would change too. */
 .glass.panel::before {
   background: var(--glass-panel);
-  -webkit-backdrop-filter: blur(18px) saturate(1.8);
   backdrop-filter: blur(18px) saturate(1.8);
 }
 
 /* The panel on the map stays a little clearer, so the streets below it still show and bend at its rim. */
 .stage-panel.glass::before {
-  -webkit-backdrop-filter: blur(7px) saturate(1.7);
   backdrop-filter: blur(7px) saturate(1.7);
 }
 
@@ -532,7 +524,6 @@ button,
 
 .solid .glass::before,
 .solid .edge {
-  -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
 
@@ -549,7 +540,6 @@ button,
 .lens-row {
   position: relative;
   touch-action: pan-y;
-  -webkit-user-select: none;
   user-select: none;
 }
 
@@ -596,7 +586,6 @@ button,
 
 /* The welcome of a first visit is a screen of its own, solid like the ones Apple's apps greet with. */
 .welcome-screen {
-  box-sizing: border-box;
   width: 100%;
   max-width: none;
   height: 100%;
@@ -636,20 +625,12 @@ button,
 }
 
 .welcome-body img {
-  width: 88px;
-  height: 88px;
   margin-bottom: 18px;
 }
 
 .welcome-body h2 {
-  margin: 0;
   font-size: 2rem;
   line-height: 1.15;
-}
-
-/* The title takes the focus only so VoiceOver starts there. It can't be pressed, so it needs no ring. */
-.welcome-body h2:focus {
-  outline: none;
 }
 
 .welcome-tagline {
@@ -660,6 +641,8 @@ button,
 
 .welcome-intro {
   margin: 0 0 28px;
+  /* Or a single short word stands alone on the last line. */
+  text-wrap: balance;
 }
 
 /* The privacy promises, in the welcome and on About Traces: a picture, then the promise in bold. */
@@ -667,8 +650,6 @@ button,
   --glyph: 32px;
   display: grid;
   gap: 20px;
-  margin: 0;
-  padding: 0;
   list-style: none;
   text-align: start;
 }
@@ -687,7 +668,6 @@ button,
 }
 
 .promises p {
-  margin: 0;
   color: var(--ink-2);
 }
 
@@ -858,7 +838,6 @@ button[aria-disabled='true'] {
   border-radius: 3px;
   overflow: hidden;
   background: var(--ring);
-  -webkit-appearance: none;
   appearance: none;
 }
 
@@ -917,8 +896,6 @@ button[aria-disabled='true'] {
 
 .notice.welcome img {
   flex: none;
-  width: 44px;
-  height: 44px;
 }
 
 /* The page About Traces: what the app is and which version runs, and then its privacy, standing out. */
@@ -931,8 +908,6 @@ button[aria-disabled='true'] {
 }
 
 .about img {
-  width: 64px;
-  height: 64px;
   margin-bottom: 10px;
 }
 
@@ -1007,7 +982,6 @@ button[aria-disabled='true'] {
   gap: 14px;
 }
 
-
 .tag {
   flex: none;
   padding: 2px 8px;
@@ -1067,7 +1041,8 @@ button[aria-disabled='true'] {
 /* Numbers */
 
 .big {
-  font-size: 3rem;
+  /* "10h 42m" is wider than the card with very large text. */
+  font-size: min(3rem, 21cqi);
   font-weight: 700;
   letter-spacing: -0.03em;
   line-height: 1.05;
@@ -1124,7 +1099,6 @@ button[aria-disabled='true'] {
 /* Charts */
 
 .chart {
-  width: 100%;
   touch-action: pan-y;
 }
 
@@ -1159,7 +1133,6 @@ button[aria-disabled='true'] {
   padding: 9px 13px;
   border-radius: 16px;
   background: var(--glass-panel);
-  -webkit-backdrop-filter: blur(12px) saturate(1.8);
   backdrop-filter: blur(12px) saturate(1.8);
   box-shadow: var(--glass-lift), 0 0 0 0.5px var(--ring);
   color: var(--ink);
@@ -1192,9 +1165,8 @@ button[aria-disabled='true'] {
 }
 
 .table-wrap {
-  max-height: 320px;
+  max-height: max(320px, 19rem);
   overflow: auto;
-  -webkit-overflow-scrolling: touch;
 }
 
 table {
@@ -1210,7 +1182,6 @@ th {
   background: var(--surface);
   color: var(--ink-2);
   font-weight: 500;
-  text-align: right;
   white-space: nowrap;
 }
 
@@ -1225,6 +1196,14 @@ th:first-child,
 td:first-child {
   padding-left: 0;
   text-align: left;
+}
+
+/* A file keeps its name on one line, and what was found in it wraps instead. With large text there is no room for that. */
+@container app (width >= 17rem) {
+  .files td:first-child,
+  .guide .whole {
+    white-space: nowrap;
+  }
 }
 
 /* Every day of the last year */
@@ -1249,7 +1228,6 @@ td:first-child {
 }
 
 .heat-month {
-  overflow: visible;
   white-space: nowrap;
   font-size: 0.72rem;
   color: var(--ink-2);
@@ -1366,12 +1344,25 @@ td:first-child {
 }
 
 .weekday-names {
+  container-type: inline-size;
   display: grid;
   grid-template-columns: repeat(7, 1fr);
   margin-top: 6px;
   font-size: 0.78rem;
   color: var(--ink-2);
   text-align: center;
+}
+
+/* With very large text only the first letters fit. */
+@container (width < 14.5rem) {
+  .weekday-names > [data-short] {
+    font-size: 0;
+  }
+
+  .weekday-names > [data-short]::before {
+    content: attr(data-short);
+    font-size: 0.78rem;
+  }
 }
 
 /* Named bars */
@@ -1385,7 +1376,6 @@ td:first-child {
 .bars .row {
   display: flex;
   justify-content: space-between;
-  gap: 12px;
   font-size: 0.9rem;
 }
 
@@ -1794,8 +1784,8 @@ td:first-child {
 /* Map */
 
 .map {
-  position: relative;
-  height: 360px;
+  position: absolute;
+  inset: 0;
   overflow: hidden;
 }
 
@@ -1817,21 +1807,16 @@ td:first-child {
   padding: var(--above) var(--side) 14px;
 }
 
-.stage > .map {
-  position: absolute;
-  inset: 0;
-  height: auto;
-}
-
 /* The message that there is no connection needs room of its own, and more of it with larger text. */
 .stage:has(.map-notice) {
   grid-template-rows: auto minmax(20rem, 1fr) auto;
 }
 
-/* Only the controls themselves take touches. Beside them, they reach the map and its button. */
+/* Only the controls themselves take touches. Beside them, they reach the map and its button. An open calendar lies above
+   everything on the map, also above a notice. */
 .stage-top {
   position: relative;
-  z-index: 4;
+  z-index: 5;
   pointer-events: none;
 }
 
@@ -1867,7 +1852,6 @@ td:first-child {
 /* The map fades into the page at both ends, so the title stays readable and no edge cuts through the screen. */
 .stage .map-canvas {
   --fade: linear-gradient(transparent, rgba(0, 0, 0, 0.08) calc(var(--above) - 30px), #000 calc(var(--above) + 40px) calc(100% - 64px), transparent);
-  -webkit-mask-image: var(--fade);
   mask-image: var(--fade);
 }
 
@@ -1939,7 +1923,6 @@ td:first-child {
   padding: 8px 16px;
   border-radius: 999px;
   background: var(--glass-panel);
-  -webkit-backdrop-filter: blur(12px) saturate(1.8);
   backdrop-filter: blur(12px) saturate(1.8);
   box-shadow: var(--glass-lift), 0 0 0 0.5px var(--ring);
 }
@@ -2044,7 +2027,6 @@ html:not(.native-switch) .switch input {
   border-radius: 16px;
   background: var(--axis);
   appearance: none;
-  -webkit-appearance: none;
   cursor: pointer;
   transition: background 0.2s;
 }
@@ -2077,6 +2059,12 @@ html:not(.native-switch) .switch input:checked::after {
   color: var(--ink);
   font: 600 0.72rem/1 system-ui, -apple-system, 'Segoe UI', sans-serif;
   pointer-events: none;
+}
+
+/* The map places its left edge 11 px before the spot. Turned around, its right edge stands 11 px behind it. */
+.stop-marker.to-left {
+  flex-direction: row-reverse;
+  translate: calc(22px - 100%) 0;
 }
 
 .stop-marker b {
@@ -2153,6 +2141,15 @@ html:not(.native-switch) .switch input:checked::after {
 
 .bubble.chosen {
   box-shadow: 0 0 0 3px var(--ink);
+}
+
+/* The street map is light in dark mode too, and a light ring around the chosen circle could not be seen there. */
+.map.streets .bubble {
+  border-color: #ffffff;
+}
+
+.map.streets .bubble.chosen {
+  box-shadow: 0 0 0 3px #191919;
 }
 
 /* Its place next to the circle comes from src/map/names.ts. */
@@ -2391,6 +2388,13 @@ html:not(.native-switch) .switch input:checked::after {
   overflow: hidden;
 }
 
+/* Over the bright street map the panel is gray in dark mode, so the bars need a darker ground to stand out from. */
+@media (prefers-color-scheme: dark) {
+  .stage-panel .lane > div:not(.hours) {
+    background: rgba(0, 0, 0, 0.42);
+  }
+}
+
 .lane i {
   position: absolute;
   top: 0;
@@ -2415,34 +2419,20 @@ html:not(.native-switch) .switch input:checked::after {
   background: var(--ink);
 }
 
-.lane.hours > div {
+.lane > .hours {
   height: 1.5em;
   background: none;
   overflow: visible;
 }
 
-.lane em {
-  position: absolute;
-  font-style: normal;
-  font-size: 0.66rem;
-  white-space: nowrap;
-}
-
 /* With very large text, every second time is left out, so the others stay readable. */
 @container (width < 14rem) {
-  .lane em:nth-child(even),
   .hours em:nth-child(even) {
     display: none;
   }
 }
 
-/* And then there is room for only one. In the Day tab, the names of the rows take some of the width. */
-@container (width < 9.1rem) {
-  .lane em:nth-child(n + 2) {
-    display: none;
-  }
-}
-
+/* And then there is room for only one. */
 @container (width < 5.9rem) {
   .hours em:nth-child(n + 2) {
     display: none;
@@ -2559,7 +2549,6 @@ html:not(.native-switch) .switch input:checked::after {
   /* With smaller text an iPhone zooms the page in when typing starts. */
   font-size: max(16px, 0.94rem);
   appearance: none;
-  -webkit-appearance: none;
 }
 
 .search input::placeholder {
@@ -2732,12 +2721,6 @@ p:focus {
 /* The heading of a year opens the year. */
 .year-head {
   margin-bottom: 4px;
-  font-size: inherit;
-  font-weight: inherit;
-}
-
-.year-head > span {
-  flex: 1;
 }
 
 .year-head > svg {
@@ -2768,6 +2751,7 @@ p:focus {
   flex-wrap: nowrap;
 }
 
+/* A name and the button next to it. With large text the button moves below, instead of leaving the screen. */
 .trip-title {
   flex-wrap: wrap;
 }
@@ -2776,7 +2760,7 @@ p:focus {
   margin-top: 8px;
 }
 
-.trip-title > div {
+.trip-title > :first-child {
   flex: 1 1 min(100%, 9.5rem);
   min-width: 0;
   overflow-wrap: break-word;
@@ -2875,11 +2859,9 @@ p:focus {
 
 .note-form textarea {
   display: block;
-  width: 100%;
   min-height: 6.5em;
   padding: 12px 18px;
   border-radius: 22px;
-  line-height: 1.4;
   resize: vertical;
 }
 

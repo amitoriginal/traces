@@ -7,30 +7,30 @@ export interface DayValue { date: DayKey; value: number }
 
 export const mean = (values: number[]) => values.reduce((sum, v) => sum + v, 0) / values.length
 
-export function quantile(values: number[], q: number) {
+function quantile(values: number[], q: number) {
   const sorted = [...values].sort((a, b) => a - b)
   const at = (sorted.length - 1) * q
   const low = Math.floor(at)
-  return sorted[low] + (sorted[Math.min(low + 1, sorted.length - 1)] - sorted[low]) * (at - low)
+  return sorted[low]! + (sorted[Math.min(low + 1, sorted.length - 1)]! - sorted[low]!) * (at - low)
 }
 
 export const median = (values: number[]) => quantile(values, 0.5)
 
-const latest = (days: DayKey[]) => days.reduce((max, d) => (d > max ? d : max), '')
+const latest = (days: DayKey[], today: DayKey) => days.reduce((max, d) => (d > max && d <= today ? d : max), '')
 
 /**
- * Averages stop before the day of the newest save, which is still in progress, and never go past yesterday,
- * even when a photo from a camera with a wrong clock claims to be from the future.
+ * Averages stop before the day of the newest save, which is still in progress, and never go past yesterday. A photo from
+ * a camera with a wrong clock can claim to be from the future, and says nothing about how far the files go.
  */
 export function lastFullDay(data: Dataset, today = toDayKey(new Date())): DayKey | undefined {
   const last = latest([
-    latest(data.days.map(d => d.date)),
-    latest(data.screen.map(r => r.date)),
-    latest(data.points.map(p => p.day)),
-    latest(data.events.map(e => e.day)),
-  ])
+    latest(data.days.map(d => d.date), today),
+    latest(data.screen.map(r => r.date), today),
+    latest(data.points.map(p => p.day), today),
+    latest(data.events.map(e => e.day), today),
+  ], today)
   if (!last) return undefined
-  if (last >= today) return addDays(today, -1)
+  if (last === today) return addDays(today, -1)
   return last === data.savedAt?.slice(0, 10) ? addDays(last, -1) : last
 }
 
@@ -121,8 +121,8 @@ export function photoSeries(points: PlacePoint[], lastDay: DayKey): DayValue[] {
   const count = new Map<DayKey, number>()
   for (const p of points) if (p.source === 'photo' && p.day <= lastDay) count.set(p.day, (count.get(p.day) ?? 0) + 1)
   return [...count.keys()].sort().flatMap((date, i, days) => {
-    const apart = i ? daysBetween(days[i - 1], date) : Infinity
-    const none = apart <= PHOTO_GAP + 1 ? Array.from({ length: apart - 1 }, (_, k) => ({ date: addDays(days[i - 1], k + 1), value: 0 })) : []
+    const apart = i ? daysBetween(days[i - 1]!, date) : Infinity
+    const none = apart <= PHOTO_GAP + 1 ? Array.from({ length: apart - 1 }, (_, k) => ({ date: addDays(days[i - 1]!, k + 1), value: 0 })) : []
     return [...none, { date, value: count.get(date)! }]
   })
 }
@@ -177,14 +177,26 @@ export interface Comparison {
   difference: number
   low: number
   high: number
-  daysA: number
-  daysB: number
   verdict: 'clear' | 'unclear' | 'too few days'
+}
+
+/**
+ * Days of one kind in a row, such as a weekend or a trip, share the weather and the company. From fewer stretches than this,
+ * a difference says more about them than about the kind.
+ */
+const LEAST_STRETCHES = 5
+
+/** How often days of the first kind begin, among the days of both. */
+function stretchesIn(own: DayValue[], other: DayValue[]) {
+  const all = [...own.map(d => ({ date: d.date, isOwn: true })), ...other.map(d => ({ date: d.date, isOwn: false }))].sort((x, y) => x.date.localeCompare(y.date))
+  return all.filter((d, i) => d.isOwn && !all[i - 1]?.isOwn).length
 }
 
 /**
  * Compares two kinds of day by their middle values. The likely range comes from redrawing whole weeks,
  * not single days, because neighbouring days resemble each other and would make chance look like a pattern.
+ * A difference is clear once 99 of 100 draws agree on its direction, although the range that is shown holds 95. The same few
+ * questions are asked again every week, and with 95 most people would read a false pattern within a year.
  */
 export function compare(a: DayValue[], b: DayValue[], draws = 600): Comparison | undefined {
   if (!a.length || !b.length) return undefined
@@ -203,19 +215,19 @@ export function compare(a: DayValue[], b: DayValue[], draws = 600): Comparison |
     const drawA: number[] = []
     const drawB: number[] = []
     for (let k = 0; k < groups.length; k++) {
-      const g = groups[Math.floor(random() * groups.length)]
+      const g = groups[Math.floor(random() * groups.length)]!
       drawA.push(...g.a)
       drawB.push(...g.b)
     }
     if (drawA.length && drawB.length) differences.push(median(drawA) - median(drawB))
   }
-  const enough = a.length >= 10 && b.length >= 10 && groups.length >= 4 && differences.length > 0
+  const enough = a.length >= 10 && b.length >= 10 && stretchesIn(a, b) >= LEAST_STRETCHES && stretchesIn(b, a) >= LEAST_STRETCHES && differences.length > 0
   const low = differences.length ? quantile(differences, 0.025) : 0
   const high = differences.length ? quantile(differences, 0.975) : 0
   return {
     difference: median(a.map(d => d.value)) - median(b.map(d => d.value)),
-    low, high, daysA: a.length, daysB: b.length,
-    verdict: !enough ? 'too few days' : low > 0 || high < 0 ? 'clear' : 'unclear',
+    low, high,
+    verdict: !enough ? 'too few days' : quantile(differences, 0.005) > 0 || quantile(differences, 0.995) < 0 ? 'clear' : 'unclear',
   }
 }
 

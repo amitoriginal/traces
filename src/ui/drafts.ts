@@ -1,4 +1,4 @@
-/** Forms with something typed that isn't saved yet, and how each of them saves it. */
+/** Forms with something typed that isn't saved yet, and how each of them saves it. A load that is still running is one, too. */
 const drafts = new Set<() => Promise<void>>()
 
 /** Registers a form, as long as it is on the screen. */

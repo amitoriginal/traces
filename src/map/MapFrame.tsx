@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { setSetting, useSetting } from '../data/settings'
 import type { BaseMap } from './useBaseMap'
 
-/** What the map service learns. Shown before it is ever contacted. */
+/** What the map service learns. It stands next to the switch for streets, and where a map offers to turn them on. */
 export const STREETS_NOTE = 'Streets come from OpenFreeMap, a free map service. It receives the areas you look at, your IP address and the address of this app. Your steps, photos, calendar and exact places are never sent.'
 
 export function MapFrame({ base }: { base: BaseMap }) {
@@ -20,14 +20,14 @@ export function MapFrame({ base }: { base: BaseMap }) {
       </div>
       {asking && (
         <div className="map-question glass panel" role="dialog" aria-label="Show streets">
-          <p>{STREETS_NOTE}</p>
+          <p tabIndex={-1} ref={node => node?.focus({ preventScroll: true })}>{STREETS_NOTE}</p>
           <div>
             <button className="button main" onClick={() => { setAsking(false); void setSetting('streets', true) }}>Turn on</button>
             <button className="button" onClick={() => setAsking(false)}>Not now</button>
           </div>
         </div>
       )}
-      {unavailable && !asking && <p className="map-notice glass panel"><span>No connection to the street map, so only country outlines are shown.</span><button className="text-button" onClick={retry}>Try again</button></p>}
+      {unavailable && !asking && <p className="map-notice glass panel"><span>No connection to the street map. Your own places still show.</span><button className="text-button" onClick={retry}>Try again</button></p>}
     </div>
   )
 }

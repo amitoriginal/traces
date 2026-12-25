@@ -62,8 +62,6 @@ export function recallPlace(now = Date.now()): Place {
         ...(typeof saved.diary?.trip === 'string' && isIsoDate(saved.diary.trip) ? { trip: saved.diary.trip } : {}),
       },
       ...(kept.tab === 'data' && Object.hasOwn(DATA_PAGES, saved.dataPage) ? { dataPage: saved.dataPage } : {}),
-      // Until 24 December 2026, the guides were remembered as `setup`. Whoever had them open during that update finds them again.
-      ...(kept.tab === 'data' && saved.setup === true ? { dataPage: 'shortcuts' as const } : {}),
       naming: saved.naming === true,
       guides: Array.isArray(saved.guides) ? saved.guides.filter((g: unknown) => typeof g === 'string') : [],
       scroll: Number.isFinite(saved.scroll) ? saved.scroll : 0,

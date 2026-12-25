@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.app.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.test.tsbuildinfo",
+    "types": ["vite/client", "node"],
+    // A test that reads past the end of a list fails by itself.
+    "noUncheckedIndexedAccess": false
+  },
+  "include": ["src", "tests", "e2e", "playwright.config.ts"]
+}

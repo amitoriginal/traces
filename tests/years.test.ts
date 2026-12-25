@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { parsePlaces } from '../src/data/parse'
 import { period } from '../src/stats/daily'
 import { yearsOf } from '../src/stats/diary'
 import { mapBubbles } from '../src/stats/mapData'
 import { buildModel } from '../src/model'
 import { tellYear } from '../src/stats/year'
 import { unnamedPlaces } from '../src/stats/unnamed'
-import { at, dataset, GRAZ, HOME, modelOf, MORNING_NOON_NIGHT, OFFICE, photos, run, SALZBURG, saves, shot, VIENNA } from './madeUp'
+import { at, dataset, GRAZ, HOME, modelOf, MORNING_NOON_NIGHT, OFFICE, photos, run, SALZBURG, saves, shot, track, VIENNA } from './madeUp'
 
 /** Long after everything here was saved. */
 const TODAY = '2026-12-24'
@@ -146,7 +145,13 @@ describe('places without a name', () => {
   })
 
   it('are no points of a track, and none of a photo from the future', () => {
-    const more = [...points, ...parsePlaces(at('2026-01-09', ['10', '11'], '48.3000 | 16.5000').join('\n'), 'track').points, ...photos(...shot('2099-01-01', 2, SALZBURG))]
+    const more = [...points, ...track(...at('2026-01-09', ['10', '11'], '48.3000 | 16.5000')), ...photos(...shot('2099-01-01', 2, SALZBURG))]
     expect(unnamedPlaces(modelOf({ points: more, spotNames: [HOME] }), []).map(p => p.spot.name)).toEqual(['Place in Vienna', 'Place in Graz', 'Place in Vienna'])
   })
+})
+
+it('names the farthest of several areas of one day, with a round distance', () => {
+  const trip = [...at('2025-05-10', ['09', '21'], SALZBURG), ...at('2025-05-10', ['14'], '47.2692 | 11.4041 | Innsbruck')]
+  const model = modelOf({ points: saves(...run('2025-03-01', 30, day => at(day, MORNING_NOON_NIGHT, VIENNA)).flat(), ...trip) })
+  expect(tellYear(model, '2025', model.diary(), TODAY).most.find(m => m.what === 'Farthest from home')).toEqual({ what: 'Farthest from home', much: '390 km, Innsbruck', day: '2025-05-10' })
 })

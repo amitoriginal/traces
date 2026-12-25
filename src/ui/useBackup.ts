@@ -7,8 +7,7 @@ import { StoredHere } from './stored'
 
 type BackupState = 'idle' | 'saving' | 'downloaded' | 'failed'
 
-/** Every backup holds everything, so the old file can go. Keep Both does no harm either: the newest one counts. */
-export const BACKUP_STEPS = 'In the menu that opens, choose Save to Files, then the Traces folder. If your iPhone asks, choose Replace.'
+const STEPS = 'In the menu that opens, choose Save to Files, then the Traces folder.'
 
 /**
  * Saving a backup of names and notes. They live only in this browser, and a backup in the Traces folder keeps them safe.
@@ -27,7 +26,8 @@ export function useBackup(model: Model) {
     if (!own) return
     setState('saving')
     try {
-      const savedAt = new Date().toISOString()
+      // Never before the last change. After a wrong clock was set right, it would look older than what it holds.
+      const savedAt = new Date(Math.max(Date.now(), Date.parse(changedAt ?? '') || 0)).toISOString()
       const handed = await shareBackup(toBackupText(own, savedAt))
       if (handed !== 'cancelled') await backupSaved(savedAt)
       setState(handed === 'downloaded' ? 'downloaded' : 'idle')
@@ -40,7 +40,10 @@ export function useBackup(model: Model) {
     : state === 'failed' ? 'The backup could not be made. Please try again.' : undefined
   /** Names and notes that no backup holds yet. */
   const behind = count > 0 && (!backupAt || changedSince)
-  return { backupAt, state, count, what, changedSince, behind, note, save }
+  // Every backup holds everything, so the last one can go. Keep Both does no harm either: the newest one counts. But a backup
+  // that this app has never seen, as on a new phone, holds names and notes that would be gone.
+  const steps = `${STEPS} ${backupAt ? 'If your iPhone asks, choose Replace.' : 'If a backup is already there, cancel, and load the Traces folder first. Its names and notes then come back.'}`
+  return { backupAt, state, count, what, changedSince, behind, note, steps, save }
 }
 
 export type BackupSaving = ReturnType<typeof useBackup>

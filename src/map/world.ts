@@ -5,18 +5,18 @@ import type { Feature, FeatureCollection, Geometry, Position } from 'geojson'
  * On a flat map that step becomes a band across the whole world. This lets longitudes run past 180
  * instead, which the map library wraps around correctly.
  */
-export function unrollRing(ring: Position[]): Position[] {
+function unrollRing(ring: Position[]): Position[] {
+  const points = ring as [lon: number, lat: number][]
   let turn = 0
-  const unrolled = ring.map(([lon, lat], i): Position => {
-    const step = i ? lon - ring[i - 1][0] : 0
+  const unrolled = points.map(([lon, lat], i): [number, number] => {
+    const step = i ? lon - points[i - 1]![0] : 0
     if (step > 180) turn -= 360
     else if (step < -180) turn += 360
     return [lon + turn, lat]
   })
-  const first = unrolled[0]
-  const last = unrolled[unrolled.length - 1]
+  const [first, last] = [unrolled[0], unrolled.at(-1)]
   // Antarctica goes all the way around, so it is closed along the pole.
-  if (Math.abs(last[0] - first[0]) > 180) {
+  if (first && last && Math.abs(last[0] - first[0]) > 180) {
     const pole = first[1] < 0 ? -90 : 90
     unrolled.push([last[0], pole], [first[0], pole], first)
   }

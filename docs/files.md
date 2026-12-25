@@ -15,10 +15,12 @@ The examples below are part of the tests, so they always match what the app can 
   used.
 - Saves may overlap, and they should: that repairs gaps. Loading the same files again changes nothing.
 - Loading skips a file it read before when its size and the moment of its last change are the same, the reader hasn't
-  changed (`READER` in `src/data/parse.ts`) and the file had no problem. **Read all files again**, under Loaded files in
+  changed (`READER` in `src/data/parse.ts`) and the file could be opened. **Read all files again**, under Loaded files in
   the Data tab, reads every one.
 - Loading a whole folder forgets the files that are no longer in it, so Loaded files stops listing them. What they added
-  stays.
+  stays. A folder without any file of Traces changes nothing.
+- When two files hold the same day of screen time, as after Keep Both, the one that changed last counts.
+- A problem is said once, when the file is new or has changed. After that it stays only under Loaded files.
 
 ## Steps, distance and floors: `health…`
 
@@ -69,11 +71,14 @@ steps
 
 - Any measure can be missing. Distance can also be `distance mi` or `distance m`.
 - There must be one value per day. Repeated days mean the shortcut isn't grouping by day, and that measure is refused.
+- A measure with any other name is reported, and changes nothing in the ones above and below it.
 - **The oldest day is dropped** when the file covers three days or more, in case the search began partway through it.
   The file before has it in full. A file named after a year keeps it, because its search starts at midnight on
   1 January. Spaces around the year in its name are fine.
 - A year file without steps, such as one for a year before the first iPhone, is no problem. Any other empty file is.
-- **The highest total wins** when files disagree. A day's total only grows, so the highest one is the most complete.
+- **The highest total wins** when files disagree. A day's total only grows, so the highest one is the most complete. A run
+  of Save steps far away from home could cut the days at other hours, and then make some totals too high. Whether Health does
+  that isn't known.
 - The day of saving counts as unfinished. It stays out of averages until a later save includes it.
 - Health leaves out days without stairs. They count as zero floors if the file has floors at all.
 
@@ -101,8 +106,8 @@ fields, such as `charger` and `focus` from the Save places shortcut, stay in the
   - `sleep` or `bedtime`, and `wake up`, `woke up` or `awake`, show as *Went to sleep* and *Woke up*. The time between
     the two is shown as sleep, if both were saved and lie at most 16 hours apart.
   - A text that ends in `connected` or `on` lasts until the same text with `disconnected` or `off`, if that comes on the
-    same day. So `Car connected` and `Car disconnected` become one ride. If they lie more than 6 hours apart, saves are
-    missing in between, and both stand on their own. `on` and `off` have no such limit.
+    same day. So `Car connected` and `Car disconnected` become one ride, also when it ends after midnight. If they lie more
+    than 6 hours apart, saves are missing in between, and both stand on their own. `on` and `off` have no such limit.
   - The same event within five minutes counts once, because two triggers can save it.
   - Two saves in the same second at the same place are one, and it keeps the event that either of them has.
 
@@ -122,7 +127,8 @@ One photo per line. Only dates and positions are saved, not the pictures.
   `photos-from-2026-01-01.txt`. It can stop halfway, so Loaded files says up to which day a photo file goes, also when the
   last photos have no location. It names no day when the photos aren't in order, the oldest first, because then nobody can
   tell what is missing. Photos dated after today don't count for that.
-- Photos count as places only on days without any other save, because a photo can come from someone else's phone.
+- On a day with other saves, photos count for that day only where one of those saves was made too, because a photo can
+  come from someone else's phone. The Map counts every photo.
 - Photos come without a city, so the app says which one they were taken near, from a list of its own.
 - A photo counts once, however many files have it. Shortcuts writes its time in the zone where the phone is at that
   moment, so after a trip abroad two files can hold two times for the same photo. The one that fits its position stays.
@@ -169,7 +175,7 @@ saved 2026-12-16T21:00:00
 ```
 
 - **The newest file decides each day,** so moved and deleted events disappear. The oldest day of a file that covers
-  three days or more is cut off, so it can only add events.
+  three days or more is cut off, so it can only add events. A file without any event changes nothing.
 - An event without times, or one that starts at midnight and lasts about a day, counts as all day.
 
 ## Location tracks: `*.geojson`
@@ -208,8 +214,10 @@ and trip names, each kept with one day of its trip.
 }
 ```
 
-- **A newer backup brings the entries back** when the folder is loaded, after deleting the loaded data or on a new phone.
-  It never replaces a change made after it was saved.
+- **A backup that this app hasn't seen brings its entries back** when the folder is loaded, after deleting the loaded data or
+  on a new phone. What was entered here since the last backup stays next to it. Where both have something for the same place,
+  day or trip, the later one counts.
+- **The app's own last backup changes nothing,** also when something was removed since.
 - Keep Both instead of Replace does no harm, such as `backup 2.json`: the newest one counts.
 - Backups from 23 and 24 December 2026 can also have `hidden`, for days and places that were hidden from On this day.
   That option is gone, so the app leaves it alone.

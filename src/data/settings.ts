@@ -11,8 +11,13 @@ export type Setting = 'streets' | 'flat' | 'solid'
 const DEFAULTS: Record<Setting, boolean> = { streets: true, flat: false, solid: false }
 
 export async function readSetting(name: Setting) {
-  const value = (await db.meta.get(name).catch(() => undefined))?.value
-  return value === undefined ? DEFAULTS[name] : value === 'on'
+  try {
+    const value = (await db.meta.get(name))?.value
+    return value === undefined ? DEFAULTS[name] : value === 'on'
+  } catch {
+    // Nobody can tell what was chosen. Whoever switched streets off must not have them back because of that.
+    return name !== 'streets' && DEFAULTS[name]
+  }
 }
 
 /** Undefined until it is known, so nothing is requested from the map service before the choice has been read. */

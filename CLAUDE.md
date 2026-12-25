@@ -20,16 +20,35 @@ Details about one part of the code are in `.claude/rules/` and load when its fil
 correct whatever the change made untrue, in the same commit. That includes what the app does, how its owner uses it,
 what was tried on an iPhone and what comes next, not only details of the code.
 
+## How the code fits together
+
+A file from the folder is read in `src/data/parse.ts`, combined with the others and stored in `src/data/db.ts`. From all of it
+`src/model.ts` works out, once for the whole app, what the screens show, by the rules in `src/stats/`. The screens only draw it.
+
+| Folder in `src` | Holds |
+|---|---|
+| `data/` | Reading files, storing, backups, settings, the list of cities, and the made-up person |
+| `stats/` | Every rule that makes days, places, trips, stars and comparisons out of saves. No screen and no storage |
+| `screens/` | One file for each tab and each page that is opened from one |
+| `ui/` | What screens share: buttons, forms, the way back, loading files, updates |
+| `map/`, `charts/` | Everything that deals with MapLibre and ECharts |
+
+The code has more words for places than the screen. A *point* is one line of a file with a position, and a *save* is a point in the
+order of time. A *stop* is the saves in a row at one place, a *spot* a single place, and an *area* a city with its
+surroundings. A *stretch* is the time between two saves, and a *part* the same, told as home, the other city or on the way.
+
 ## Commands
 
 | Command | Use |
 |---|---|
 | `npm run dev` | Work on the app. The security rule and offline use don't exist here |
 | `npm run phone` | Build it and serve it to an iPhone on the same Wi-Fi |
-| `npm run lint`, `npm test`, `npm run build` | Run all three before a commit. `build` also checks types |
+| `npm run lint`, `npm test`, `npm run build` | Run all three before a commit. `build` also checks types, and a warning counts as an error |
+| `npm run test:browser` | Taps through the built app in the engines of Safari and Chrome, so `build` comes first. The first time, `npx playwright install webkit` gets the one of Safari |
 | `node scripts/city-names.mjs <file>` | Renew the list of cities from GeoNames. The script says where the file comes from |
 
-A push to `main` publishes the app to https://amitoriginal.github.io/traces/ (`.github/workflows/publish.yml`).
+A push to `main` publishes the app to https://amitoriginal.github.io/traces/ (`.github/workflows/publish.yml`), but only when
+all of these pass there. So push only when the owner asks for it. It runs on the version of Node in `.node-version`.
 
 ## Rules
 
@@ -41,7 +60,11 @@ A push to `main` publishes the app to https://amitoriginal.github.io/traces/ (`.
   on 22 December 2026, the promises leave out the street map, which its card in the settings explains, and the app
   neither names GitHub nor links to its code.
 - **Nothing personal in this repository.** It is public. Tests, sample data, screenshots and docs use made-up
-  people and places. Never commit real files from a Traces folder.
+  people and places. Never commit real files from a Traces folder. Each commit names the time zone of the computer, so commit
+  in UTC (`TZ=UTC git commit`).
+- **Libraries are at least a week old.** npm refuses newer releases (`.npmrc`), because a hacked one is usually found within
+  days, and one in this app could read everything it knows. Steps of the publishing run are pinned to exact commits. Look up
+  both with every update.
 - **Never guess.** A missing day is missing, not zero. Between two saves there is a straight line and no invented
   route. A value based on few days says so. A pattern is never called a cause.
 - **Plain words on screen.** Simple and professional: short sentences, no jargon and no jokes. A *save* is one entry from a shortcut, a *place* is a
@@ -72,17 +95,25 @@ A push to `main` publishes the app to https://amitoriginal.github.io/traces/ (`.
 - No semicolons, single quotes, two spaces.
 - Comments explain why, in plain English.
 - A few more lines are better than another dependency.
-- Every rule about data or statistics has a test, and so does every bug that was fixed there.
+- Every rule about data or statistics has a test, and so does every bug that was fixed there. That includes the plain numbers on
+  a screen: most of the wrong ones once went unnoticed, because only rare cases had tests.
+- What the app and its tests need more than once is written once: words for numbers in `src/ui/format.ts`, days in
+  `src/data/dates.ts`, a value outside of React in `src/ui/store.ts`, and the made-up people of the tests in `tests/madeUp.ts`.
 
 ## Checking a change
 
 - `npm test` covers reading, combining, storing and statistics, the examples in `docs/files.md`, the links between
-  the Markdown files and the security rule. It draws nothing, so look at screens yourself.
-- Offline use, updates and the security rule exist only in the built app. Test them with `npm run phone`, or with
-  any server that serves `dist`.
+  the Markdown files and the security rule. It opens no browser.
+- `npm run test:browser` covers what a person does: opening, also without a connection, loading, the way back, names and
+  notes, updates, that nothing is sent anywhere else, and on every screen contrast, sizes and what fits, light and dark and with
+  double text (`e2e/`). A new screen belongs into `e2e/looks.spec.ts`. Look at screens yourself as well.
+- Offline use, updates and the security rule exist only in the built app. Test them on the computer itself, with
+  `npm run preview` or any server that serves `dist`. On an iPhone, only the published app has the first two.
 - Check maps in a normal or headless browser such as Edge or Chrome. The Browser pane in the Claude app draws no
   map while it is hidden, and it can't store files for offline use.
 - To test touch on charts, let the test browser use an iPhone's user agent. In Edge, ECharts ignores a moving finger.
+- After a rewriting that should change nothing, compare what comes out before and after: the model of the made-up person and of
+  `test-data`, line by line. The tests alone miss a part of it.
 - `test-data/Traces` holds made-up files to load.
 - Safari's engine on Windows takes 15.6 ms for every request to the database, a tick of Windows' clock, so a folder with
   a year of days loads for half a minute there. An iPhone has no such tick. Use a small folder, or measure in Edge.
@@ -106,8 +137,9 @@ A push to `main` publishes the app to https://amitoriginal.github.io/traces/ (`.
 - A page opened over plain Wi-Fi (`http://192.168…`) has no offline use, because that needs HTTPS.
 - Loading skips files that haven't changed. When reading or storing a file gives something different, raise `READER`
   in `src/data/parse.ts`, or phones keep what the old reader made of their unchanged files.
-- The app runs Save steps, Save steps year, Save screen time and Show photos by their names (`src/ui/shortcuts.ts`). The
-  setup guide and the descriptions for Siri in `docs/shortcuts.md` must use exactly those names, or the buttons find nothing.
+- The app runs Save steps, Save steps year, Save screen time, Save photo places and Show photos by their names, and opens
+  Save places (`src/ui/shortcuts.ts`). The setup guide and the descriptions for Siri in `docs/shortcuts.md` must use exactly
+  those names, or the buttons find nothing.
 - An area without a name of its own is called "Near Graz". In a sentence use `inSentence` from `src/stats/areas.ts`, and in
   a list `areaList`, or the app says "in Near Graz". Only the city itself goes into the search (`city`), because "30 km
   from Graz" would be found by its number.

@@ -32,11 +32,11 @@ export function placeNames(names: Named[], circles: Circle[], room: Box, floatin
     const middle = x - width / 2 + Math.min(most, Math.max(-most, past))
     const away = radius + GAP
     let best: { box: Box; covered: number } | undefined
-    for (const [left, top] of [[middle, y + away], [middle, y - away - height], [x + away, y - height / 2], [x - away - width, y - height / 2]]) {
+    for (const [left, top] of [[middle, y + away], [middle, y - away - height], [x + away, y - height / 2], [x - away - width, y - height / 2]] as const) {
       const box = { left, right: left + width, top, bottom: top + height }
       if (taken.some(t => shared(t, { left: left - GAP, right: box.right + GAP, top: top - GAP, bottom: box.bottom + GAP }))) continue
       const hits = circles.map(c => (c === circle ? 0 : shared(box, around(c))))
-      if (!wanted && hits.some((area, i) => area > 2 * circles[i].radius ** 2)) continue
+      if (!wanted && hits.some((area, i) => area > 2 * circles[i]!.radius ** 2)) continue
       const covered = [...hits, ...floating.map(f => shared(box, f))].reduce((sum, area) => sum + area, width * height - shared(box, room))
       // One pixel of tolerance, so rounding does not decide between two free sides.
       if (!best || covered < best.covered - 1) best = { box, covered }

@@ -21,6 +21,8 @@ export const dataset = (part: Partial<Dataset>): Dataset => ({
 /** So many days in a row, with what each of them holds. */
 export const run = <T>(from: DayKey, count: number, make: (day: DayKey, i: number) => T): T[] => Array.from({ length: count }, (_, i) => make(addDays(from, i), i))
 export const saves = (...lines: string[]): PlacePoint[] => parsePlaces(lines.join('\n'), 'log').points
+/** The way someone took, as another app recorded it. */
+export const track = (...lines: string[]): PlacePoint[] => parsePlaces(lines.join('\n'), 'log').points.map(p => ({ ...p, source: 'track' }))
 export const photos = (...lines: string[]): PlacePoint[] => parsePlaces(lines.join('\n'), 'photo').points
 /** Saves at one place, at hours such as 09 or 17:30. */
 export const at = (day: DayKey, hours: string[], place: string) => hours.map(h => `${day}T${h.includes(':') ? h : `${h}:00`}:00Z | ${place}`)

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { mergeDays } from '../src/data/merge'
-import { fileKind, isNotDownloaded, parseFile, parseHealth, parseNumber, parsePlaces, parseScreenTime, parseTrack } from '../src/data/parse'
+import { fileKind, parseFile, parseHealth, parseNumber, parsePlaces, parseScreenTime, parseTrack } from '../src/data/parse'
 
 describe('numbers written by different regions', () => {
   it.each([
@@ -62,9 +62,9 @@ floors
   it('converts miles', () => expect(parseHealth('distance mi\n2026-12-15\n2').days[0].distanceKm).toBe(3.219))
 
   it('skips a block whose dates and values do not match, and says so', () => {
-    const parsed = parseHealth('steps\n2026-12-14\n2026-12-15\n5000\nfloors\n2026-12-15\n4')
+    const parsed = parseHealth(' steps: \n 2026-12-14\n2026-12-15\n5000\nfloors\n2026-12-15\n4 ')
     expect(parsed.days).toEqual([{ date: '2026-12-15', floors: 4 }])
-    expect(parsed.problems[0]).toContain('2 dates but 1 value,')
+    expect(parsed.problems[0]).toMatch(/^Steps: 2 dates but 1 value,/)
   })
 
   it('explains dates in the wrong format', () => {
@@ -155,7 +155,6 @@ describe('Screen Time', () => {
 it('recognises files by name', () => {
   const names = ['health-2026-12-16.txt', 'places-2026-12.txt', 'Location.txt', 'photos-2025', 'screentime-2026-12-15.txt', '2026-12-16.geojson', 'backup 2.json', 'holiday.jpg']
   expect(names.map(fileKind)).toEqual(['health', 'location', 'location', 'photos', 'screentime', 'track', 'backup', 'unknown'])
-  expect(isNotDownloaded('.health-2026-12-16.txt.icloud')).toBe(true)
 })
 
 describe('photo places', () => {
@@ -163,7 +162,7 @@ describe('photo places', () => {
     const some = parseFile('photos-2026-12-20.txt', '2026-12-13T15:20:00 | 48.2082 | 16.3738\n2026-12-13T16:00:00 |  | \n2026-12-14T09:00:00 | |')
     expect(some.points).toHaveLength(1)
     expect(some.problems).toEqual([])
-    expect(parseFile('photos-2026-12-20.txt', '2026-12-13T16:00:00 |  | \n2026-12-14T09:00:00 |  | ').problems[0]).toMatch(/^None of the 2 photos here has a location\. If that can’t be right/)
+    expect(parseFile('photos-2026-12-20.txt', '2026-12-13T16:00:00 |  | \n2026-12-14T09:00:00 |  | ').problems[0]).toMatch(/^None of the 2 photos here has a location\. If that cannot be right/)
     expect(parseFile('photos-from-2026-12-14.txt', '2026-12-14T09:00:00 |  | ').problems[0]).toMatch(/^The only photo here has no location\./)
     // A saved place always has a position, so there an empty one is still a problem.
     expect(parseFile('places-2026-12.txt', '2026-12-13T16:00:00 |  | ').problems).toHaveLength(1)

@@ -1,14 +1,15 @@
-import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { useContext, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { flushSync } from 'react-dom'
 import { formatDay } from '../data/dates'
-import { KIND_NAMES } from '../data/entries'
+import { kindBeside } from '../data/entries'
 import type { DayKey } from '../data/types'
 import type { Model } from '../model'
 import type { Trip } from '../stats/cities'
 import { daysAt, eventsFound, findDays, specialFor, tripTitle, yearsOf, type DiaryDay, type PlaceRef } from '../stats/diary'
 import { DayRow } from '../ui/DayRow'
 import { formatCount, formatTripDays } from '../ui/format'
-import { Chevron, Choice, DIARY_PARTS, Head, Select } from '../ui/parts'
+import { KeptHere } from '../ui/kept'
+import { Chevron, Choice, DIARY_PARTS, Facts, Head, Select } from '../ui/parts'
 import type { DiaryView } from '../ui/place'
 import { TripRows } from '../ui/TripRows'
 import { TripPage } from './Trip'
@@ -68,14 +69,14 @@ function Month({ month, days, text, model, onDay, onTrip }: { month: string; day
     <section className="card month" data-month={month}>
       <h2>{formatDay(`${month}-01`, { month: 'long', year: 'numeric' })}</h2>
       {blocks.map(({ trip, days: list }) => (trip ? (
-        <div key={list[0].day} className="trip-days">
+        <div key={list[0]!.day} className="trip-days">
           <button className="plain-row split" onClick={() => onTrip(trip)}>
             <span><b>{tripTitle(trip, model)}</b><small className="small">{formatTripDays(trip)}</small></span>
             <Chevron to="right" />
           </button>
-          <ul className="list diary">{rows(list)}</ul>
+          <ul className="list">{rows(list)}</ul>
         </div>
-      ) : <ul key={list[0].day} className="list diary">{rows(list)}</ul>))}
+      ) : <ul key={list[0]!.day} className="list">{rows(list)}</ul>))}
     </section>
   )
 }
@@ -104,8 +105,7 @@ function placeShown({ areas, spots }: Model, place: DiaryView['place']) {
   if (!place) return undefined
   if (place.kind === 'area') return areas.find(a => a.id === place.id)?.name
   const spot = spots.get(place.id)
-  const kind = spot?.kind && KIND_NAMES[spot.kind]
-  return spot && (kind && kind.toLowerCase() !== spot.name.toLowerCase() ? `${spot.name}, ${kind}` : spot.name)
+  return spot && [spot.name, kindBeside(spot)].filter(Boolean).join(', ')
 }
 
 function DiaryList({ model, diary, view, onView, onOpen, onDay, scrollRef, notes }: DiaryProps & { diary: DiaryDay[] }) {
@@ -131,20 +131,32 @@ function DiaryList({ model, diary, view, onView, onOpen, onDay, scrollRef, notes
   // Coming back from a day or a trip, the list grows until it reaches the place where it was left. It doubles each time,
   // because React stops a page that draws itself again and again.
   const goBackTo = useRef<number | 'done'>(undefined)
+  // The row that was tapped, and where it stood on the screen. A name that was given on its day can stand in hundreds of
+  // rows above it, and then the same number of pixels leads to another month.
+  const kept = useContext(KeptHere)
+  const noteRow = (tapped: Element) => {
+    const row = tapped.closest<HTMLElement>('[data-day]') ?? tapped.closest('.trip-days')?.querySelector<HTMLElement>('[data-day]')
+    if (row) kept.set('tapped row', { day: row.dataset.day!, top: row.getBoundingClientRect().top })
+  }
   useLayoutEffect(() => {
     if (goBackTo.current === 'done') return
     // Kept here, because the list below already notes where it is while it still grows.
     goBackTo.current ??= scrollRef.current
-    if (showsDays && most < months.length && document.documentElement.scrollHeight < goBackTo.current + innerHeight) return drawMonths(most * 2)
-    scrollTo(0, goBackTo.current)
+    const tapped = kept.get('tapped row') as { day: DayKey; top: number } | undefined
+    const isListed = showsDays && tapped !== undefined && days.some(d => d.day === tapped.day)
+    const row = isListed ? list.current?.querySelector(`[data-day="${tapped.day}"]`) : undefined
+    if (showsDays && most < months.length && (isListed ? !row : document.documentElement.scrollHeight < goBackTo.current + innerHeight)) return drawMonths(most * 2)
+    scrollTo(0, row ? scrollY + row.getBoundingClientRect().top - tapped!.top : goBackTo.current)
     goBackTo.current = 'done'
+    // Only this way back leads to that row. Another list, such as all days after those at one place, starts at its top.
+    kept.delete('tapped row')
   })
 
   const end = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!end.current || most >= months.length) return
     // Made anew after every step, because it only speaks up when the end comes near, not when it is still near.
-    const watcher = new IntersectionObserver(([entry]) => entry.isIntersecting && setDrawn(d => ({ ...d, most: d.most + MONTHS })), { rootMargin: `${AHEAD}px 0px` })
+    const watcher = new IntersectionObserver(([entry]) => entry?.isIntersecting && setDrawn(d => ({ ...d, most: d.most + MONTHS })), { rootMargin: `${AHEAD}px 0px` })
     watcher.observe(end.current)
     return () => watcher.disconnect()
   }, [most, months, showsDays])
@@ -181,14 +193,14 @@ function DiaryList({ model, diary, view, onView, onOpen, onDay, scrollRef, notes
   const month = months.some(([m]) => m === inView) ? inView! : months[0]?.[0]
   const facts = days.length > 0 && [
     [formatCount(days.length), days.length === 1 ? 'day' : 'days'],
-    [fullDate(days[0].day), days.length === 1 ? 'the only one' : 'the last one'],
+    [fullDate(days[0]!.day), days.length === 1 ? 'the only one' : 'the last one'],
     ...(days.length > 1 ? [[fullDate(days.at(-1)!.day), 'the first one']] : []),
   ]
 
   return (
     <>
       <Head title="Diary" sample={model.data.isSample}>
-        {showsDays && months.length > 1 && <Select floating label="Month" value={month} options={months.map(([m]) => [m, formatDay(`${m}-01`, { month: 'short', year: 'numeric' })])} onChange={goTo} />}
+        {showsDays && months.length > 1 && <Select floating label="Month" value={month!} options={months.map(([m]) => [m, formatDay(`${m}-01`, { month: 'short', year: 'numeric' })])} onChange={goTo} />}
       </Head>
       {notes}
       <form className="search glass" role="search" onSubmit={e => { e.preventDefault(); field.current?.blur() }}>
@@ -205,22 +217,22 @@ function DiaryList({ model, diary, view, onView, onOpen, onDay, scrollRef, notes
       {(place !== undefined || text) && (
         <section className="card found" role="status">
           {place !== undefined && (
-            <div className="split">
+            <div className="split trip-title">
               <h2>{place}</h2>
               <button className="text-button" onClick={() => onView({ ...view, place: undefined })}>All days</button>
             </div>
           )}
-          {facts ? <dl className="facts">{facts.map(([value, label]) => <div key={label}><dd>{value}</dd><dt>{label}</dt></div>)}</dl> : (
-            <p>Nothing found{text && <> for “{text}”</>}. <span className="small">Single places can be found once they have a name, which you can give them on the Day and Map tabs.</span></p>
+          {facts ? <Facts facts={facts} /> : (
+            <p>Nothing found{text && <> for “{text}”</>}. <span className="small">A single place can be found once you have named it in the Day or Map tab.</span></p>
           )}
         </section>
       )}
       {showsDays
-        ? <><div ref={list}>{months.slice(0, most).map(([m, list]) => <Month key={m} month={m} days={list} text={text} model={model} onDay={onDay} onTrip={onTrip} />)}</div><div ref={end} /></>
+        ? <><div ref={list} onClickCapture={e => noteRow(e.target as Element)}>{months.slice(0, most).map(([m, list]) => <Month key={m} month={m} days={list} text={text} model={model} onDay={onDay} onTrip={onTrip} />)}</div><div ref={end} /></>
         : (
           <>
             <Trips trips={trips} years={years} diary={diary} model={model} onTrip={onTrip} onYear={year => onOpen({ ...view, year })} />
-            {!trips.length && days.length > 0 && <section className="card"><p>No trips here. <span className="small">A trip is one or more days in a row away from the cities you live in.</span></p></section>}
+            {!trips.length && days.length > 0 && <section className="card"><p className="small">A trip is one or more days in a row away from the cities you live in.</p></section>}
           </>
         )}
     </>

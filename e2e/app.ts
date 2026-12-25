@@ -1,0 +1,168 @@
+import { readFileSync } from 'node:fs'
+import { createServer } from 'node:http'
+import type { AddressInfo } from 'node:net'
+import { extname, join } from 'node:path'
+import { expect, test as base, type Page } from '@playwright/test'
+
+/** The made-up files of someone in Amsterdam, up to 16 December 2026. */
+export const FOLDER = 'test-data/Traces'
+export const MORNING_AFTER = new Date('2026-12-17T10:00:00+01:00')
+
+/** The only other address that the app may ask, and only while streets are switched on. */
+const STREETS = 'https://tiles.openfreemap.org/'
+
+const TYPES: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' }
+
+export type Website = Awaited<ReturnType<typeof makeWebsite>>
+
+/** The website with the built app. It can have a newer version, and it can be out of reach, as without a connection. */
+async function makeWebsite() {
+  let newer = false
+  let half = false
+  let looks = 0
+  const server = createServer((request, response) => {
+    const path = new URL(request.url ?? '/', 'http://localhost').pathname
+    const name = path.endsWith('/') ? `${path}index.html` : path
+    if (name === '/sw.js') looks++
+    try {
+      let body: string | Buffer = readFileSync(join('dist', decodeURIComponent(name)))
+      // A new version differs in the moment it was built and in the list of its files, where the page counts as a new one.
+      if (newer && name === '/version.json') body = JSON.stringify({ built: '2030-01-01T12:00:00.000Z' })
+      if (newer && name === '/sw.js') body = `${body.toString().replace('url:"index.html",revision:"', '$&newer-')}\n// newer`
+      // In the middle of a publish, the list of files is new and the page itself can still be the one from before.
+      if (half && name === '/index.html') body = `${body.toString()}\n<!-- from before -->`
+      response.writeHead(200, { 'content-type': TYPES[extname(name)] ?? 'application/octet-stream', 'cache-control': 'no-cache' }).end(body)
+    } catch {
+      response.writeHead(404).end()
+    }
+  })
+  const listen = () => new Promise<void>(done => { server.listen(0, done) })
+  const port = () => (server.address() as AddressInfo).port
+  await listen()
+  // Browsers refuse some low ports, such as 6667, and some computers hand them out.
+  while (port() < 10_100) {
+    await new Promise(done => { server.close(done) })
+    await listen()
+  }
+  return {
+    url: `http://localhost:${port()}/`,
+    /** How often a browser asked for a newer version. It also does so by itself, a moment after a page was loaded. */
+    looks: () => looks,
+    publishNewer: () => { [newer, half] = [true, false] },
+    publishHalf: () => { [newer, half] = [true, true] },
+    goAway: () => {
+      server.close()
+      server.closeAllConnections()
+    },
+  }
+}
+
+type TabName = 'Day' | 'Diary' | 'Map' | 'Trends' | 'Data'
+type DataPageName = 'Shortcuts' | 'Loaded files' | 'Names and notes' | 'Settings' | 'About Traces'
+
+export type App = ReturnType<typeof makeApp>
+
+/** What a person can do in the app. */
+function makeApp(page: Page, website: Website) {
+  const title = page.getByRole('heading', { level: 1 })
+  const app = {
+    title,
+    /** What loading says, and not the words above the made-up person. */
+    notice: page.locator('.notice:not(.welcome)'),
+    /** A card by its title. */
+    card: (name: string) => page.locator('.card').filter({ has: page.getByRole('heading', { name, exact: true }) }),
+    /** A row that leads to a page, by what stands in it. */
+    row: (text: string) => page.locator('.plain-row').filter({ hasText: text }).first(),
+    button: (name: string) => page.getByRole('button', { name, exact: true }),
+    open: async () => {
+      await page.goto(website.url)
+      await expect(title).toBeVisible()
+    },
+    /** Waits until the app has its copy for offline use. */
+    keptOffline: () => page.evaluate(async () => { await navigator.serviceWorker.ready }),
+    tab: async (name: TabName, shows: string | RegExp = name) => {
+      await page.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name, exact: true }).tap()
+      await expect(title).toHaveText(shows)
+    },
+    dataPage: async (name: DataPageName) => {
+      await app.tab('Data')
+      await app.row(name).tap()
+      await expect(title).toHaveText(name)
+    },
+    load: async (folder = FOLDER) => {
+      await app.tab('Data')
+      const picker = page.waitForEvent('filechooser')
+      await app.button('Load Traces folder').tap()
+      await (await picker).setFiles(folder)
+      await expect(app.notice).toContainText(/Read \d+ files?:|Nothing new\./, { timeout: 30_000 })
+      await expect(page.locator('.tag')).toHaveCount(0)
+    },
+    writeNote: async (text: string) => {
+      await app.tab('Day')
+      await app.button('Add a note').tap()
+      await page.locator('textarea').fill(text)
+      await app.card('Notes').getByRole('button', { name: 'Save' }).tap()
+      await expect(page.locator('.day-note')).toHaveText(text)
+    },
+    /** How far the page is scrolled. */
+    scrolled: () => page.evaluate(() => Math.round(scrollY)),
+    /** How far it was when something was tapped last. The browser may scroll a little to reach it. */
+    scrolledAtTap: () => page.evaluate(() => Number(sessionStorage.getItem('scrolled-at-tap'))),
+  }
+  return app
+}
+
+interface Fixtures {
+  website: Website
+  /** Set to false to meet the welcome of a first visit. */
+  welcomed: boolean
+  /**
+   * Whether maps are drawn. Without a graphics card, as on GitHub, Safari's engine needs most of its time for them. So only the
+   * checks where a map matters do it. In the others the app says that the map could not be shown.
+   */
+  withMap: boolean
+  /** Every other address that the page wanted something from. */
+  asked: string[]
+  app: App
+}
+
+export const test = base.extend<Fixtures>({
+  welcomed: [true, { option: true }],
+  withMap: [false, { option: true }],
+  // oxlint-disable-next-line no-empty-pattern
+  website: async ({}, provide) => {
+    const website = await makeWebsite()
+    await provide(website)
+    website.goAway()
+  },
+  // oxlint-disable-next-line no-empty-pattern
+  asked: async ({}, provide) => provide([]),
+  app: async ({ page, website, welcomed, withMap, asked }, provide) => {
+    const errors: string[] = []
+    page.on('pageerror', error => errors.push(error.message))
+    await page.route(url => url.protocol.startsWith('http') && !url.href.startsWith(website.url), route => {
+      asked.push(route.request().url())
+      return route.abort()
+    })
+    await page.clock.setFixedTime(MORNING_AFTER)
+    await page.addInitScript(isWelcomed => {
+      if (isWelcomed) localStorage.setItem('welcomed', 'yes')
+      addEventListener('click', () => sessionStorage.setItem('scrolled-at-tap', String(Math.round(scrollY))), true)
+    }, welcomed)
+    if (!withMap) {
+      await page.addInitScript(() => {
+        const { getContext } = HTMLCanvasElement.prototype
+        const without = function (this: HTMLCanvasElement, kind: string, ...rest: unknown[]) {
+          return kind.startsWith('webgl') ? null : Reflect.apply(getContext, this, [kind, ...rest])
+        }
+        HTMLCanvasElement.prototype.getContext = without as typeof getContext
+      })
+    }
+    await provide(makeApp(page, website))
+    // Whatever a check is about, nothing may break on the way, and nothing may be sent anywhere else.
+    expect(errors).toEqual([])
+    expect(asked.filter(url => !url.startsWith(STREETS))).toEqual([])
+  },
+})
+
+export { expect }

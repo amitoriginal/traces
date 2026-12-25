@@ -1,4 +1,4 @@
-import { addDays, formatDay, weekday } from '../data/dates'
+import { formatDay, weekday, weekdayNames } from '../data/dates'
 import { MARK_NAMES } from '../data/entries'
 import type { DayKey } from '../data/types'
 import { areaList } from '../stats/areas'
@@ -6,9 +6,8 @@ import type { DiaryDay } from '../stats/diary'
 import type { Special } from '../stats/special'
 import { formatCount, listed } from './format'
 
-const MONDAY = '2024-01-01'
 /** Made once, because a diary can hold thousands of days. */
-const WEEKDAYS = Array.from({ length: 7 }, (_, i) => formatDay(addDays(MONDAY, i), { weekday: 'short' }))
+const WEEKDAYS = weekdayNames('short')
 /** Of more names than this the rest is only counted, so every day stays a short line. */
 const MOST_NAMED = 4
 
@@ -30,11 +29,11 @@ export function DayWhat({ line, special, also = [] }: { line: DiaryDay; special?
   return (
     <span className="day-what">
       {(where || mark) && <span className="day-where">{where && <b>{where}</b>}{mark && <> <i>{MARK_NAMES[mark]}</i></>}</span>}
-      {named && <span className="day-places"> {named}</span>}
+      {named && <span> {named}</span>}
       {facts && <span className={where || named ? 'small' : undefined}> {facts}</span>}
       {special && <span className="day-special"> <Star /><span>{special.title}</span></span>}
       {note && <span className="day-quote"> {note}</span>}
-      {!where && !mark && !named && !facts && !note && <span className="small">Saved, but without places or steps</span>}
+      {!where && !mark && !named && !facts && !note && <span className="small">No places or steps</span>}
     </span>
   )
 }
@@ -44,7 +43,7 @@ export function DayRow({ line, special = line.specials[0], also, withMonth = fal
   const { day } = line
   return (
     <li>
-      <button className="plain-row day-row" onClick={() => onDay(day)}>
+      <button className="plain-row day-row" data-day={day} onClick={() => onDay(day)}>
         <span className="day-date"><small>{withMonth ? formatDay(day, { month: 'short' }) : WEEKDAYS[weekday(day)]}</small> <b>{Number(day.slice(8))}</b></span>
         <DayWhat line={line} special={special} also={also} />
       </button>

@@ -1,12 +1,12 @@
-import { addDays, daysBetween } from '../data/dates'
+import { addDays, daysBetween, daysFrom } from '../data/dates'
 import { distanceKm } from '../data/parse'
 import type { DayKey } from '../data/types'
 import type { Model } from '../model'
-import { formatCount } from '../ui/format'
-import { daysPerArea, inLine, type Area } from './areas'
-import type { Trip } from './cities'
+import { counted, formatCount } from '../ui/format'
+import { daysPerArea, shortName, type Area } from './areas'
+import { lengthOf, type Trip } from './cities'
 import { lastPlaceIn, period, type Range } from './daily'
-import { tripTitle, type DiaryDay, type Total } from './diary'
+import { totalOf, tripTitle, type DiaryDay, type Total } from './diary'
 import { NEW_HERE } from './special'
 
 /** So many days that stood out are shown at first. */
@@ -39,16 +39,11 @@ export const weight = (d: Pick<DiaryDay, 'specials'>) => d.specials.reduce((sum,
 
 /** A calendar year as one story. `diary` comes newest first, as the model gives it. */
 export function tellYear(model: Omit<Model, 'range' | 'period' | 'diary'>, year: string, diary: DiaryDay[], today: DayKey): YearStory {
-  const { areas, areaOfDay, everyday, home, lastDay, lastPlaceDay } = model
+  const { areas, areaOfDay, everydayOn, home, lastDay, lastPlaceDay } = model
   const whole = period(year as Range, lastDay, lastDay)
   const [from, end] = [whole.from, whole.end!]
   const days = diary.filter(d => d.day.startsWith(year)).reverse()
   const trips = model.trips.filter(t => t.from <= end && t.to >= from)
-
-  const total = (field: 'steps' | 'distanceKm'): Total | undefined => {
-    const known = days.flatMap(d => (d.record?.[field] === undefined ? [] : [d.record]))
-    return known.length ? { value: known.reduce((sum, r) => sum + r[field]!, 0), days: known.length, unfinished: known.some(r => r.inProgress) } : undefined
-  }
 
   const most: Most[] = []
   /** The first day that has the most, if any has something at all. */
@@ -60,16 +55,15 @@ export function tellYear(model: Omit<Model, 'range' | 'period' | 'diary'>, year:
     if (top) most.push({ what, much: say(top.value, top.d), day: top.d.day })
   }
   best('Most steps', d => d.record?.steps, v => `${formatCount(v)} steps`)
-  best('Most floors', d => d.record?.floors, v => `${formatCount(v)} ${v === 1 ? 'floor' : 'floors'}`)
-  best('Most photos', d => d.photos, v => `${formatCount(v)} ${v === 1 ? 'photo' : 'photos'}`)
+  best('Most floors', d => d.record?.floors, v => counted(v, 'floor'))
+  best('Most photos', d => d.photos, v => counted(v, 'photo'))
   if (home) {
-    const away = (d: DiaryDay) => d.areas.filter(a => !everyday.has(a.id)).map(area => ({ area, km: distanceKm(home.lat, home.lon, area.lat, area.lon) })).sort((a, b) => b.km - a.km)[0]
+    const away = (d: DiaryDay) => d.areas.filter(a => !everydayOn(d.day).has(a.id)).map(area => ({ area, km: distanceKm(home.lat, home.lon, area.lat, area.lon) })).sort((a, b) => b.km - a.km)[0]
     best('Farthest from home', d => away(d)?.km, (v, d) => {
-      const { area } = away(d)
-      return `${formatCount(Math.round(v / 10) * 10)} km, ${area.near ?? inLine(area)}`
+      const { area } = away(d)!
+      return `${formatCount(Math.round(v / 10) * 10)} km, ${shortName(area)}`
     })
   }
-  const lengthOf = (t: Trip) => daysBetween(t.from, t.to) + 1
   const longest = trips.reduce<Trip | undefined>((max, t) => (max && lengthOf(max) >= lengthOf(t) ? max : t), undefined)
   if (longest && lengthOf(longest) > 1) most.push({ what: 'Longest trip', much: `${lengthOf(longest)} days, ${tripTitle(longest, model).replace(/^Near /, 'near ')}`, day: longest.from, trip: longest })
 
@@ -82,11 +76,11 @@ export function tellYear(model: Omit<Model, 'range' | 'period' | 'diary'>, year:
   const newest = [addDays(today, -1), days.at(-1)?.day ?? from].sort().at(-1)!
   return {
     length: daysBetween(from, newest < end ? newest : end) + 1,
-    steps: total('steps'),
-    km: total('distanceKm'),
+    steps: totalOf(days, 'steps'),
+    km: totalOf(days, 'distanceKm'),
     photos: days.reduce((sum, d) => sum + d.photos, 0),
     trips,
-    away: Array.from({ length: daysBetween(from, until) + 1 }, (_, i) => addDays(from, i)).filter(day => model.tripOf(day)).length,
+    away: daysFrom(from, until).filter(day => model.tripOf(day)).length,
     most,
     special,
     top,

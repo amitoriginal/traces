@@ -1,13 +1,14 @@
+import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import react from '@vitejs/plugin-react'
-import { type Plugin } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
-import { defineConfig } from 'vitest/config'
 
 const POLICY = [
   "default-src 'none'",
   "script-src 'self'",
-  "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:",
+  "style-src 'self'",
+  "img-src 'self' data:",
   // The street map is the one outside address. The app only contacts it while its switch is on.
   "connect-src 'self' https://tiles.openfreemap.org",
   "worker-src 'self'",
@@ -54,7 +55,6 @@ export default defineConfig({
       // A new version waits until the app says so (src/ui/update.ts).
       registerType: 'prompt',
       injectRegister: 'script-defer',
-      includeAssets: ['apple-touch-icon.png', 'icon.svg'],
       manifest: {
         name: 'Traces',
         short_name: 'Traces',
@@ -73,12 +73,13 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,png,svg,json}'],
-        maximumFileSizeToCacheInBytes: 6_000_000,
         // Must always come from the network, or it would say what the copy on the phone says.
         globIgnores: ['**/version.json'],
+        // Every part of the app with its checksum. While a new version is being published, the website can still give out an old file,
+        // and a phone that kept such a mix would show an empty page until the version after that.
+        manifestTransforms: [entries => ({ manifest: entries.map(entry => ({ ...entry, integrity: `sha256-${createHash('sha256').update(readFileSync(`dist/${entry.url}`)).digest('base64')}` })) })],
       },
     }),
   ],
   build: { chunkSizeWarningLimit: 1400 },
-  test: { include: ['tests/**/*.test.ts'] },
 })

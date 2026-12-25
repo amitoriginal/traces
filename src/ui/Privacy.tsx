@@ -6,7 +6,7 @@ import { Glyph, type GlyphName } from './parts'
  * the one outside address, is explained in the Street map card of the settings, as the owner chose.
  */
 const PROMISES: { glyph: GlyphName; title: string; text: string }[] = [
-  { glyph: 'phone', title: 'Stays on your iPhone.', text: 'Your files are read here and never uploaded. Traces has no accounts and no server to send them to.' },
+  { glyph: 'phone', title: 'Never uploaded.', text: 'Your files are read on your iPhone and nowhere else. Traces has no accounts and no server to send them to.' },
   { glyph: 'data', title: 'Your own folder.', text: 'Shortcuts save your data to your iCloud Drive. Traces reads it only when you load it.' },
   { glyph: 'lock', title: 'No tracking.', text: 'No analytics, no ads and no trackers.' },
 ]

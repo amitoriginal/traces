@@ -1,20 +1,20 @@
-import { lazy, Suspense, useMemo } from 'react'
+import { useMemo } from 'react'
 import { formatDay } from '../data/dates'
 import type { DayKey } from '../data/types'
 import type { Model } from '../model'
 import type { Trip } from '../stats/cities'
 import { period, type Range } from '../stats/daily'
-import type { DiaryDay, PlaceRef, Total } from '../stats/diary'
+import { aboutTotal, type DiaryDay, type PlaceRef } from '../stats/diary'
 import { mapBubbles } from '../stats/mapData'
 import { tellYear } from '../stats/year'
 import { DayRow } from '../ui/DayRow'
-import { counted, formatCount, formatTripDays } from '../ui/format'
+import { counted, formatCount, formatKm, formatTripDays } from '../ui/format'
 import { useKept } from '../ui/kept'
-import { Arrow, Card, Chevron, Head, NamedBars } from '../ui/parts'
+import { DataMap } from '../ui/Maps'
+import { Arrow, Card, Chevron, Facts, Head, NamedBars } from '../ui/parts'
 import { Stage } from '../ui/Stage'
 import { TripRows } from '../ui/TripRows'
 
-const DataMap = lazy(() => import('../map/DataMap'))
 /** Of more areas than this, the ones with the fewest days are only counted. */
 const MOST_AREAS = 6
 const MOST_FIRSTS = 8
@@ -47,10 +47,9 @@ export function YearPage({ model, diary, year, years, today, onYear, onBack, onD
   const at = years.indexOf(year)
   const [before, after] = [years[at + 1], years[at - 1]]
   const chosen = places.find(p => p.id === open.area)
-  const about = (what: string, { days, unfinished }: Total) => [what, unfinished && ' so far', days < story.length && `, known for ${formatCount(days)} of ${formatCount(story.length)} days`].filter(Boolean).join('')
   const facts = [
-    story.steps && [formatCount(story.steps.value), about('steps', story.steps)],
-    story.km && [`${story.km.value < 10 ? story.km.value.toFixed(1) : formatCount(story.km.value)} km`, about('on foot', story.km)],
+    story.steps && [formatCount(story.steps.value), aboutTotal('steps', story.steps, story.length)],
+    story.km && [formatKm(story.km.value), aboutTotal('on foot', story.km, story.length)],
     story.photos > 0 && [formatCount(story.photos), story.photos === 1 ? 'photo' : 'photos'],
     story.away > 0 && [formatCount(story.away), story.away === 1 ? 'day away' : 'days away'],
   ].filter(f => f !== undefined && f !== false)
@@ -68,16 +67,12 @@ export function YearPage({ model, diary, year, years, today, onYear, onBack, onD
     <>
       <Head title="Year" sample={model.data.isSample} onBack={onBack} />
       <Stage
-        map={places.length > 0 && (
-          <Suspense fallback={<div className="map"><p className="map-message">Opening the map…</p></div>}>
-            <DataMap bubbles={places} areas={places} color="var(--places)" chosen={chosen?.id} onChoose={b => setOpen({ ...open, area: b.id })} onMove={() => {}} />
-          </Suspense>
-        )}
+        map={places.length > 0 && <DataMap bubbles={places} areas={places} color="var(--places)" chosen={chosen?.id} onChoose={b => setOpen({ ...open, area: b.id })} onMove={() => {}} />}
         top={(
           <div className="day-picker glass">
-            <Arrow to="left" label="Earlier year" isEnd={!before} onClick={() => step(before)} />
+            <Arrow to="left" label="Earlier year" isEnd={!before} onClick={() => step(before!)} />
             <p className="day-title" aria-live="polite">{year}</p>
-            <Arrow to="right" label="Later year" isEnd={!after} onClick={() => step(after)} />
+            <Arrow to="right" label="Later year" isEnd={!after} onClick={() => step(after!)} />
           </div>
         )}
       >
@@ -90,7 +85,7 @@ export function YearPage({ model, diary, year, years, today, onYear, onBack, onD
         ) : (
           <div>
             {/* Without any place, nobody knows whether there were trips. */}
-            {withPlace > 0 && <h2>{counted(story.trips.length, 'trip')}, {counted(places.length, 'area')}</h2>}
+            {withPlace > 0 && <h2>{story.trips.length ? counted(story.trips.length, 'trip') : 'No trips'}, {counted(places.length, 'area')}</h2>}
             <p className="small">{withPlace ? `Places are known for ${withPlace === story.length ? 'every day' : `${formatCount(withPlace)} of ${formatCount(story.length)} days`}. Tap a circle for details.` : 'No places are known for this year.'}</p>
           </div>
         )}
@@ -98,7 +93,7 @@ export function YearPage({ model, diary, year, years, today, onYear, onBack, onD
 
       {facts.length > 0 && (
         <section className="card">
-          <dl className="facts">{facts.map(([value, label]) => <div key={label}><dd>{value}</dd><dt>{label}</dt></div>)}</dl>
+          <Facts facts={facts} />
         </section>
       )}
 
@@ -107,7 +102,7 @@ export function YearPage({ model, diary, year, years, today, onYear, onBack, onD
       )}
 
       {story.most.length > 0 && (
-        <Card title={`The most in ${year}`}>
+        <Card title={`Highlights of ${year}`}>
           <ul className="list">
             {story.most.map(m => (
               <li key={m.what}>
@@ -123,7 +118,7 @@ export function YearPage({ model, diary, year, years, today, onYear, onBack, onD
 
       {story.special.length > 0 && (
         <Card title="Days that stood out">
-          <ul className="list diary">{special.map(d => <DayRow key={d.day} line={d} withMonth onDay={onDay} />)}</ul>
+          <ul className="list">{special.map(d => <DayRow key={d.day} line={d} withMonth onDay={onDay} />)}</ul>
           {story.special.length > story.top.length && <button className="button wide" aria-expanded={Boolean(open.stars)} onClick={() => setOpen({ ...open, stars: !open.stars })}>{open.stars ? `Show only ${story.top.length}` : `Show all ${story.special.length} days with a star`}</button>}
         </Card>
       )}
@@ -134,7 +129,7 @@ export function YearPage({ model, diary, year, years, today, onYear, onBack, onD
             {firsts.map(f => (
               <li key={f.day}>
                 <button className="plain-row split" onClick={() => onDay(f.day)}>
-                  <span><b>{f.names[0].toUpperCase()}{f.names.slice(1)}</b><small className="small">{dateOf(f.day)}</small></span>
+                  <span><b>{f.names.charAt(0).toUpperCase()}{f.names.slice(1)}</b><small className="small">{dateOf(f.day)}</small></span>
                   <Chevron to="right" />
                 </button>
               </li>

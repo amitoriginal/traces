@@ -1,16 +1,10 @@
 import type { ReactNode } from 'react'
+import { formatClock } from '../data/dates'
 import type { Change, Range } from '../stats/daily'
-import { keepDrafts } from './drafts'
 import { formatPercent } from './format'
 import { useKept } from './kept'
 import { LensRow } from './LensRow'
-import { switchToUpdate, useUpdate } from './update'
-
-/** Switching loads the page again, so a note that is still open is saved first. */
-export const update = async () => {
-  await keepDrafts()
-  switchToUpdate()
-}
+import { update, useUpdate } from './update'
 
 /** Stands next to the title of every tab, but only when a new version waits. */
 function UpdateButton() {
@@ -137,7 +131,17 @@ export function Tile({ label, value, note }: { label: string; value: string; not
   )
 }
 
-export interface NamedBar { id: string; name: string; value: number; shown: string; note?: string }
+/** Numbers side by side, each with what it means below it. */
+export const Facts = ({ facts }: { facts: string[][] }) => (
+  <dl className="facts">{facts.map(([value, label]) => <div key={label}><dd>{value}</dd><dt>{label}</dt></div>)}</dl>
+)
+
+/** The hours below a day. */
+export const Hours = () => (
+  <div className="hours" aria-hidden="true">{[0, 6, 12, 18].map(h => <em key={h} style={{ left: `${(h / 24) * 100}%` }}>{formatClock(h * 60)}</em>)}</div>
+)
+
+interface NamedBar { id: string; name: string; value: number; shown: string }
 
 export function NamedBars({ bars, color }: { bars: NamedBar[]; color: string }) {
   const max = Math.max(...bars.map(b => b.value), 1)
@@ -147,7 +151,6 @@ export function NamedBars({ bars, color }: { bars: NamedBar[]; color: string }) 
         <li key={bar.id}>
           <div className="row"><span>{bar.name}</span><b>{bar.shown}</b></div>
           <div className="track" aria-hidden="true"><i style={{ width: `${(bar.value / max) * 100}%`, background: color }} /></div>
-          {bar.note && <p className="small">{bar.note}</p>}
         </li>
       ))}
     </ul>

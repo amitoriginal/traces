@@ -1,7 +1,8 @@
-import { formatDay, minutesOf } from '../data/dates'
+import { addDays, formatDay, minutesOf } from '../data/dates'
 import type { DayKey } from '../data/types'
 import type { Model } from '../model'
-import { formatCount, formatDuration } from '../ui/format'
+import { counted, formatCount, formatDuration } from '../ui/format'
+import { LONGEST_GAP, startOf } from './cities'
 import { lastPlaceIn, mean, median, type DayValue, type Range } from './daily'
 
 export type Layer = 'time' | 'steps' | 'screen' | 'photos'
@@ -23,10 +24,21 @@ export interface Bubble {
   lastDay: DayKey
 }
 
+/** The part of the world on screen, and whether it is close enough for single places. */
+export interface MapWindow { close: boolean; west: number; south: number; east: number; north: number }
+
+/** The map draws the first so many. More would lie on top of each other. */
+export const MOST_CIRCLES = 40
+
+/**
+ * Those that count for what is on screen. Single places do only where the map is, so a city's own places are never crowded
+ * out by others. Areas count wherever they are, until there are too many of them. Then zooming in has to show the others.
+ */
+export const inSight = (all: Bubble[], seen?: MapWindow) => (!seen || (all.length <= MOST_CIRCLES && all[0]?.kind === 'area') ? all
+  : all.filter(b => b.lon >= seen.west && b.lon <= seen.east && b.lat >= seen.south && b.lat <= seen.north))
+
 /** With fewer days than this, an average says little. */
 const FEW_DAYS = 7
-
-const daysText = (n: number) => `${formatCount(n)} ${n === 1 ? 'day' : 'days'}`
 
 /** When someone was last there. A year only knows its own days, and they may have been there since. */
 export const lastVisit = ({ lastDay }: Pick<Bubble, 'lastDay'>, range: Range) =>
@@ -34,24 +46,37 @@ export const lastVisit = ({ lastDay }: Pick<Bubble, 'lastDay'>, range: Range) =>
     ? `Last in ${range} on ${formatDay(lastDay, { day: 'numeric', month: 'short' })}`
     : `Last on ${formatDay(lastDay, { day: 'numeric', month: 'short', year: 'numeric' })}`
 
-/** Adds up screen time where it happened: each hour belongs to the last place saved before that hour ended. */
+/**
+ * Adds up screen time where it happened: each hour belongs to the last place saved before that hour ended. The hours before
+ * the first save of a day belong to the place of the evening before, if that is where the day begins. A day at a place
+ * without any screen time counts too, or the average would be too high.
+ */
 function screenByPlace(model: Model, placeOf: (pointKey: string) => string) {
   const { from, to } = model.period
   const perPlace = new Map<string, Map<DayKey, number>>()
-  const savesOn = Map.groupBy(model.data.points.filter(p => p.day >= from && p.day <= to && p.source !== 'photo'), p => p.day)
+  const saves = model.data.points.filter(p => p.day >= addDays(from, -1) && p.day <= to && p.source !== 'photo')
+    .map(p => ({ day: p.day, at: startOf(p.day) + minutesOf(p.time, p.source === 'track'), place: placeOf(p.key) })).sort((a, b) => a.at - b.at)
+  const savesOn = Map.groupBy(saves, s => s.day)
   const recordsOn = Map.groupBy(model.data.screen.filter(r => r.date >= from && r.date <= to && r.byHour), r => r.date)
-  for (const [day, records] of recordsOn) {
-    const saves = (savesOn.get(day) ?? []).map(p => ({ minute: minutesOf(p.time, p.source === 'track'), place: placeOf(p.key) })).sort((a, b) => a.minute - b.minute)
-    for (let h = 0; h < 24; h++) {
-      const place = saves.findLast(s => s.minute < (h + 1) * 60)?.place
-      const seconds = records.reduce((sum, r) => sum + r.byHour![h], 0)
-      if (!place || !seconds) continue
+  let next = 0
+  for (const day of [...recordsOn.keys()].sort()) {
+    const add = (place: string, seconds: number) => {
       const days = perPlace.get(place) ?? new Map<DayKey, number>()
       days.set(day, (days.get(day) ?? 0) + seconds)
       perPlace.set(place, days)
     }
+    for (const { place } of savesOn.get(day) ?? []) add(place, 0)
+    for (let h = 0; h < 24; h++) {
+      const end = startOf(day) + (h + 1) * 60
+      while (next < saves.length && saves[next]!.at < end) next++
+      const last = saves[next - 1]
+      const seconds = recordsOn.get(day)!.reduce((sum, r) => sum + r.byHour![h]!, 0)
+      if (!last || !seconds || end - last.at > LONGEST_GAP) continue
+      if (last.day === day || saves[next]?.place === last.place) add(last.place, seconds)
+    }
   }
-  return perPlace
+  // A place where the phone was never used has no circle.
+  return new Map([...perPlace].filter(([, days]) => [...days.values()].some(seconds => seconds > 0)))
 }
 
 /**
@@ -84,8 +109,8 @@ export function mapBubbles(model: Model, layer: Layer, close: boolean): Bubble[]
   }
   const perArea = (series: DayValue[]) => Map.groupBy(series.filter(d => d.date >= p.from && d.date <= p.to && areaOfDay.has(d.date)), d => areaOfDay.get(d.date)!)
 
-  if (layer === 'time') visits.forEach((v, id) => values.set(id, { value: v.days.size, shown: daysText(v.days.size), days: v.days.size, few: false }))
-  if (layer === 'photos') visits.forEach((v, id) => v.photos && values.set(id, { value: v.photos, shown: `${formatCount(v.photos)} ${v.photos === 1 ? 'photo' : 'photos'}`, days: v.days.size, few: false }))
+  if (layer === 'time') visits.forEach((v, id) => values.set(id, { value: v.days.size, shown: counted(v.days.size, 'day'), days: v.days.size, few: false }))
+  if (layer === 'photos') visits.forEach((v, id) => v.photos && values.set(id, { value: v.photos, shown: counted(v.photos, 'photo'), days: v.days.size, few: false }))
   if (layer === 'steps') perArea(steps).forEach((days, id) => average(id, days.map(d => d.value), median, v => `${formatCount(v)} steps`))
   if (layer === 'screen' && hasHours) screenByPlace(model, placeOf).forEach((days, id) => average(id, [...days.values()], mean, formatDuration))
   if (layer === 'screen' && !hasHours) perArea(screen).forEach((days, id) => average(id, days.map(d => d.value), mean, formatDuration))

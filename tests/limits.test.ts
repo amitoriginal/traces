@@ -40,7 +40,7 @@ describe('what is too little for a star', () => {
     }
     expect(night(['03:00', '12:30'], ['02:50', '11:00'])).toEqual([])
     expect(night(['22:00', '08:00'], ['22:50', '08:00'])).toEqual([])
-    expect(night(['22:00', '08:00'], ['23:10', '08:00'])).toEqual(['To bed the latest'])
+    expect(night(['22:00', '08:00'], ['23:10', '08:00'])).toEqual(['Latest bedtime'])
     expect(night(['23:30', '05:00'], ['23:00', '05:30'])).toEqual([])
     // Two hours are a nap, even at night.
     expect(night(['22:00', '08:00'], ['03:00', '05:00'])).toEqual([])
@@ -70,7 +70,7 @@ describe('what is too little for a star', () => {
     const every = (n: number) => Object.values(stars({ spotNames, points: saves(...daily(80), ...run(START, 80, (day, i) => (i % n === 0 ? at(day, ['18'], gym) : [])).flat()) })).flat().filter(s => s.includes('day at'))
     // The 25th day comes after 48 days with every other day, and that is too soon. The 10th after 18 days is as well.
     expect(every(2)).toEqual([])
-    expect(every(4)).toEqual([`10th day at Gym in Traces | The first of them was on ${date(START)}`])
+    expect(every(4)).toEqual([`10th day at Gym in Traces | First on ${date(START)}`])
   })
 })
 
@@ -102,7 +102,7 @@ describe('how long ago it has to be', () => {
   it('never across a missing day for places and apps', () => {
     const busy = run(DAY, 6, (_, i) => `${DAY}T${10 + i}:30:00Z | ${(48.3 + i * 0.01).toFixed(4)} | 16.3738 | Vienna`)
     const places = (missing?: DayKey) => only(stars({ points: saves(...daily().filter(l => !missing || !l.startsWith(missing)), ...busy) }), 'Most places')
-    expect(places()).toEqual(['Most places in a day in Traces | 7 places'])
+    expect(places()).toEqual(['Most places in Traces | 7 places in a day'])
     // Beaten by a day with more, long before the gap, so only the days since then count. They are too few.
     const more = photos(...run('2025-06-01', 9, (_, i) => `2025-06-01T${10 + i}:30:00Z | ${(48.3 + i * 0.01).toFixed(4)} | 16.3738 | Vienna`))
     const since = (missing?: DayKey) => only(stars({ points: [...more, ...saves(...daily().filter(l => !missing || !l.startsWith(missing)), ...busy)] }), 'Most places')

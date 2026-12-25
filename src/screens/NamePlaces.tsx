@@ -1,6 +1,7 @@
-import { lazy, Suspense, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { formatDay } from '../data/dates'
 import { nameSpot, skipPlace } from '../data/db'
+import { distanceKm } from '../data/parse'
 import type { DayKey } from '../data/types'
 import type { Model } from '../model'
 import { period } from '../stats/daily'
@@ -8,14 +9,19 @@ import { tripTitle } from '../stats/diary'
 import { mapBubbles, type Bubble } from '../stats/mapData'
 import { unnamedPlaces, type Unnamed } from '../stats/unnamed'
 import { counted, formatTripDays } from '../ui/format'
+import { DataMap } from '../ui/Maps'
 import { NameForm } from '../ui/NameForm'
 import { Arrow, Card, Head } from '../ui/parts'
 import { Stage } from '../ui/Stage'
 import { StoredHere } from '../ui/stored'
 
-const DataMap = lazy(() => import('../map/DataMap'))
 /** Close enough to see single houses and the names of shops. */
 const STREET = 16
+/** Places with a name show around the one in question, as far as they help to tell where it is. */
+const NEARBY_KM = 30
+
+/** A tap so soon after the last place was still meant for that one. In milliseconds. */
+const DOUBLE_TAP = 350
 
 const dateOf = (day: DayKey) => formatDay(day, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
 
@@ -26,7 +32,7 @@ export function UnnamedCard({ model, onNaming }: { model: Model; onNaming: () =>
   if (!count || model.data.isSample) return null
   return (
     <Card title="Places without a name">
-      <p className="small">{count === 1 ? 'One place has' : `${counted(count, 'place')} have`} no name yet. With a name, the diary finds a place and says when you were there.{count > 1 && ' The ones with the most days come first, and you can stop at any time.'}</p>
+      <p className="small">{count === 1 ? 'One place has' : `${counted(count, 'place')} have`} no name yet. The diary can find a place once it has one.{count > 1 && ' The ones with the most days come first, and you can stop at any time.'}</p>
       <div className="stack"><button className="button" onClick={onNaming}>Name {count === 1 ? 'it' : 'them'}</button></div>
     </Card>
   )
@@ -62,7 +68,7 @@ function Places({ model, row, onRow, onBack, onDay }: { model: Model; row: Row; 
     if (!here || !spot) return []
     const { lat, lon, name, named } = here.spot
     const own: Bubble = { id: here.spot.id, kind: 'spot', lat, lon, name: spot.named ? spot.name : name, named: spot.named || named, ownName: spot.named, value: here.days.length, shown: counted(here.days.length, 'day'), days: here.days.length, few: false, lastDay: here.days.at(-1)! }
-    return [...all.filter(b => b.named && b.id !== spot.id), own]
+    return [...all.filter(b => b.named && b.id !== spot.id && distanceKm(b.lat, b.lon, lat, lon) <= NEARBY_KM), own]
   }, [all, here, spot])
   const area = useMemo(() => (here ? [here.spot] : []), [here])
 
@@ -75,6 +81,9 @@ function Places({ model, row, onRow, onBack, onDay }: { model: Model; row: Row; 
   // Each place has a form of its own, and the focus would be lost with its Save button. After the last place, everything
   // but the title of the page is gone.
   const title = useRef<HTMLHeadingElement>(null)
+  const cameAt = useRef(0)
+  // Before anyone sees the next place, because a second tap can come right then.
+  useLayoutEffect(() => { cameAt.current = performance.now() }, [at])
   const next = (fromForm = false) => {
     move(at + 1)
     if (at + 1 === queue.length) document.querySelector('h1')?.focus({ preventScroll: true })
@@ -84,21 +93,17 @@ function Places({ model, row, onRow, onBack, onDay }: { model: Model; row: Row; 
   if (!here || !spot) {
     return (
       <Card title={queue.length ? 'That was the last one' : 'No place is waiting for a name'}>
-        <p className="small">{queue.length ? 'New places come up here once you have been there.' : 'Places come up here once you have been somewhere new.'} You can change a name at any time on the Day and Map tabs.</p>
+        <p className="small">New places will show up here. You can change a name at any time in the Day or Map tab.</p>
         <div className="stack"><button className="button main" onClick={onBack}>Done</button></div>
       </Card>
     )
   }
 
   const { days, photos } = here
-  const trip = days.length === 1 ? model.tripOf(days[0]) : undefined
+  const trip = days.length === 1 ? model.tripOf(days[0]!) : undefined
   return (
     <Stage
-      map={(
-        <Suspense fallback={<div className="map"><p className="map-message">Opening the map…</p></div>}>
-          <DataMap bubbles={bubbles} areas={area} closest={STREET} color="var(--places)" chosen={here.spot.id} onChoose={() => {}} onMove={() => {}} />
-        </Suspense>
-      )}
+      map={<DataMap bubbles={bubbles} areas={area} closest={STREET} color="var(--places)" chosen={here.spot.id} onChoose={() => {}} onMove={() => {}} />}
       top={(
         <div className="day-picker glass">
           <Arrow to="left" label="Place before" isEnd={at === 0} onClick={() => move(at - 1)} />
@@ -110,24 +115,27 @@ function Places({ model, row, onRow, onBack, onDay }: { model: Model; row: Row; 
       {/* Read out by a screen reader when it changes: the next place, or the name that was just saved. */}
       <h2 ref={title} tabIndex={-1} aria-live="polite">{spot.name}</h2>
       <p className="small">
-        {days.length === 1 ? `Once, on ${dateOf(days[0])}` : `${counted(days.length, 'day')}, ${formatTripDays({ from: days[0], to: days.at(-1)! }, true)}`}
+        {days.length === 1 ? `Once, on ${dateOf(days[0]!)}` : `${counted(days.length, 'day')}, ${formatTripDays({ from: days[0]!, to: days.at(-1)! }, true)}`}
         {photos > 0 && `, with ${counted(photos, 'photo')}`}{trip && `. Trip: ${tripTitle(trip, model)}`}
       </p>
-      <NameForm
-        key={here.spot.id}
-        current={spot.named ? spot.name : ''}
-        currentKind={spot.kind}
-        withKind
-        focus={false}
-        keep={!isAside}
-        onSave={(name, kind) => nameSpot(here.spot, name, kind)}
-        onDone={() => next(true)}
-      />
-      <div className="choices">
-        <button className="button" onClick={() => onDay(days.at(-1)!)}>See {days.length === 1 ? 'that' : 'the last'} day</button>
-        {spot.named
-          ? <button className="button" onClick={() => next()}>Next place</button>
-          : <button className="button" onClick={async () => { setAside(true); await skipPlace(here.spot); next() }}>Needs no name</button>}
+      {/* The next place has the same buttons in the same spots, so a double tap would answer for it too. */}
+      <div onClickCapture={e => { if (e.timeStamp - cameAt.current < DOUBLE_TAP) { e.preventDefault(); e.stopPropagation() } }}>
+        <NameForm
+          key={here.spot.id}
+          current={spot.named ? spot.name : ''}
+          currentKind={spot.kind}
+          withKind
+          focus={false}
+          keep={!isAside}
+          onSave={(name, kind) => nameSpot(here.spot, name, kind)}
+          onDone={() => next(true)}
+        />
+        <div className="choices">
+          <button className="button" onClick={() => onDay(days.at(-1)!)}>Open {days.length === 1 ? 'that' : 'last'} day</button>
+          {spot.named
+            ? <button className="button" onClick={() => next()}>Next place</button>
+            : <button className="button" onClick={async () => { setAside(true); await skipPlace(here.spot); next() }}>Needs no name</button>}
+        </div>
       </div>
     </Stage>
   )

@@ -40,7 +40,7 @@ it('ignores files that only start with the same word', async () => {
   expect(['ScreenTime.tsx', 'photos-2026.heic', 'Location.pdf', 'calendar.ics'].map(fileKind)).toEqual(Array(4).fill('unknown'))
   expect(['screentime-2026-12-15.txt', 'Health-2026-12-16.TXT', 'location', 'photos-2025.csv', 'health-16.12.2026'].map(fileKind)).toEqual(['screentime', 'health', 'location', 'photos', 'health'])
   const result = await loadFiles([new File(['export {}'], 'ScreenTime.tsx'), new File([`${yesterday}T08:00:00Z | 47.38 | 8.54 | Zurich`], 'location.txt')])
-  expect(result).toMatchObject({ filesRead: 1, ignored: 1, placesAdded: 1, problems: [] })
+  expect(result).toMatchObject({ ours: 1, filesRead: 1, placesAdded: 1, problems: [] })
 })
 
 it('knows which area names the person chose', () => {
@@ -91,16 +91,14 @@ describe('opening the app again', () => {
     expect(recallPlace(1000 + 5 * hour)).toEqual({ ...START, tab: 'data', part: 'screen', diary: { part: 'trips' }, range: 365 })
   })
 
-  it('finds the page behind the Data tab again, also the guides as an older version remembered them', () => {
+  it('finds the page behind the Data tab again', () => {
     const recall = (saved: object) => {
       store.set('where-i-was', JSON.stringify({ at: 1000, ...saved }))
       return recallPlace(1000 + hour).dataPage
     }
     expect(recall({ tab: 'data', dataPage: 'about' })).toBe('about')
-    expect(recall({ tab: 'data', setup: true })).toBe('shortcuts')
-    expect(recall({ tab: 'data', setup: false })).toBeUndefined()
     for (const dataPage of ['gone', 'toString', 7, null]) expect(recall({ tab: 'data', dataPage })).toBeUndefined()
-    expect(recall({ tab: 'map', dataPage: 'about', setup: true })).toBeUndefined()
+    expect(recall({ tab: 'map', dataPage: 'about' })).toBeUndefined()
   })
 
   it('starts from the beginning when nothing usable was saved', () => {

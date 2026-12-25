@@ -14,12 +14,25 @@ and is loaded only while its switch is on. It is on unless the person turns it o
 
 ## Keep these, they each fixed a real problem
 
-- **Tiles go through the page** (`VIA_PAGE` in `useBaseMap.ts`). The security rule is a meta tag, and that doesn't
-  cover the map library's background worker. Without this detour the worker can contact any server.
+- **Everything the map asks for goes through the page** (`VIA_PAGE` in `useBaseMap.ts`), not only tiles. The security rule is
+  a meta tag, and that doesn't cover the map library's background worker. Without this detour the worker can contact any
+  server that an altered map names.
 - **The style is fetched with `cache: 'no-cache'`.** It may be remembered for a day. A remembered copy hides that
   the phone is offline, and the map stays empty without a word.
 - **Drawing starts at `style.load`, not at `load`.** `load` waits for every tile, so a slow connection would hide
   the person's own places.
+- **Outlines show after 1.5 seconds** (`PATIENCE`) when the street map hasn't answered yet, and streets that come later take their
+  place. A connection that answered nothing left the map empty for eight seconds. A street map that comes without its streets
+  counts as missing too: at once when they can't be fetched, and otherwise after 30 seconds (`TILES_TIMEOUT`). Many pieces are on their
+  way at once, so on a weak connection none of them is early.
+- **An iPhone takes the graphics away from an app in the background,** and gives them back later. The map library then throws its
+  layers away and brings the style again. So `webglcontextlost` hides the map from everything that draws on it (`view`), and
+  `draw` adds nothing while the layer of the glass is missing. Without that, the map stayed empty after coming back, or
+  threw an error in the middle of a replay. When the graphics don't come back within three seconds, a new map asks for its own.
+- **Waiting counts only while someone looks** (`afterWatching`). In the background a phone gets no answers and no graphics, so a
+  timer that ran on there gave up right after someone came back.
+- **Nothing is drawn anew while nobody looks** (`theme.ts`). An iPhone switches an app in the background to dark and back for the
+  picture in its app switcher, and each time the map was built again.
 - **The camera moves over to a new map.** Turning streets on or off and switching to dark mode create a new map
   object. The map is fitted again only when its days or areas change.
 - **A tilt set by hand stays** until the map moves by itself (`tiltedByHand`).
@@ -27,7 +40,13 @@ and is loaded only while its switch is on. It is on unless the person turns it o
 - **`.map-canvas` is sized with width and height,** because the library's own styles reset its position.
 - **`bend.ts` is the last layer,** because it bends everything that was drawn before it. `draw` puts new layers below it.
   It looks up names once and shares one picture, because asking the graphics chip on every frame is slow.
-- **The map is fitted between the controls.** `covered` measures what floats on it, so no place hides below the glass.
+- **The map is fitted between the controls.** `covered` measures what floats on it, so no place hides below the glass. `fit` tells
+  the library its new size first (`resize`). With large text and no connection, a stop hid below the notice in half of the tries.
+- **A map on its way isn't stopped** (`reveal`). When naming places, the next one stood far outside the screen, because moving it into
+  sight ended the way there.
+- **The whole world fits** (`transformConstrain`). By itself, the library zooms in until the world is as high as the map, and then a
+  trip to the other side is out of sight.
+- **Maps come in parts of their own** (`src/ui/Maps.tsx`), and one that fails takes only its place on the page with it.
 - **A trip uses the day's map** (`DayMap.tsx`), with its days run on in one line of time and finer lines (`fine`), because
   it has many more of them.
 - **Stops that would cover each other show as one** (`together.ts`) on the day's map. On a day with a journey the map
@@ -37,7 +56,10 @@ and is loaded only while its switch is on. It is on unless the person turns it o
   make screen readers say "1 Home +2" rather than "1Home+2". The map library places markers absolutely, so a marker
   must never get `position: relative`.
 - **Names look for a free side** (`names.ts`): below their circle, above, right or left, wherever the least of them is covered.
-  The largest place comes first, and two names never cover each other. Cities near each other made both unreadable.
+  The largest place comes first, and two names never cover each other. Cities near each other made both unreadable. On the day's
+  map a name at the right edge stands to the left of its stop (`toLeft` in `together.ts`), or the screen cut it off.
+- **Of many places the Map shows the 40 with the most,** and says so (`inSight` in `mapData.ts`). Zooming in shows the others, also
+  where whole areas stay. Names the person gave show on any of them.
 
 ## Also
 

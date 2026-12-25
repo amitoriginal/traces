@@ -46,7 +46,8 @@ void main() {
   vec2 away = vec2(outside(at + vec2(1.0, 0.0)) - outside(at - vec2(1.0, 0.0)), outside(at + vec2(0.0, 1.0)) - outside(at - vec2(0.0, 1.0)));
   vec2 shift = -normalize(away + 1e-5) * bend;
   float shown = smoothstep(-0.5, 0.5, inside);
-  color = vec4(seen(at + shift * 1.07).r, seen(at + shift).g, seen(at + shift * 0.93).b, 1.0) * shown;
+  vec4 middle = seen(at + shift);
+  color = vec4(seen(at + shift * 1.07).r, middle.g, seen(at + shift * 0.93).b, middle.a) * shown;
 }`
 
 function compile(gl: WebGL2RenderingContext) {
@@ -61,6 +62,9 @@ function compile(gl: WebGL2RenderingContext) {
   return program
 }
 
+/** What the program on the graphics chip is told for each piece of glass. */
+const UNIFORMS = ['screen', 'picture', 'place', 'room', 'corner', 'rim', 'pull'] as const
+
 /**
  * Bends the map at the edges of the glass on top of it, as real glass does. Safari cannot bend what lies behind an
  * element, but the map is a picture of our own: this takes the part below each piece of glass and draws it again, bent.
@@ -71,8 +75,8 @@ export function bendUnderGlass(): CustomLayerInterface {
   let corners: WebGLVertexArrayObject
   let picture: WebGLTexture
   /** How large the picture is. It only ever grows, to the largest piece of glass. */
-  let room = [0, 0]
-  const uniforms: Record<string, WebGLUniformLocation | null> = {}
+  let room: [width: number, height: number] = [0, 0]
+  const uniforms = {} as Record<(typeof UNIFORMS)[number], WebGLUniformLocation | null>
   let movesUntil = 0
   let stage: Element | null
   let redraw = () => {}
@@ -87,6 +91,11 @@ export function bendUnderGlass(): CustomLayerInterface {
     redraw()
   }
   const MOVES = ['transitionrun', 'animationstart'] as const
+  const stop = () => {
+    resized.disconnect()
+    changed.disconnect()
+    MOVES.forEach(name => stage?.removeEventListener(name, moves))
+  }
 
   return {
     id: BEND,
@@ -103,7 +112,7 @@ export function bendUnderGlass(): CustomLayerInterface {
       gl.bindVertexArray(null)
       picture = gl.createTexture()!
       room = [0, 0]
-      for (const name of ['screen', 'picture', 'place', 'room', 'corner', 'rim', 'pull']) uniforms[name] = gl.getUniformLocation(program, name)
+      for (const name of UNIFORMS) uniforms[name] = gl.getUniformLocation(program, name)
 
       redraw = () => map.triggerRepaint()
       stage = map.getContainer().closest('.stage')
@@ -111,12 +120,10 @@ export function bendUnderGlass(): CustomLayerInterface {
       watch()
       changed.observe(stage, { childList: true, subtree: true })
       MOVES.forEach(name => stage!.addEventListener(name, moves))
+      // The library calls `onRemove` when it loses the graphics, but not when the whole map goes away.
+      map.once('remove', stop)
     },
-    onRemove() {
-      resized.disconnect()
-      changed.disconnect()
-      MOVES.forEach(name => stage?.removeEventListener(name, moves))
-    },
+    onRemove: stop,
     render(gl) {
       const canvas = gl.canvas as HTMLCanvasElement
       const [width, height] = [gl.drawingBufferWidth, gl.drawingBufferHeight]
@@ -146,7 +153,7 @@ export function bendUnderGlass(): CustomLayerInterface {
         if (wide > room[0] || high > room[1]) {
           room = [Math.max(wide, room[0]), Math.max(high, room[1])]
           gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, room[0], room[1], 0, gl.RGBA, gl.UNSIGNED_BYTE, null)
-          for (const [name, value] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, name, value)
+          for (const [name, value] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]] as const) gl.texParameteri(gl.TEXTURE_2D, name, value)
         }
         gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, 0, 0, left, bottom, wide, high)
         const round = Math.min(parseFloat(getComputedStyle(glass).borderTopLeftRadius) * scale || 0, Math.min(wide, high) / 2)

@@ -1,6 +1,6 @@
-import { useSyncExternalStore } from 'react'
 import { BUILT } from '../built'
 import { keepDrafts } from './drafts'
+import { makeStore, useStore } from './store'
 
 /** Coming back to the app looks for a new version, but not more often than this. */
 const LOOK_AGAIN = 15 * 60 * 1000
@@ -12,20 +12,18 @@ const TAKES_OVER = 4000
  * copy and waits, because two versions must not run at once. In Safari it takes over when the page was closed. An app on
  * the Home Screen has no reload button and is hardly ever closed, so it needs a button of its own.
  *
- * `unknown` means that nobody looked yet, and `none` that there is no such copy, as on the development server.
+ * `unknown` means that nobody looked yet, and `none` that there is no such copy, as on the development server. While a new
+ * version is being published, the website still gives out some old files. Then its download is `incomplete`.
  */
-export type UpdateState = 'none' | 'unknown' | 'looking' | 'downloading' | 'newest' | 'ready' | 'unreachable'
+export type UpdateState = 'none' | 'unknown' | 'looking' | 'downloading' | 'newest' | 'ready' | 'incomplete' | 'unreachable'
 
-let state: UpdateState = 'none'
+const state = makeStore<UpdateState>('none')
 let registration: ServiceWorkerRegistration | undefined
 let lookedAt = 0
-const listeners = new Set<() => void>()
 
 function set(next: UpdateState) {
   // Once a new version waits, nothing can make it old again.
-  if (state === next || state === 'ready') return
-  state = next
-  listeners.forEach(tell => tell())
+  if (state.get() !== 'ready') state.set(next)
 }
 
 /**
@@ -55,7 +53,7 @@ function follow(worker: ServiceWorker | null) {
   set('downloading')
   worker.addEventListener('statechange', () => {
     if (worker.state === 'installed') void offer()
-    else if (worker.state === 'redundant') set('unreachable')
+    else if (worker.state === 'redundant') set('incomplete')
   })
 }
 
@@ -89,7 +87,7 @@ export function watchForUpdates() {
 }
 
 export async function lookForUpdate() {
-  if (!registration || state === 'ready' || state === 'looking' || state === 'downloading') return
+  if (!registration || ['ready', 'looking', 'downloading'].includes(state.get())) return
   lookedAt = Date.now()
   set('looking')
   try {
@@ -119,8 +117,6 @@ export function switchToUpdate() {
       // Only with a connection, or nothing would be left to open. This file is never part of the copy, so an answer
       // really comes from the network. The page itself would be answered by the copy, also without internet.
       await fetch('./version.json', { cache: 'no-store' })
-      // Renews what the browser itself remembers of the page.
-      await fetch('./', { cache: 'reload' })
       await registration?.unregister()
     } finally {
       location.reload()
@@ -128,9 +124,10 @@ export function switchToUpdate() {
   }, TAKES_OVER)
 }
 
-const subscribe = (tell: () => void) => {
-  listeners.add(tell)
-  return () => { listeners.delete(tell) }
+/** Switches to the waiting version. That loads the page again, so what is still being typed or read is stored first. */
+export async function update() {
+  await keepDrafts()
+  switchToUpdate()
 }
 
-export const useUpdate = (): UpdateState => useSyncExternalStore(subscribe, () => state)
+export const useUpdate = () => useStore(state)

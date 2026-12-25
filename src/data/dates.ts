@@ -1,6 +1,7 @@
 import type { DayKey } from './types'
 
 const DAY_MS = 86_400_000
+export const DAY_MINUTES = 1440
 
 export function toDayKey(d: Date): DayKey {
   const month = String(d.getMonth() + 1).padStart(2, '0')
@@ -23,6 +24,9 @@ export const addDays = (day: DayKey, n: number): DayKey =>
 
 export const daysBetween = (from: DayKey, to: DayKey) => dayNumber(to) - dayNumber(from)
 
+/** Every day from one to another, with both. */
+export const daysFrom = (from: DayKey, to: DayKey): DayKey[] => Array.from({ length: daysBetween(from, to) + 1 }, (_, i) => addDays(from, i))
+
 /** 0 = Monday … 6 = Sunday. */
 export const weekday = (day: DayKey) => (new Date(`${day}T00:00:00Z`).getUTCDay() + 6) % 7
 
@@ -35,7 +39,7 @@ export const weekStart = (day: DayKey): DayKey => addDays(day, -weekday(day))
  * midnight in London, hours away from midnight here.
  */
 export function startOfDay(day: DayKey) {
-  const [year, month, date] = day.split('-').map(Number)
+  const [year, month, date] = day.split('-').map(Number) as [number, number, number]
   const ahead = -new Date(year, month - 1, date).getTimezoneOffset()
   const two = (n: number) => String(Math.floor(Math.abs(n))).padStart(2, '0')
   return `${day}T00:00:00${ahead < 0 ? '-' : '+'}${two(ahead / 60)}:${two(ahead % 60)}`
@@ -73,8 +77,16 @@ export const formatClock = (minutes: number) =>
 /** Kept, because the browser needs far longer to make one than to use it, and ten years of days need hundreds of dates. */
 const formats = new Map<string, Intl.DateTimeFormat>()
 
-export function formatDay(day: DayKey, options: Intl.DateTimeFormatOptions = { weekday: 'short', day: 'numeric', month: 'short' }) {
+/** Writes days, given in UTC, the way the phone does. */
+export function dayFormat(options: Intl.DateTimeFormatOptions) {
   const key = JSON.stringify(options)
-  if (!formats.has(key)) formats.set(key, new Intl.DateTimeFormat(undefined, { ...options, timeZone: 'UTC' }))
-  return formats.get(key)!.format(new Date(`${day}T00:00:00Z`))
+  const format = formats.get(key) ?? new Intl.DateTimeFormat(undefined, { ...options, timeZone: 'UTC' })
+  formats.set(key, format)
+  return format
 }
+
+export const formatDay = (day: DayKey, options: Intl.DateTimeFormatOptions = { weekday: 'short', day: 'numeric', month: 'short' }) =>
+  dayFormat(options).format(new Date(`${day}T00:00:00Z`))
+
+/** The names of the weekdays from Monday on, in full or short, as the phone writes them. */
+export const weekdayNames = (weekday: 'long' | 'short' | 'narrow') => Array.from({ length: 7 }, (_, i) => formatDay(addDays('2024-01-01', i), { weekday }))

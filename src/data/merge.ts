@@ -37,10 +37,10 @@ export function mergeEvents(stored: CalendarEvent[], files: CalendarEvent[][]): 
   for (const e of stored) addAll(e.day, e.savedAt, [e])
 
   const moment = (savedAt: string) => Date.parse(savedAt) || 0
-  for (const file of [...files].sort((a, b) => moment(a[0].savedAt) - moment(b[0].savedAt))) {
-    const { savedAt } = file[0]
+  for (const file of [...files].sort((a, b) => moment(a[0]!.savedAt) - moment(b[0]!.savedAt))) {
+    const { savedAt } = file[0]!
     const days = Map.groupBy(file, e => e.day)
-    const firstDay = [...days.keys()].sort()[0]
+    const firstDay = [...days.keys()].sort()[0]!
     const oldest = days.size >= 3 ? firstDay : undefined
     for (const [day, known] of byDay) {
       const covered = day > firstDay && day <= savedAt.slice(0, 10)
@@ -60,10 +60,17 @@ export function mergeEvents(stored: CalendarEvent[], files: CalendarEvent[][]): 
 /** The same photo, whichever time zone the phone was in when the shortcut wrote it down. */
 const photoOf = (p: PlacePoint) => `${Date.parse(p.time) || p.time}|${p.lat.toFixed(5)}|${p.lon.toFixed(5)}`
 
-/** How many hours the clock of a photo's text is away from the sun where the photo was taken. */
-function clockOff({ time, lon }: PlacePoint) {
+/**
+ * How many hours the clock of a photo's text is away from the clocks where the photo was taken. All over the world those run
+ * ahead of the sun, by about 25 minutes. Europe and North America put them forward by another hour in summer.
+ */
+function clockOff({ time, lat, lon }: PlacePoint) {
   const [, sign, hours, minutes] = time.match(/([+-])(\d{2}):?(\d{2})$/) ?? []
-  return sign ? Math.abs((sign === '-' ? -1 : 1) * (Number(hours) + Number(minutes) / 60) - lon / 15) : Infinity
+  // Tunisia and Algeria lie as far north as Crete, but change no clocks.
+  const isAfrica = lat < 37.5 && lon > -2 && lon < 11.5
+  const hasSummerTime = (lat > 34.5 && lon > -11 && lon < 41 && !isAfrica) || (lat > 24.5 && lon < -52)
+  const ahead = hasSummerTime && /^\d{4}-(0[4-9]|10)/.test(time) ? 1.4 : 0.4
+  return sign ? Math.abs((sign === '-' ? -1 : 1) * (Number(hours) + Number(minutes) / 60) - lon / 15 - ahead) : Infinity
 }
 
 /**

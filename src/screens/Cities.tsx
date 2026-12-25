@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
-import { Hours, WeekDays, WeekLines } from '../charts/WeekStrips'
-import { addDays, formatClock, formatDay, isWeekend } from '../data/dates'
+import { WeekDays, WeekLines } from '../charts/WeekStrips'
+import { addDays, DAY_MINUTES, formatClock, formatDay, isWeekend } from '../data/dates'
 import { chooseHome } from '../data/db'
 import { KIND_TIME, KINDS } from '../data/entries'
 import type { DayKey } from '../data/types'
@@ -8,10 +8,9 @@ import type { Model } from '../model'
 import { areaList, inSentence, type Area } from '../stats/areas'
 import { journeysBetween, minutesByKind, minutesPer, partsOf, partsWithin, photosOn, savesOf, startOf, stretchesOf, typicalDay, usualJourney, weekendCity, weeksOf, wholeDays, type Journey, type Part, type TypicalPart, type Whereabouts } from '../stats/cities'
 import { mean, type DayValue } from '../stats/daily'
-import { DAY_MINUTES } from '../stats/day'
-import { formatCount, formatDuration, formatSpan, listed } from '../ui/format'
+import { counted, formatCount, formatDuration, formatSpan, listed } from '../ui/format'
 import { useKept } from '../ui/kept'
-import { Arrow, Card, Empty, Select } from '../ui/parts'
+import { Arrow, Card, Chevron, Empty, Hours, Select } from '../ui/parts'
 
 /** A year of lines still fits on a phone. */
 const MOST_WEEKS = 53
@@ -20,8 +19,6 @@ const MOST_JOURNEYS = 5
 const FEW_DAYS = 10
 /** Places after the third would only make a typical day harder to read. */
 const MOST_SPOTS = 3
-
-const dayCount = (n: number, kind = 'day') => `${n} ${kind}${n === 1 ? '' : 's'}`
 
 interface City { area: Area; color: string; days: DayKey[] }
 
@@ -49,7 +46,7 @@ function Versus({ title, cities, value, show }: Measure) {
       <ul className="bars">
         {rows.map(r => (
           <li key={r.area.id}>
-            <div className="row"><span>{r.area.name}{r.few && <small className="small"> from only {dayCount(r.few)}</small>}</span><b>{show(r.value)}</b></div>
+            <div className="row"><span>{r.area.name}{r.few && <small className="small"> from only {counted(r.few, 'day')}</small>}</span><b>{show(r.value)}</b></div>
             <div className="track" aria-hidden="true"><i style={{ width: `${max ? (r.value / max) * 100 : 0}%`, background: r.color }} /></div>
           </li>
         ))}
@@ -60,7 +57,7 @@ function Versus({ title, cities, value, show }: Measure) {
 
 /** When a place is usual, in words. The night belongs together, although it stands at both ends of the day. */
 function usualTimes(parts: TypicalPart[]) {
-  const [first, last] = [parts[0], parts.at(-1)!]
+  const [first, last] = [parts[0]!, parts.at(-1)!]
   if (first.from === 0 && first.to === DAY_MINUTES) return 'all day'
   const overnight = first.from === 0 && last.to === DAY_MINUTES
   const times = (overnight ? parts.slice(1, -1) : parts).map(p => (p.from === 0 ? `until ${formatClock(p.to)}` : p.to === DAY_MINUTES ? `from ${formatClock(p.from)}` : `${formatClock(p.from)} to ${formatClock(p.to)}`))
@@ -76,13 +73,13 @@ function TypicalDay({ city, parts, nameOf }: { city: City; parts: TypicalPart[];
   const shade = (spot: string) => `spot-${Math.min(usual.findIndex(([id]) => id === spot), MOST_SPOTS)}`
   return (
     <div className="typical" style={{ ['--color' as string]: city.color }}>
-      <div className="split"><h3>{city.area.name}</h3>{city.days.length > 0 && <span className="small">{dayCount(city.days.length, 'whole day')}</span>}</div>
+      <h3>{city.area.name}</h3>
       <div className="strip" aria-hidden="true">
         {parts.filter(p => p.spot).map(p => <i key={p.from} className={shade(p.spot!)} style={{ left: `${(p.from / DAY_MINUTES) * 100}%`, width: `calc(${((p.to - p.from) / DAY_MINUTES) * 100}% - 1px)` }} />)}
       </div>
       <Hours />
       <ul className="spots">
-        {usual.map(([spot, of]) => <li key={spot}><i className={shade(spot)} /><b>{nameOf(spot)}</b> {usualTimes(of)}</li>)}
+        {usual.map(([spot, of]) => <li key={spot}><i className={shade(spot)} /><b>{nameOf(spot)}:</b> {usualTimes(of)}</li>)}
       </ul>
     </div>
   )
@@ -90,7 +87,7 @@ function TypicalDay({ city, parts, nameOf }: { city: City; parts: TypicalPart[];
 
 function Direction({ to, journeys }: { to: Area; journeys: Journey[] }) {
   const usual = usualJourney(journeys)
-  if (!usual) return null
+  if (usual?.weekday === undefined) return null
   return (
     <li className="split">
       <span>To {inSentence(to)}</span>
@@ -124,14 +121,14 @@ export function Cities({ model, onDay }: { model: Model; onDay: (day: DayKey) =>
   }
 
   // Opens on the newest week that is over, because the current one is mostly empty.
-  const week = picked && weeks.includes(picked) ? picked : weeks.find(w => addDays(w, 6) <= lastPlaceDay) ?? weeks[0]
+  const week = picked && weeks.includes(picked) ? picked : weeks.find(w => addDays(w, 6) <= lastPlaceDay) ?? weeks[0]!
   const at = weeks.indexOf(week)
   const inWeek = (monday: DayKey) => partsWithin(parts, startOf(monday), startOf(addDays(monday, 7)))
   const placeName = (id?: string) => areas.find(a => a.id === id)?.name ?? ''
   const nameOfPart = (part: Part) => (part.where === 'way' ? 'On the way' : placeName(part.place))
   const names: Record<Whereabouts, string | undefined> = { home: home.name, city: city?.name, third: third?.name, way: 'On the way', elsewhere: 'Elsewhere' }
   // A key only for what these weeks contain. The two main cities are always there, because everything else is about them.
-  const inView = new Set(partsWithin(parts, startOf(weeks.at(-1)!), startOf(addDays(weeks[0], 7))).map(part => part.where))
+  const inView = new Set(partsWithin(parts, startOf(weeks.at(-1)!), startOf(addDays(weeks[0]!, 7))).map(part => part.where))
   const shown = (['home', 'city', 'third', 'way', 'elsewhere'] as const).filter(w => names[w] && (w === 'home' || w === 'city' || inView.has(w)))
   const known = minutesPer(inWeek(week))
   // Places without a color of their own are at least named in the week they belong to.
@@ -174,13 +171,15 @@ export function Cities({ model, onDay }: { model: Model; onDay: (day: DayKey) =>
   // What stays away until there is something to show, and what it takes.
   const missing = [
     !city && 'With saves in a second city, both are compared here.',
-    city && !measures.length && 'Both cities side by side need whole days in each of them, with steps, screen time or photos.',
+    city && !measures.length && 'Both cities side by side need whole days in each of them, with places saved throughout the day, and with steps, screen time or photos.',
     !hasTypicalDay && 'A typical day needs a few days with saves at the same hours.',
     city && !recent.length && 'Journeys need a save in both cities, less than 18 hours apart, with no long stop on the way.',
   ].filter(text => typeof text === 'string')
   const shortDay = (day: DayKey) => formatDay(day, { day: 'numeric', month: 'short' })
   const range = (monday: DayKey) => `${shortDay(monday)} to ${shortDay(addDays(monday, 6))}`
   const totals = (monday: DayKey) => minutesPer(inWeek(monday))
+  /** Without a single save in a week, nothing is known about it, and that is not zero. */
+  const say = (monday: DayKey, minutes: number) => (inWeek(monday).length ? formatSpan(minutes) : '–')
   const byKind = (monday: DayKey) => minutesByKind(atSpots, spot => spots.get(spot)?.kind, startOf(monday), startOf(addDays(monday, 7)))
   const kindsThisWeek = byKind(week)
   const tripSpan = (from: DayKey, to: DayKey) => (from === to ? `on ${shortDay(from)}` : `from ${shortDay(from)} to ${shortDay(to)}`)
@@ -199,7 +198,7 @@ export function Cities({ model, onDay }: { model: Model; onDay: (day: DayKey) =>
         title="Your weeks"
         table={{
           head: ['Week of', ...shown.map(w => names[w]!), ...kinds.map(k => KIND_TIME[k])],
-          rows: weeks.map(w => [shortDay(w), ...shown.map(place => formatSpan(totals(w)[place])), ...kinds.map(k => formatSpan(byKind(w).get(k) ?? 0))]),
+          rows: weeks.map(w => [shortDay(w), ...shown.map(place => say(w, totals(w)[place])), ...kinds.map(k => say(w, byKind(w).get(k) ?? 0))]),
         }}
         note={`The time between two saves in the same city counts for that city, and the same goes for kinds of places. Where saves are missing, it stays empty.${allWeeks.length > MOST_WEEKS ? ` These are the newest ${MOST_WEEKS} weeks.` : ''}${kinds.length || data.isSample ? '' : ' Give a place a kind, such as work, when you name it, and its hours show up here.'}`}
       >
@@ -211,11 +210,11 @@ export function Cities({ model, onDay }: { model: Model; onDay: (day: DayKey) =>
         </div>
         <WeekDays week={week} parts={parts} nameOf={nameOfPart} onOpen={onDay} hasDay={day => dayKeys.has(day)} />
         <dl className="week-key">
-          {shown.map(w => <div key={w}><dt><i className={w} />{(w === 'elsewhere' && elsewhere) || names[w]}</dt><dd>{formatSpan(known[w])}</dd></div>)}
+          {shown.map(w => <div key={w}><dt><i className={w} />{(w === 'elsewhere' && elsewhere) || names[w]}</dt><dd>{say(week, known[w])}</dd></div>)}
         </dl>
         {kinds.length > 0 && (
           <dl className="week-key kinds" aria-label="By kind of place">
-            {kinds.map(k => <div key={k}><dt>{KIND_TIME[k]}</dt><dd>{formatSpan(kindsThisWeek.get(k) ?? 0)}</dd></div>)}
+            {kinds.map(k => <div key={k}><dt>{KIND_TIME[k]}</dt><dd>{say(week, kindsThisWeek.get(k) ?? 0)}</dd></div>)}
           </dl>
         )}
         {namedTrips.map(t => <p key={t.from} className="small trip-line">Trip {tripSpan(t.from, t.to)}: <b>{t.name}</b></p>)}
@@ -224,8 +223,8 @@ export function Cities({ model, onDay }: { model: Model; onDay: (day: DayKey) =>
       {city && measures.length > 0 && (
         <Card title="Side by side">
           <p className="small">
-            Averages of whole days: {daysIn(cities)}. Days with a journey count for both cities, so they are left out.{markedHere && ' So are the days you marked.'}
-            {cities === both && !!visited?.days.length && ` With only ${dayCount(visited.days.length, 'whole day')} in this period, ${inSentence(visited.area)} is not compared.`}
+            Averages of whole days: {daysIn(cities)}. Days with a journey belong to both cities and are left out{markedHere && ', and so are the days you marked'}.
+            {cities === both && !!visited?.days.length && ` With only ${counted(visited.days.length, 'whole day')} in this period, ${inSentence(visited.area)} is not compared.`}
           </p>
           {measures.map(m => <Versus key={m.title} {...m} />)}
           {atWeekend && (!weekdaysThere || canCompare(onWeekdaysToo)) && (
@@ -265,6 +264,7 @@ export function Cities({ model, onDay }: { model: Model; onDay: (day: DayKey) =>
                     <small className="small">{formatClock(j.left.at % DAY_MINUTES)} to {formatClock(j.arrived.at % DAY_MINUTES)}</small>
                   </span>
                   <b>{formatSpan(j.minutes)}</b>
+                  <Chevron to="right" />
                 </button>
               </li>
             ))}
@@ -279,7 +279,7 @@ export function Cities({ model, onDay }: { model: Model; onDay: (day: DayKey) =>
       )}
 
       {homeChosen && !data.isSample && (
-        <Card title="Home city" note="Decides which city counts as home here and in the Overview findings.">
+        <Card title="Home city" note="Decides what counts as a trip, how far from home you were, and what the Overview compares.">
           <div className="split">
             <span>Home</span>
             <Select label="Home city" value={home.id} options={areas.slice(0, 12).map(a => [a.id, a.name])} onChange={id => chooseHome(areas.find(a => a.id === id)!)} />

@@ -1,8 +1,7 @@
-import { addDays, daysBetween, minutesOf } from '../data/dates'
+import { addDays, DAY_MINUTES, daysBetween, minutesOf } from '../data/dates'
 import type { DayKey, PlacePoint } from '../data/types'
 import { formatSpan } from '../ui/format'
 
-const DAY = 1440
 /** Two triggers can save the same event moments apart, and a car's radio can drop out for a moment. In minutes. */
 const SAME_MOMENT = 5
 /** After a longer time than this, a wake-up belongs to a night that wasn't saved. In minutes. */
@@ -52,9 +51,9 @@ function saidAround(points: PlacePoint[], day: DayKey): Said[] {
   const [from, to] = [addDays(day, -1), addDays(day, 1)]
   const said = points.filter(p => p.event && p.day >= from && p.day <= to).map((p): Said => {
     const text = p.event!.replace(/\s+/g, ' ').trim()
-    const minute = daysBetween(day, p.day) * DAY + minutesOf(p.time)
+    const minute = daysBetween(day, p.day) * DAY_MINUTES + minutesOf(p.time)
     const real = Date.parse(p.time) / 60_000
-    return { minute, moment: Number.isFinite(real) ? real : daysBetween('1970-01-01', day) * DAY + minute, text, ...meaningOf(text), at: { lat: p.lat, lon: p.lon } }
+    return { minute, moment: Number.isFinite(real) ? real : daysBetween('1970-01-01', day) * DAY_MINUTES + minute, text, ...meaningOf(text), at: { lat: p.lat, lon: p.lon } }
   }).sort((a, b) => a.moment - b.moment)
   // The same thing said twice within moments, with nothing else said about it in between, is one event saved twice.
   return said.filter((s, i) => {
@@ -78,7 +77,7 @@ export function momentsOf(points: PlacePoint[], day: DayKey): { moments: Moment[
   let asleep: Said | undefined
   for (const said of saidAround(points, day)) {
     const { minute, moment, text, kind, about, at } = said
-    const today = minute >= 0 && minute < DAY
+    const today = minute >= 0 && minute < DAY_MINUTES
     const add = (title: string, detail?: string) => {
       const shown: Moment = { minute, title, at, ...(detail ? { detail } : {}) }
       if (today) moments.push(shown)
@@ -104,11 +103,12 @@ export function momentsOf(points: PlacePoint[], day: DayKey): { moments: Moment[
         delete last.shown.lasted
       } else running.set(about, { shown: add(text), began: moment, today })
     } else if (kind === 'end') {
-      // An end belongs to its start on the same day. After too long a time, the end of one and the start of another
-      // were missed in between, so both stand on their own. "Airplane Mode on" can really last that long.
+      // An end belongs to its start on the same day, and for a ride also after midnight. After too long a time, the end of
+      // one and the start of another were missed in between, so both stand on their own. "Airplane Mode on" can really
+      // last that long.
       const start = running.get(about)
-      const longest = /disconnected$/i.test(text) ? LONGEST_RIDE : Infinity
-      if (today && start?.today && start.ended === undefined && moment - start.began <= longest) {
+      const isRide = /disconnected$/i.test(text)
+      if ((today || isRide) && start?.today && start.ended === undefined && moment - start.began <= (isRide ? LONGEST_RIDE : Infinity)) {
         start.ended = moment
         start.shown.until = minute
         start.shown.lasted = Math.round(moment - start.began)
@@ -116,8 +116,8 @@ export function momentsOf(points: PlacePoint[], day: DayKey): { moments: Moment[
     } else add(text)
   }
   return {
-    moments: moments.map(m => ({ ...m, title: m.title[0].toUpperCase() + m.title.slice(1) })),
-    sleeps: sleeps.map(s => ({ from: Math.max(0, s.from), to: Math.min(DAY, s.to) })).filter(s => s.to > s.from),
+    moments: moments.map(m => ({ ...m, title: m.title.charAt(0).toUpperCase() + m.title.slice(1) })),
+    sleeps: sleeps.map(s => ({ from: Math.max(0, s.from), to: Math.min(DAY_MINUTES, s.to) })).filter(s => s.to > s.from),
     nights,
   }
 }

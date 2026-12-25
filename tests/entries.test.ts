@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { countEntries, describeEntries, nameWithKind, parseBackup, shouldRestore, toBackupText } from '../src/data/entries'
+import { countEntries, describeEntries, nameWithKind, parseBackup, toBackupText } from '../src/data/entries'
 import type { Entries } from '../src/data/types'
 
 const ENTRIES: Entries = {
@@ -51,6 +51,8 @@ describe('a backup', () => {
   it('counts and names what it holds', () => {
     expect(countEntries(ENTRIES)).toBe(8)
     expect(describeEntries(ENTRIES)).toBe('2 place names, 1 area name, your home city, 1 note, 2 marked days and 1 trip name')
+    expect(describeEntries({ areaNames: [], spotNames: [], dayNotes: [{ day: '2026-12-10', mark: 'sick' }], tripNames: [] })).toBe('1 marked day')
+    expect(describeEntries({ ...ENTRIES, areaNames: [], dayNotes: [{ day: '2026-12-10', note: 'Rain' }], tripNames: [], home: undefined })).toBe('2 place names and 1 note')
   })
 
   it('refuses a damaged file, a file from elsewhere and a newer version, and says why', () => {
@@ -76,25 +78,5 @@ describe('a backup', () => {
     const { backup, problems } = parseBackup(backupOf({ trips: [{ day: '2026-11-13', name: 'Vienna' }], hidden: [{ id: '2025-05-03', from: '2025-05-03', to: '2025-05-03' }, { id: 'b' }] }))
     expect(problems).toEqual([])
     expect(backup).toEqual({ savedAt: '2026-12-18T12:00:00Z', spotNames: [], areaNames: [], dayNotes: [], tripNames: [{ day: '2026-11-13', name: 'Vienna' }] })
-  })
-})
-
-describe('whether a backup replaces the entries in the app', () => {
-  it('fills an app that has none', () => {
-    expect(shouldRestore('2026-12-16T21:00:00Z', undefined, 0)).toBe(true)
-  })
-
-  it('never replaces entries from before backups existed, which carry no time', () => {
-    expect(shouldRestore('2026-12-16T21:00:00Z', undefined, 3)).toBe(false)
-  })
-
-  it('replaces entries that are older, compared as moments and not as text', () => {
-    // 21:30 in Zurich is 20:30 in UTC, half an hour before the backup, although its text sorts after it.
-    expect(shouldRestore('2026-12-16T21:00:00Z', '2026-12-16T21:30:00+01:00', 3)).toBe(true)
-    expect(shouldRestore('2026-12-16T21:00:00Z', '2026-12-17T08:00:00Z', 3)).toBe(false)
-  })
-
-  it('keeps a change made after the backup, even when that change removed everything', () => {
-    expect(shouldRestore('2026-12-16T21:00:00Z', '2026-12-17T09:00:00Z', 0)).toBe(false)
   })
 })

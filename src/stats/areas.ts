@@ -22,19 +22,20 @@ export interface Area {
   /** Whether the person chose this name, instead of it coming from a file. */
   ownName: boolean
   days: number
-  firstDay: DayKey
-  lastDay: DayKey
 }
 
 const coordinates = (lat: number, lon: number) =>
   `${Math.abs(lat).toFixed(1)}°${lat < 0 ? 'S' : 'N'}, ${Math.abs(lon).toFixed(1)}°${lon < 0 ? 'W' : 'E'}`
 
-const capital = (text: string) => text[0].toUpperCase() + text.slice(1)
+const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 /** An area anywhere but at the start of a line, such as "Mostly Vienna" or "Mostly near Graz". */
 export const inLine = (area: Area) => (area.named ? area.name : area.name.replace(/^Near /, 'near '))
 
+/** The same in as few words as possible: two areas near one city read alike. */
+export const shortName = (area: Area) => area.near ?? inLine(area)
+
 /** Several areas in one line, such as "Vienna, near Graz and near Linz". Two areas near the same city are named once. */
-export const areaList = (areas: Area[], most?: number) => listed([...new Set(areas.map(a => a.near ?? inLine(a)))].map((name, i) => (i || areas[0].named ? name : capital(name))), most)
+export const areaList = (areas: Area[], most?: number) => listed([...new Set(areas.map(shortName))].map((name, i) => (i || areas[0]?.named ? name : capital(name))), most)
 
 /** An area as part of a sentence, such as "in Vienna", or "in the area near Graz". */
 export const inSentence = (area: Area) => (area.named ? area.name : `the area ${inLine(area)}`)
@@ -55,7 +56,7 @@ export function findAreas(points: PlacePoint[], names: AreaName[], nameNear?: Na
   }
 
   const closest = new Map<string, number>()
-  const groups = centres.map(() => ({ days: new Map<DayKey, number>(), cities: new Map<string, number>() }))
+  const savedIn = new Map<DayKey, Set<number>>()
   for (const p of points) {
     let best = 0
     let bestKm = Infinity
@@ -64,8 +65,14 @@ export function findAreas(points: PlacePoint[], names: AreaName[], nameNear?: Na
       if (km < bestKm) [best, bestKm] = [i, km]
     })
     closest.set(p.key, best)
-    const g = groups[best]
-    g.days.set(p.day, (g.days.get(p.day) ?? 0) + 1)
+    if (p.source !== 'photo') savedIn.set(p.day, (savedIn.get(p.day) ?? new Set()).add(best))
+  }
+
+  const groups = centres.map(() => ({ days: new Map<DayKey, number>(), cities: new Map<string, number>() }))
+  for (const p of points) {
+    const g = groups[closest.get(p.key)!]!
+    // A photo can come from someone else's phone, so on a day with saves it only counts where one of them was made too.
+    if (savedIn.get(p.day)?.has(closest.get(p.key)!) ?? true) g.days.set(p.day, (g.days.get(p.day) ?? 0) + 1)
     if (p.city) g.cities.set(p.city, (g.cities.get(p.city) ?? 0) + 1)
   }
 
@@ -78,12 +85,11 @@ export function findAreas(points: PlacePoint[], names: AreaName[], nameNear?: Na
   // The areas with the most points come first, so of two near the same city that one is called by it.
   const taken = new Set<string>()
   const areas = centres.map((c, i): Area => {
-    const days = [...groups[i].days.keys()].sort()
     const given = names
       .map(n => ({ name: n.name, km: distanceKm(n.lat, n.lon, c.lat, c.lon) }))
       .filter(n => n.km <= AREA_KM)
       .sort((a, b) => a.km - b.km)[0]?.name
-    const city = [...groups[i].cities].sort((a, b) => b[1] - a[1])[0]?.[0]
+    const city = [...groups[i]!.cities].sort((a, b) => b[1] - a[1])[0]?.[0]
     const near = given ?? city ? undefined : nameNear?.(c.lat, c.lon)
     const own = near && nameNear!(c.lat, c.lon, taken)!.text
     if (own) taken.add(own)
@@ -95,13 +101,11 @@ export function findAreas(points: PlacePoint[], names: AreaName[], nameNear?: Na
       named: Boolean(given ?? city),
       ...(near ? { near: near.text, city: near.city } : {}),
       ownName: Boolean(given),
-      days: days.length,
-      firstDay: days[0],
-      lastDay: days.at(-1)!,
+      days: groups[i]!.days.size,
     }
   })
-  const areaOfDay = new Map([...busiest].map(([day, b]) => [day, areas[b.area].id]))
-  const areaOfSave = new Map([...closest].map(([key, i]) => [key, areas[i].id]))
+  const areaOfDay = new Map([...busiest].map(([day, b]) => [day, areas[b.area]!.id]))
+  const areaOfSave = new Map([...closest].map(([key, i]) => [key, areas[i]!.id]))
   return { areas: [...areas].sort((a, b) => b.days - a.days), areaOfDay, areaOfSave }
 }
 

@@ -2,7 +2,7 @@ import { BarChart, LineChart } from 'echarts/charts'
 import { GridComponent, TooltipComponent } from 'echarts/components'
 import { init, use as registerParts, type ECharts, type EChartsCoreOption } from 'echarts/core'
 import { SVGRenderer } from 'echarts/renderers'
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useEffectEvent, useMemo, useRef } from 'react'
 import { addDays, formatDay } from '../data/dates'
 import type { DayKey } from '../data/types'
 import type { Bucket, BucketSize } from '../stats/daily'
@@ -22,7 +22,7 @@ const AXIS_DATES: Record<BucketSize, Intl.DateTimeFormatOptions> = {
   month: { month: 'short', year: 'numeric' },
 }
 
-export const bucketName = (start: string, size: BucketSize) =>
+const bucketName = (start: string, size: BucketSize) =>
   size === 'day' ? formatDay(start) : size === 'month' ? formatDay(start, monthYear) : `${formatDay(start, { day: 'numeric', month: 'short' })} to ${formatDay(addDays(start, 6), { day: 'numeric', month: 'short' })}`
 
 /** Built from text nodes, because app and place names come from files and must never be treated as HTML. */
@@ -47,6 +47,9 @@ function tooltip(title: string, rows: { value: string; label: string; color: str
   }
   return box
 }
+
+/** A finger that moved less than this is still a tap, in px. */
+const SLIDE = 8
 
 interface DailyBarsProps {
   buckets: Bucket[]
@@ -73,24 +76,25 @@ export function DailyBars({ buckets, size, kind, format, axisFormat, axisStep, u
   const hasAverage = size === 'day'
   const [picked, setPicked] = useKept<DayKey | undefined>(`day in ${kind}`, undefined)
   const pickedAt = hasAverage ? buckets.findIndex(b => b.start === picked) : -1
-  // The chart is made once and listens from then on, so it asks here what its bars are and how to pick one.
-  const days = useRef<DayKey[]>([])
-  const pickDay = useRef(setPicked)
-  useEffect(() => {
-    days.current = hasAverage ? buckets.map(b => b.start) : []
-    pickDay.current = setPicked
-  }, [buckets, hasAverage, setPicked])
+  // The chart is made once and listens from then on. This always knows the newest bars.
+  const pickBar = useEffectEvent((at: number) => {
+    const day = hasAverage && buckets[at]?.start
+    if (day) setPicked(day)
+  })
 
   const option = useMemo((): EChartsCoreOption => {
-    const top = Math.max(...buckets.map(b => b.value ?? 0), axisStep)
+    // The average of the first days reaches back before them, so it can lie above every bar.
+    const top = Math.max(...buckets.flatMap(b => [b.value ?? 0, b.average ?? 0]), axisStep)
     const step = [1, 2, 5, 10, 20].map(m => m * axisStep).find(s => top / s <= 4) ?? axisStep * 50
     const thin = buckets.length > 40
     // Counts back from the newest bar, so the latest date always has a label.
     const labelEvery = Math.max(1, Math.ceil(buckets.length / 4))
     // Follows the text size chosen on the phone.
     const fontSize = Math.round(0.72 * parseFloat(getComputedStyle(document.documentElement).fontSize))
+    const time = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 250
     return {
-      animationDuration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 250,
+      animationDuration: time,
+      animationDurationUpdate: time,
       grid: { left: 0, right: 4, top: 10, bottom: 6, containLabel: true },
       tooltip: {
         trigger: 'axis',
@@ -103,6 +107,7 @@ export function DailyBars({ buckets, size, kind, format, axisFormat, axisStep, u
         axisPointer: { type: 'line', lineStyle: { color: theme.axis, width: 1 } },
         formatter: (params: unknown) => {
           const bucket = buckets[(params as { dataIndex: number }[])[0]?.dataIndex ?? 0]
+          if (!bucket) return ''
           const rows = [{ value: bucket.value === null ? 'No data' : format(bucket.value), label: bucket.value === null ? '' : hasAverage ? unit : `${unit} a day`, color: barColor }]
           if (bucket.average !== null) rows.push({ value: format(bucket.average), label: '7-day average', color: lineColor })
           return tooltip(bucketName(bucket.start, size), rows)
@@ -159,16 +164,38 @@ export function DailyBars({ buckets, size, kind, format, axisFormat, axisStep, u
     watcher.observe(box.current!)
     const pick = (event: { offsetX: number; offsetY: number }) => {
       const at = [event.offsetX, event.offsetY]
-      if (!instance.containPixel({ gridIndex: 0 }, at)) return
-      const day = days.current[Math.round(instance.convertFromPixel({ gridIndex: 0 }, at)[0])]
-      if (day) pickDay.current(day)
+      if (instance.containPixel({ gridIndex: 0 }, at)) pickBar(Math.round(instance.convertFromPixel({ gridIndex: 0 }, at)[0]!))
     }
     instance.getZr().on('click', pick)
     // A finger can slide along the bars until the right one is marked. A mouse only chooses with a click.
+    // Whoever scrolls the page with a finger on the chart is not asking for a day.
+    const root = box.current!
+    let from = { x: 0, y: 0 }
+    // Where the box opened last. A finger that rests on a bar chooses it, too, but the library calls only a short touch a click.
+    let shown = { offsetX: -1, offsetY: -1 }
+    let way: 'along the bars' | 'over the page' | undefined
+    const hide = () => instance.dispatchAction({ type: 'hideTip' })
+    const touched = (event: TouchEvent) => {
+      const { clientX: x, clientY: y } = event.changedTouches[0]!
+      if (event.type === 'touchstart') [from, way] = [{ x, y }, undefined]
+      else if (!way && Math.hypot(x - from.x, y - from.y) > SLIDE) way = Math.abs(x - from.x) > Math.abs(y - from.y) ? 'along the bars' : 'over the page'
+    }
+    const ended = (event: TouchEvent) => {
+      if (way === 'over the page') hide()
+      else if (event.type === 'touchend') pick(shown)
+    }
+    for (const name of ['touchstart', 'touchmove'] as const) root.addEventListener(name, touched, { capture: true, passive: true })
+    for (const name of ['touchend', 'touchcancel'] as const) root.addEventListener(name, ended)
     instance.getZr().on('mousemove', event => {
-      if ((event.event as { zrByTouch?: boolean }).zrByTouch) pick(event)
+      if (!(event.event as { zrByTouch?: boolean }).zrByTouch) return
+      shown = { offsetX: event.offsetX, offsetY: event.offsetY }
+      if (way === 'along the bars') pick(shown)
     })
+    // The library leaves the box open until its own axis is tapped.
+    const elsewhere = (event: Event) => { if (!root.contains(event.target as Node)) hide() }
+    document.addEventListener('pointerdown', elsewhere)
     return () => {
+      document.removeEventListener('pointerdown', elsewhere)
       watcher.disconnect()
       instance.dispose()
     }

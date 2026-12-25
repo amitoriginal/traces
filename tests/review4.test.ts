@@ -8,7 +8,7 @@ import { parseCalendar, parsePlaces } from '../src/data/parse'
 import type { Dataset } from '../src/data/types'
 import { buildModel } from '../src/model'
 import { tellDay } from '../src/stats/day'
-import { daysAt, diaryOf, eventsFound, findDays, tellTrip } from '../src/stats/diary'
+import { daysAt, eventsFound, findDays, tellTrip } from '../src/stats/diary'
 import { mapBubbles } from '../src/stats/mapData'
 import { plain } from './madeUp'
 
@@ -33,7 +33,7 @@ describe('a photo from a camera with a wrong clock', () => {
     const [vienna] = mapBubbles(model, 'time', false)
     const visits = daysAt(model, { kind: 'area', id: vienna.id })
     expect(visits.size).toBe(40)
-    expect(diaryOf(model).filter(d => visits.has(d.day))).toHaveLength(40)
+    expect(model.diary().filter(d => visits.has(d.day))).toHaveLength(40)
     expect(visits.has(addDays(future, 5))).toBe(false)
   })
 })
@@ -100,7 +100,7 @@ describe('loading', () => {
 describe('the diary', () => {
   it('finds an event of several days on each of them', () => {
     const events = parseCalendar('2026-02-02 | 2026-02-05 | Conference\n2026-02-10T20:00:00+01:00 | 2026-02-11T00:00:00+01:00 | Late show\n2026-03-01 | 2046-03-01 | Subscription').events
-    const diary = diaryOf(buildModel(dataset({ points: saves(...atHome), events }))!)
+    const diary = buildModel(dataset({ points: saves(...atHome), events }))!.diary()
     expect(findDays(diary, 'conference').map(d => d.day)).toEqual(['2026-02-05', '2026-02-04', '2026-02-03', '2026-02-02'])
     expect(findDays(diary, 'late show').map(d => d.day)).toEqual(['2026-02-10'])
     expect(findDays(diary, 'subscription').at(-1)!.day).toBe('2026-03-01')
@@ -111,7 +111,7 @@ describe('the diary', () => {
     const away = Array.from({ length: 9 }, (_, i) => `${addDays('2019-05-10', i)}T12:00:00+02:00 | 46.6000 | 13.0000`)
     const events = parseCalendar('2026-03-04T10:00:00+01:00 | 2026-03-04T11:00:00+01:00 | Q1 planning\n2026-03-05T10:00:00+01:00 | 2026-03-05T11:00:00+01:00 | 1:1 with Ana\n2026-03-06T10:00:00+01:00 | 2026-03-06T11:00:00+01:00 | Room 101').events
     const dayNotes = [{ day: '2026-03-08', note: `6 friends for dinner, the first of ${march}` }]
-    const diary = diaryOf(buildModel(dataset({ points: [...photos(...away), ...saves(...atHome)], events, dayNotes }))!)
+    const diary = buildModel(dataset({ points: [...photos(...away), ...saves(...atHome)], events, dayNotes }))!.diary()
     const found = (text: string) => findDays(diary, text).map(d => d.day)
     expect(found(`13 ${may} 2019`)).toEqual(['2019-05-13'])
     expect(found(`6 ${may} 2019`)).toEqual([])
@@ -132,7 +132,7 @@ describe('the diary', () => {
     const graz = [first, second, third].map(d => `${d}T00:01:00Z | 47.0707 | 15.4395 | Graz`)
     const points = saves(...home, ...graz).sort((a, b) => a.day.localeCompare(b.day))
     const model = buildModel(dataset({ points, days: [{ date: first, steps: 9000 }, { date: third, steps: 700, inProgress: true }] }))!
-    const story = tellTrip(model, model.tripOf(second)!, diaryOf(model))
+    const story = tellTrip(model, model.tripOf(second)!, model.diary())
     expect(story.days).toHaveLength(3)
     expect(story.steps).toEqual({ value: 9700, days: 2, unfinished: true })
     expect(story.km).toBeUndefined()

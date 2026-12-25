@@ -20,7 +20,9 @@
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "erasableSyntaxOnly": true,
-    "noFallthroughCasesInSwitch": true
+    "noFallthroughCasesInSwitch": true,
+    // Reading past the end of a list gives nothing, which would end in an empty screen.
+    "noUncheckedIndexedAccess": true
   },
   "include": ["src"]
 }

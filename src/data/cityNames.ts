@@ -30,7 +30,7 @@ export function readCityNames(text: string): NameNear {
   const citiesIn = (south: number, west: number): City[] => {
     const square = `${south},${west}`
     const cities = read.get(square) ?? squares.get(square)?.split(';').map(city => {
-      const [name, north, east, thousands] = city.split('|')
+      const [name, north, east, thousands] = city.split('|') as [string, string, string, string]
       return { name, lat: south + Number(north) / 100, lon: west + Number(east) / 100, thousands: Number(thousands) }
     }) ?? []
     read.set(square, cities)

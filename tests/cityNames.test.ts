@@ -8,7 +8,7 @@ import type { Dataset } from '../src/data/types'
 import { buildModel } from '../src/model'
 import { areaList, inLine, inSentence } from '../src/stats/areas'
 import { tellDay } from '../src/stats/day'
-import { diaryOf, findDays, tripTitle } from '../src/stats/diary'
+import { findDays, tripTitle } from '../src/stats/diary'
 
 const LIST = readFileSync(fileURLToPath(new URL('../src/data/cityNames.txt', import.meta.url)), 'utf8')
 const nameNear = readCityNames(LIST)
@@ -82,7 +82,7 @@ describe('places that only photos know', () => {
   })
 
   it('give trips their names, which the search finds', () => {
-    const diary = diaryOf(model)
+    const diary = model.diary()
     expect(tripTitle(model.tripOf('2025-08-15')!, model)).toBe('Near Graz and near Klagenfurt am Wörthersee')
     expect(findDays(diary, 'graz').map(d => d.day)).toEqual(['2025-08-15', '2025-08-14'])
     // A position is no name, so its numbers are not found.
@@ -124,21 +124,22 @@ describe('names from photos', () => {
     const model = buildModel(dataset({ points }), 'all', mountains)!
     expect(model.areas.map(a => a.name).filter(name => !/\d/.test(name))).toEqual(['Near Capital', 'Near Suburb'])
     expect(tripTitle(model.tripOf('2025-07-02')!, model)).toBe('Near Capital')
-    expect(findDays(diaryOf(model), 'capital')).toHaveLength(5)
+    expect(findDays(model.diary(), 'capital')).toHaveLength(5)
   })
 
-  it('are found by the search when a trip is called by them, also next to a save at home', () => {
+  it('are found by the search when a trip is called by them, also next to saves at home', () => {
     const home = Array.from({ length: 50 }, (_, i) => `${addDays('2025-01-01', i)}T08:00:00Z | 46.0000 | 14.5000 | Hometown`)
-    const saves = parsePlaces([...home, '2025-07-01T07:00:00Z | 46.0000 | 14.5000 | Hometown'].join('\n'), 'log').points
+    // Saved once there, without a connection and so without a city.
+    const saves = parsePlaces([...home, '2025-07-01T07:00:00Z | 46.0000 | 14.5000 | Hometown', '2025-07-01T11:00:00Z | 47.3000 | 11.5000', '2025-07-01T21:00:00Z | 46.0000 | 14.5000 | Hometown'].join('\n'), 'log').points
     const points = [...saves, ...photosOf(...[10, 11, 12].map(h => `2025-07-01T${h}:00:00Z | 47.3000 | 11.5000`))]
     const model = buildModel(dataset({ points }), 'all', mountains)!
     expect(tripTitle(model.tripOf('2025-07-01')!, model)).toBe('Near Valley')
-    expect(findDays(diaryOf(model), 'valley').map(d => d.day)).toEqual(['2025-07-01'])
+    expect(findDays(model.diary(), 'valley').map(d => d.day)).toEqual(['2025-07-01'])
   })
 
   it('are found when typed without the letters of their language', () => {
     const points = photosOf('2025-07-01T12:00:00Z | 69.6492 | 18.9553', '2025-07-02T12:00:00Z | 51.1079 | 17.0385', '2025-07-03T12:00:00Z | 50.0647 | 19.9450')
-    const diary = diaryOf(buildModel(dataset({ points }), 'all', nameNear)!)
+    const diary = buildModel(dataset({ points }), 'all', nameNear)!.diary()
     const found = (text: string) => findDays(diary, text).map(d => d.day)
     expect([found('tromso'), found('Tromsø'), found('wroclaw'), found('krakow')]).toEqual([['2025-07-01'], ['2025-07-01'], ['2025-07-02'], ['2025-07-03']])
   })
@@ -147,7 +148,7 @@ describe('names from photos', () => {
     const points = photosOf(...[11, 12, 13].map(d => `2025-06-${d}T12:00:00Z | 47.6000 | 11.5000`), '2025-01-30T12:00:00Z | 47.3000 | 11.5000')
     const model = buildModel(dataset({ points }), 'all', mountains)!
     expect(model.areas.map(a => a.name)).toContain('30 km from Valley')
-    expect(findDays(diaryOf(model), '30').map(d => d.day)).toEqual(['2025-01-30'])
-    expect(findDays(diaryOf(model), 'valley')).toHaveLength(4)
+    expect(findDays(model.diary(), '30').map(d => d.day)).toEqual(['2025-01-30'])
+    expect(findDays(model.diary(), 'valley')).toHaveLength(4)
   })
 })

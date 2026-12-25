@@ -1,4 +1,4 @@
-import { toDayKey } from '../data/dates'
+import { dayFormat, toDayKey } from '../data/dates'
 import type { DayKey } from '../data/types'
 
 /** Texts in one line, such as "Home, Work and Gym". Of a long list only the first ones are named. */
@@ -9,8 +9,17 @@ export function listed(texts: string[], most = Infinity) {
 
 export const formatCount = (n: number) => Math.round(n).toLocaleString()
 
+/** Such as "6.3", or "6,3" where the phone's region writes it so. */
+export const formatDecimal = (n: number) => n.toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+
+/** Such as "4.2 km", or "4,2 km" where the phone writes it that way. A long distance needs no decimals. */
+export const formatKm = (km: number) => `${km < 100 ? formatDecimal(km) : formatCount(km)}\u00a0km`
+
+/** Next to an average: for how many days of a period something is known, when that is well below all of them. */
+export const knownFor = (known: number, days: number) => (known && known < days * 0.7 ? `Known for ${formatCount(known)} of ${formatCount(days)} days` : undefined)
+
 /** A number with what it counts, such as "1 day" or "12 days". */
-export const counted = (n: number, one: string) => `${formatCount(n)} ${n === 1 ? one : `${one}s`}`
+export const counted = (n: number, one: string, many = `${one}s`) => `${formatCount(n)} ${n === 1 ? one : many}`
 
 /** Such as "36m" or "8h 59m", which never breaks in the middle. */
 export function formatDuration(seconds: number) {
@@ -44,7 +53,7 @@ export const formatMoment = (at: string) => new Date(at).toLocaleString(undefine
 
 /** The days of a trip in the phone's own way, such as "14 – 17 Nov". The year is added where nothing else says it. */
 export function formatTripDays({ from, to }: { from: DayKey; to: DayKey }, withYear = false) {
-  const year = withYear || from.slice(0, 4) !== to.slice(0, 4)
-  const style = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', ...(year ? { year: 'numeric' } : {}), timeZone: 'UTC' })
+  const hasYear = withYear || from.slice(0, 4) !== to.slice(0, 4)
+  const style = dayFormat({ day: 'numeric', month: 'short', ...(hasYear ? { year: 'numeric' } : {}) })
   return style.formatRange(new Date(`${from}T00:00:00Z`), new Date(`${to}T00:00:00Z`))
 }

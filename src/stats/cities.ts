@@ -1,15 +1,15 @@
-import { addDays, daysBetween, isWeekend, weekStart } from '../data/dates'
+import { addDays, DAY_MINUTES, daysBetween, isWeekend, weekStart } from '../data/dates'
 import { distanceKm } from '../data/parse'
 import type { DayKey, PlaceKind, PlacePoint, TripName } from '../data/types'
 import { AREA_KM, type Area } from './areas'
-import { DAY_MINUTES, minuteOf } from './day'
-import { median, type DayValue, type Period } from './daily'
+import { minuteOf } from './day'
+import { median, photoSeries, type DayValue, type Period } from './daily'
 
 /**
  * A save counts until the next one, but not over a longer gap than this, in minutes. It covers a night and a missed save.
  * A journey can't take longer either. Then there was a stop in between, or saves are missing.
  */
-const LONGEST_GAP = 18 * 60
+export const LONGEST_GAP = 18 * 60
 /** Who spends this long at a place between two cities has stayed there, and was not only passing through. In minutes. */
 const LONG_STOP = 3 * 60
 /** A typical day is told in steps of half an hour. */
@@ -28,6 +28,8 @@ export interface Save {
   day: DayKey
   area: string
   spot: string
+  /** Only a photo knows it. It says where someone was at a moment, and not when they came or left. */
+  photo?: true
 }
 
 /** A span of time at one place. Without a place, it lies between two saves at different places. */
@@ -65,13 +67,14 @@ export function savesOf(points: PlacePoint[], areaOfSave: Map<string, string>, s
   const starts = new Map<DayKey, number>()
   return points.filter(p => p.source !== 'photo' || !saved.has(p.day)).map(p => {
     if (!starts.has(p.day)) starts.set(p.day, startOf(p.day))
-    return { at: starts.get(p.day)! + minuteOf(p), moment: Date.parse(p.time), day: p.day, area: areaOfSave.get(p.key)!, spot: spotOf.get(p.key)! }
+    return { at: starts.get(p.day)! + minuteOf(p), moment: Date.parse(p.time), day: p.day, area: areaOfSave.get(p.key)!, spot: spotOf.get(p.key)!, ...(p.source === 'photo' ? { photo: true as const } : {}) }
   }).sort((a, b) => a.at - b.at)
 }
 
 /**
  * What is known between saves. Two saves at the same place mean that the time between them was spent there. Between two
- * different places someone was on the way at some point. After a long gap nothing is known, so nothing is claimed.
+ * different places someone was on the way at some point. After a long gap nothing is known, so nothing is claimed. Nor is
+ * it between photos at two places, because nobody takes one right before leaving and right after arriving.
  */
 export function stretchesOf(saves: Save[], by: 'area' | 'spot'): Stretch[] {
   const found: Stretch[] = []
@@ -82,7 +85,8 @@ export function stretchesOf(saves: Save[], by: 'area' | 'spot'): Stretch[] {
   }
   saves.forEach((save, i) => {
     const before = saves[i - 1]
-    if (before && save.at - before.at <= LONGEST_GAP) add(before.at, save.at, before[by] === save[by] ? save[by] : undefined)
+    const stayed = before?.[by] === save[by]
+    if (before && save.at - before.at <= LONGEST_GAP && (stayed || !(before.photo || save.photo))) add(before.at, save.at, stayed ? save[by] : undefined)
     add(save.at, save.at, save[by])
   })
   return found
@@ -90,7 +94,8 @@ export function stretchesOf(saves: Save[], by: 'area' | 'spot'): Stretch[] {
 
 /**
  * Every move from one of two cities to the other, from the last save in the first one to the first save in the second.
- * With a longer stop on the way it is not one journey but two, and neither says how long the usual one takes.
+ * With a longer stop on the way it is not one journey but two, and neither says how long the usual one takes. A photo in
+ * each city says that there was a journey, but not when it began or how long it took.
  */
 export function journeysBetween(saves: Save[], a: string, b: string): Journey[] {
   const found: Journey[] = []
@@ -103,7 +108,7 @@ export function journeysBetween(saves: Save[], a: string, b: string): Journey[] 
       else if (save.at - stop.at >= LONG_STOP) stayed = true
       continue
     }
-    if (last && last.area !== save.area && !stayed) {
+    if (last && last.area !== save.area && !stayed && !last.photo && !save.photo) {
       const minutes = Math.round((save.moment - last.moment) / 60_000)
       if (minutes >= 0 && minutes <= LONGEST_GAP) found.push({ to: save.area, left: last, arrived: save, minutes })
     }
@@ -119,8 +124,8 @@ export function partsOf(stretches: Stretch[], journeys: Journey[], { home, city,
   const parts: Part[] = []
   let next = 0
   for (const { from, to, place } of stretches) {
-    while (next < journeys.length && journeys[next].arrived.at < from) next++
-    const travelling = next < journeys.length && from >= journeys[next].left.at
+    while (next < journeys.length && journeys[next]!.arrived.at < from) next++
+    const travelling = next < journeys.length && from >= journeys[next]!.left.at
     const where: Whereabouts = place === home ? 'home' : place && place === city ? 'city' : !place || travelling ? 'way' : place === third ? 'third' : 'elsewhere'
     const last = parts.at(-1)
     if (last && last.where === where && last.to === from && (where === 'way' || last.place === place)) last.to = to
@@ -143,7 +148,7 @@ export function minutesPer(parts: Part[]) {
 export function weeksOf(p: Period, saves: Save[]): DayKey[] {
   if (!saves.length) return []
   const weeks: DayKey[] = []
-  const [oldest, newest] = [saves[0].day, saves.at(-1)!.day]
+  const [oldest, newest] = [saves[0]!.day, saves.at(-1)!.day]
   const [first, last] = [oldest > p.from ? oldest : p.from, newest < p.to ? newest : p.to]
   for (let week = weekStart(last); week >= weekStart(first); week = addDays(week, -7)) weeks.push(week)
   return weeks
@@ -163,27 +168,23 @@ export function mainCities(areas: Area[], areaOfDay: Map<DayKey, string>, home: 
 
 /**
  * The days spent in one city only. A day with a journey, or with a save in another one of the cities, would blur a comparison.
- * So would a day that starts or ends in any other place. A short trip to a nearby town at noon changes nothing.
+ * So would a day that starts or ends in any other place. A short trip to a nearby town at noon changes nothing. A day that
+ * only photos know never counts, because a photo or two don't tell where the rest of it was spent.
  */
 export function wholeDays(areaOfDay: Map<DayKey, string>, saves: Save[], journeys: Journey[], { home, city, third }: Cities, area: string, from: DayKey, to: DayKey): DayKey[] {
   const mixed = new Set<DayKey>()
   for (const { left, arrived } of journeys) for (let day = left.day; day <= arrived.day; day = addDays(day, 1)) mixed.add(day)
   saves.forEach((save, i) => {
     const atEdge = saves[i - 1]?.day !== save.day || saves[i + 1]?.day !== save.day
-    if (save.area !== area && (atEdge || [home, city, third].includes(save.area))) mixed.add(save.day)
+    if (save.photo || (save.area !== area && (atEdge || [home, city, third].includes(save.area)))) mixed.add(save.day)
   })
   return [...areaOfDay].filter(([day, id]) => id === area && day >= from && day <= to && !mixed.has(day)).map(([day]) => day).sort()
 }
 
-/**
- * The number of photos on each of these days. A day without any counts as zero, but only between the first and the last
- * loaded photo. Before and after nothing is known, so those days are left out.
- */
+/** The number of photos on each of these days, without those of which nothing is known. */
 export function photosOn(days: DayKey[], points: PlacePoint[]): DayValue[] {
-  const count = new Map<DayKey, number>()
-  for (const p of points) if (p.source === 'photo') count.set(p.day, (count.get(p.day) ?? 0) + 1)
-  const known = [...count.keys()].sort()
-  return days.filter(day => known.length && day >= known[0] && day <= known.at(-1)!).map(date => ({ date, value: count.get(date) ?? 0 }))
+  const wanted = new Set(days)
+  return photoSeries(points, days.at(-1) ?? '').filter(d => wanted.has(d.date))
 }
 
 /** Part of a typical day. Without a spot, that time is spent in different places from day to day. */
@@ -199,13 +200,13 @@ export function typicalDay(saves: Save[], area: string, from: DayKey, to: DayKey
     // A half hour counts when its middle is covered.
     for (let i = Math.ceil((Math.max(s.from, first) - SLOT / 2) / SLOT); i * SLOT + SLOT / 2 < Math.min(s.to, end); i++) count(i % known.length)
   }
-  for (const s of stretchesOf(saves, 'area')) if (s.place === area) slots(s, i => known[i]++)
+  for (const s of stretchesOf(saves, 'area')) if (s.place === area) slots(s, i => known[i]!++)
   for (const s of stretchesOf(saves, 'spot')) {
-    if (s.place !== undefined && areaOfSpot.get(s.place) === area) slots(s, i => spots[i].set(s.place!, (spots[i].get(s.place!) ?? 0) + 1))
+    if (s.place !== undefined && areaOfSpot.get(s.place) === area) slots(s, i => spots[i]!.set(s.place!, (spots[i]!.get(s.place!) ?? 0) + 1))
   }
   const parts: TypicalPart[] = []
   known.forEach((days, i) => {
-    const [spot, count] = [...spots[i]].sort((a, b) => b[1] - a[1])[0] ?? []
+    const [spot, count] = [...spots[i]!].sort((a, b) => b[1] - a[1])[0] ?? []
     const usual = days >= FEW && count !== undefined && count >= days / 2 ? spot : undefined
     const last = parts.at(-1)
     if (last && last.spot === usual) last.to = (i + 1) * SLOT
@@ -214,7 +215,7 @@ export function typicalDay(saves: Save[], area: string, from: DayKey, to: DayKey
   return parts
 }
 
-/** The usual weekday and times of the journeys in one direction, once there are enough of them. */
+/** How long the usual journey takes, once there are enough of them. In one direction, also on which weekday and at what time. */
 export function usualJourney(journeys: Journey[]) {
   if (journeys.length < FEW) return undefined
   const clock = (s: Save) => s.at % DAY_MINUTES
@@ -223,14 +224,19 @@ export function usualJourney(journeys: Journey[]) {
     const weekday = Math.floor(left.at / DAY_MINUTES) % 7
     weekdays.set(weekday, (weekdays.get(weekday) ?? 0) + 1)
   }
-  const [weekday, count] = [...weekdays].sort((a, b) => b[1] - a[1])[0]
+  const [most, next] = [...weekdays].sort((a, b) => b[1] - a[1])
+  const [weekday, count] = most!
+  // Of two weekdays with as many journeys, neither is the usual one.
+  const isUsual = count > (next?.[1] ?? 0)
   // Only the journeys on that weekday, because the middle of evenings and early mornings would be a time that never happens.
   const usual = journeys.filter(j => Math.floor(j.left.at / DAY_MINUTES) % 7 === weekday)
-  return { weekday, share: count / journeys.length, left: median(usual.map(j => clock(j.left))), minutes: median(journeys.map(j => j.minutes)) }
+  return { ...(isUsual ? { weekday } : {}), share: count / journeys.length, left: median(usual.map(j => clock(j.left))), minutes: median(journeys.map(j => j.minutes)) }
 }
 
 /** From this share on, "most weekends" is true. */
 const MOST = 0.7
+/** Four weekends. One or two are no habit. */
+const FEWEST_WEEKEND_DAYS = 8
 
 /**
  * The city where most weekends are spent, if most weekdays are spent in the other one. Then a difference between the two
@@ -238,10 +244,11 @@ const MOST = 0.7
  */
 export function weekendCity(areaOfDay: Map<DayKey, string>, a: string, b: string): string | undefined {
   const share = (area: string, atWeekend: boolean) => {
-    const days = [...areaOfDay].filter(([day, id]) => (id === a || id === b) && isWeekend(day) === atWeekend)
-    return days.length ? days.filter(([, id]) => id === area).length / days.length : 0
+    // Of all days, because weekends on trips are weekends too.
+    const days = [...areaOfDay].filter(([day]) => isWeekend(day) === atWeekend)
+    return days.length >= FEWEST_WEEKEND_DAYS ? days.filter(([, id]) => id === area).length / days.length : 0
   }
-  return [[a, b], [b, a]].find(([weekend, week]) => share(weekend, true) >= MOST && share(week, false) >= MOST)?.[0]
+  return ([[a, b], [b, a]] as const).find(([weekend, week]) => share(weekend, true) >= MOST && share(week, false) >= MOST)?.[0]
 }
 
 /**
@@ -259,29 +266,69 @@ export function minutesByKind(stretches: Stretch[], kindOf: (spot: string) => Pl
 }
 
 /** A second city belongs to everyday life from this share of the days on. Below it, days there are days away. */
-export const SECOND_CITY = 0.1
+const SECOND_CITY = 0.1
 
-/** Whether a city is part of everyday life, judged by the twelve months up to the last day. */
+/** A city of everyday life is one to which someone comes back. In the first weeks, a single holiday is a large share of the days. */
+const LEAST_STAYS = 3
+
+/** Whether a city is part of everyday life, judged by the twelve months up to the last day, and by the stays there so far. */
 export function isEveryday(areaOfDay: Map<DayKey, string>, area: string, lastDay: DayKey) {
-  const from = addDays(lastDay, -364)
-  const days = [...areaOfDay].filter(([day]) => day >= from && day <= lastDay)
-  return days.length > 0 && days.filter(([, id]) => id === area).length >= days.length * SECOND_CITY
+  const days = [...areaOfDay].filter(([day]) => day <= lastDay).sort(([a], [b]) => a.localeCompare(b))
+  const lately = days.filter(([day]) => day >= addDays(lastDay, -364))
+  const there = lately.filter(([, id]) => id === area).length
+  const stays = days.filter(([, id], i) => id === area && days[i - 1]?.[1] !== area).length
+  return there > 0 && there >= lately.length * SECOND_CITY && stays >= LEAST_STAYS
 }
+
+/** In so many different weeks someone was in a city that was part of everyday life then. One long holiday isn't, nor are three short ones. */
+const WEEKS_THERE = 8
+
+/**
+ * The cities of everyday life at the time of a day. Home and the second city of today always count. People move and change
+ * jobs, so a city also counts for the time in which it was one: with a tenth of the days that are known in the twelve
+ * months around it, in many of their weeks. Otherwise a new second city would turn every weekend in the old one into a trip.
+ */
+export function everydayAt(areaOfDay: Map<DayKey, string>, today: string[]): (day: DayKey) => Set<string> {
+  const numberOf = (day: DayKey) => Number(day.slice(0, 4)) * 12 + Number(day.slice(5, 7))
+  const months = Map.groupBy(areaOfDay, ([day]) => numberOf(day))
+  const found = new Map<number, Set<string>>()
+  return day => {
+    const month = numberOf(day)
+    if (!found.has(month)) {
+      const around = Array.from({ length: 13 }, (_, i) => months.get(month - 6 + i) ?? [])
+      const all = around.flat().length
+      const often = [...Map.groupBy(around.flat(), ([, area]) => area)]
+        .filter(([, days]) => days.length >= all * SECOND_CITY && new Set(days.map(([day]) => weekStart(day))).size >= WEEKS_THERE).map(([area]) => area)
+      found.set(month, new Set([...today, ...often]))
+    }
+    return found.get(month)!
+  }
+}
+
+/** The days after which the night was spent in a city of everyday life: the last save of a day and the first of the next say so. */
+export const nightsAtHome = (saves: Save[], everydayOn: (day: DayKey) => Set<string>) =>
+  new Set(saves.flatMap((save, i) => {
+    const next = saves[i + 1]
+    return next && next.day !== save.day && everydayOn(save.day).has(save.area) && everydayOn(next.day).has(next.area) ? [save.day] : []
+  }))
 
 /** Days in a row spent away from both main cities, and the name the person gave them. */
 export interface Trip { from: DayKey; to: DayKey; name?: string }
 
+/** How many days a trip has. */
+export const lengthOf = ({ from, to }: Trip) => daysBetween(from, to) + 1
+
 /**
  * Every trip: days in a row whose place lies outside home and the other main city. A day without any save ends a trip,
- * because nobody knows where it was spent. A name belongs to the trip that contains its day, and the oldest one counts
- * when two trips have grown into one.
+ * because nobody knows where it was spent, and so does a night at home between two outings. A name belongs to the trip
+ * that contains its day, and the oldest one counts when two trips have grown into one.
  */
-export function tripsOf(areaOfDay: Map<DayKey, string>, home: string, city: string | undefined, names: TripName[]): Trip[] {
+export function tripsOf(areaOfDay: Map<DayKey, string>, everydayOn: (day: DayKey) => Set<string>, names: TripName[], atHome = new Set<DayKey>()): Trip[] {
   const trips: Trip[] = []
-  const away = [...areaOfDay].filter(([, area]) => area !== home && area !== city).map(([day]) => day).sort()
+  const away = [...areaOfDay].filter(([day, area]) => !everydayOn(day).has(area)).map(([day]) => day).sort()
   for (const day of away) {
     const last = trips.at(-1)
-    if (last && addDays(last.to, 1) === day) last.to = day
+    if (last && addDays(last.to, 1) === day && !atHome.has(last.to)) last.to = day
     else trips.push({ from: day, to: day })
   }
   const oldestFirst = [...names].sort((a, b) => a.day.localeCompare(b.day))

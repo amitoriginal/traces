@@ -1,28 +1,27 @@
 import { useContext, type ReactNode } from 'react'
 import { BUILT } from '../built'
-import { catchUp, type CatchUp } from '../data/catchUp'
-import { addDays, formatDay } from '../data/dates'
+import { catchUp, PHOTO_DAYS, type CatchUp } from '../data/catchUp'
+import { addDays, daysBetween, formatDay, toDayKey } from '../data/dates'
 import type { DayKey } from '../data/types'
 import type { Model } from '../model'
 import { counted, formatMoment, formatVersion } from '../ui/format'
-import { CAN_PICK_FOLDER, type FileLoader } from '../ui/loader'
+import type { FileLoader } from '../ui/loader'
 import { Card, Chevron, DATA_PAGES, Glyph, type DataPage } from '../ui/parts'
-import { runShortcut, SAVE_SCREEN_TIME, SAVE_STEPS, SAVE_STEPS_YEAR } from '../ui/shortcuts'
+import { openShortcut, runShortcut, SAVE_PHOTO_PLACES, SAVE_PHOTOS_YEAR, SAVE_PLACES, SAVE_SCREEN_TIME, SAVE_STEPS, SAVE_STEPS_YEAR } from '../ui/shortcuts'
 import { StoredHere } from '../ui/stored'
 import { useUpdate } from '../ui/update'
-import { BACKUP_STEPS, useBackup, type BackupSaving } from '../ui/useBackup'
+import { useBackup, type BackupSaving } from '../ui/useBackup'
 import { useToday } from '../ui/useToday'
 
 const DAYS = 30
-/** What the main button of this tab does, as a sentence says it. */
-const LOAD = CAN_PICK_FOLDER ? 'load the Traces folder' : 'choose the new files'
 
-function Coverage({ model }: { model: Model }) {
-  const { lastDay, steps, screen, data } = model
-  const days = Array.from({ length: DAYS }, (_, i) => addDays(lastDay, i - DAYS + 1))
+function Coverage({ model, until }: { model: Model; until: DayKey }) {
+  const { steps, screen, data } = model
+  const days = Array.from({ length: DAYS }, (_, i) => addDays(until, i - DAYS + 1))
   const rows = [
     { name: 'Steps', color: 'var(--steps)', has: new Set(steps.map(d => d.date)) },
-    { name: 'Places', color: 'var(--places)', has: new Set(data.points.map(p => p.day)) },
+    // Without photos. They would hide that Save places has stopped, and a missed place can't be saved later.
+    { name: 'Places', color: 'var(--places)', has: new Set(data.points.filter(p => p.source !== 'photo').map(p => p.day)) },
     { name: 'Screen time', color: 'var(--screen)', has: new Set(screen.map(d => d.date)) },
   ]
   return (
@@ -31,7 +30,7 @@ function Coverage({ model }: { model: Model }) {
         const count = days.filter(d => row.has.has(d)).length
         return (
           <div key={row.name}>
-            <div className="split"><span>{row.name}</span><span className="small">{count === DAYS ? 'complete' : `${DAYS - count} ${DAYS - count === 1 ? 'day' : 'days'} missing`}</span></div>
+            <div className="split"><span>{row.name}</span><span className="small">{count === DAYS ? 'complete' : `${counted(DAYS - count, 'day')} missing`}</span></div>
             <div className="cells" role="img" aria-label={`${row.name}: ${count} of ${DAYS} days`}>
               {days.map(d => <i key={d} title={formatDay(d)} className={row.has.has(d) ? 'has' : undefined} style={row.has.has(d) ? { background: row.color } : undefined} />)}
             </div>
@@ -42,27 +41,34 @@ function Coverage({ model }: { model: Model }) {
   )
 }
 
+/** A day from another year shows its year, or it reads as this year. */
+const dayOf = (day: DayKey, today: DayKey) => formatDay(day, day.slice(0, 4) === today.slice(0, 4) ? undefined : { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
+
 /**
  * What the steps row says. Save steps year asks which year to save, so a long gap names the years to give it, in the
  * order to run them: this tab only knows the newest saved day, so a newer year run first would hide an older gap.
  */
 function stepsBehind({ ends, years }: NonNullable<CatchUp['steps']>, today: DayKey) {
-  const run = years ? ` Run ${SAVE_STEPS_YEAR} for ${years.join(', then for ')}${years.length > 1 ? ', in this order' : ''}` : ''
-  if (!ends) return years ? `No steps yet.${run}, and for earlier years if you like.` : 'No steps yet.'
-  // A day from another year shows its year, or it reads as this year.
-  const day = formatDay(ends, ends.slice(0, 4) === today.slice(0, 4) ? undefined : { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
-  return `Steps are missing after ${day}${years ? `, more than Save steps reaches back.${run}.` : '.'}`
+  const run = years && `Run ${SAVE_STEPS_YEAR} for ${years.join(', then for ')}`
+  if (!ends) return { text: 'No steps yet.', run: run && `${run}, and for earlier years if you like.` }
+  return { text: `Steps are missing after ${dayOf(ends, today)}.${run ? ` That is too long ago for ${SAVE_STEPS}.` : ''}`, run: run && `${run}.` }
 }
+
+/** What the row about photos says. Whatever Save photo places no longer reaches has to come from the shortcut for a year. */
+const photosBehind = (last: DayKey, today: DayKey) => ({
+  text: `Photo places were last saved on ${dayOf(last, today)}.`,
+  run: daysBetween(last, today) > PHOTO_DAYS ? `That is longer ago than ${SAVE_PHOTO_PLACES} looks back, so run ${SAVE_PHOTOS_YEAR} from ${last} as well.` : undefined,
+})
 
 /**
  * Something that is missing, with a button that runs the shortcut for it. Whoever comes back from Shortcuts finds the
  * next step in the same place, because the new file only counts once the folder is loaded. The words are true however
- * the run went, because the page never hears about that.
+ * the run went, because the page never hears about that. What to type, or to run as well, stays there (`run`).
  */
-function MissingRow({ text, button, shortcut, day, isStarted, onStart }: { text: string; button: string; shortcut: string; day?: DayKey; isStarted: boolean; onStart: () => void }) {
+function MissingRow({ text, run, button, shortcut, day, isStarted, onStart }: { text: string; run?: string; button: string; shortcut: string; day?: DayKey; isStarted: boolean; onStart: () => void }) {
   return (
     <div className="catch-up-row">
-      <p>{isStarted ? <>Once {shortcut} is done, <b>{LOAD}</b> to see the new days.</> : text}</p>
+      <p>{!isStarted && text} {run} {isStarted && <>Once {shortcut} is done, <b>load the Traces folder</b> to see the new days.</>}</p>
       <a className="button" href={runShortcut(shortcut, day)} onClick={onStart}>{isStarted ? 'Run again' : button}</a>
     </div>
   )
@@ -71,31 +77,44 @@ function MissingRow({ text, button, shortcut, day, isStarted, onStart }: { text:
 /**
  * What the shortcuts could still add, above the button that loads it, and whether names and notes need a backup.
  * Steps are saved by hand, and the button runs Save steps, or Save steps year for a gap longer than 60 days. Screen
- * time saves itself at 11:00, so a missing day of it means a save went wrong, and its button hands over that day.
+ * time saves itself at 11:00, so a missing day of it means a save went wrong, and its button hands over that day. The same
+ * goes for photo places after a missed Sunday. Places that weren't saved are gone for good, so once Save places has
+ * stopped, that comes first.
  */
 function CatchUpLines({ model, backup, loader }: { model: Model; backup: BackupSaving; loader: FileLoader }) {
   const today = useToday()
+  const stored = useContext(StoredHere)
   if (model.data.isSample) return null
-  const { steps, screen } = catchUp(model.data, today)
-  if (!steps && !screen && !backup.behind && !backup.note) return null
+  const { steps, screen, places, photos } = catchUp(model.data, today, stored)
+  if (!steps && !screen && !places && !photos && !backup.behind && !backup.note) return null
   const saveSteps = steps?.years ? SAVE_STEPS_YEAR : SAVE_STEPS
   const run = (shortcut: string) => ({ shortcut, isStarted: loader.started[shortcut] === today, onStart: () => loader.start(shortcut, today) })
-  const [runSteps, runScreen] = [steps && run(saveSteps), screen && run(SAVE_SCREEN_TIME)]
+  const [runSteps, runScreen, runPhotos] = [steps && run(saveSteps), screen && run(SAVE_SCREEN_TIME), photos && run(SAVE_PHOTO_PLACES)]
   return (
     <div className="catch-up">
-      {steps && runSteps && <MissingRow text={stepsBehind(steps, today)} button={`Run ${saveSteps}`} {...runSteps} />}
+      {places && (
+        <div className="catch-up-row">
+          <p>No place was saved after {dayOf(places, today)}. Missed places cannot be saved later, so see whether {SAVE_PLACES} still runs by itself.</p>
+          <a className="button" href={openShortcut(SAVE_PLACES)}>Open {SAVE_PLACES}</a>
+        </div>
+      )}
+      {steps && runSteps && <MissingRow {...stepsBehind(steps, today)} button={`Run ${saveSteps}`} {...runSteps} />}
       {screen && runScreen && <MissingRow text={`Screen time is missing from ${formatDay(screen)}.`} button={`Save ${formatDay(screen)}`} day={screen} {...runScreen} />}
-      {[runSteps, runScreen].some(r => r && !r.isStarted) && <p className="small">Run what is needed, then {LOAD}.</p>}
+      {photos && runPhotos && <MissingRow {...photosBehind(photos, today)} button={`Run ${SAVE_PHOTO_PLACES}`} {...runPhotos} />}
+      {[runSteps, runScreen, runPhotos].some(r => r && !r.isStarted) && <p className="small">Then load the Traces folder.</p>}
       {backup.behind && (
         <div className="catch-up-row">
           <p>{backup.backupAt ? 'Your names and notes have changed since the last backup.' : 'Your names and notes have no backup yet.'}</p>
           <button className="button" onClick={backup.save} disabled={backup.state === 'saving'}>Save a backup</button>
         </div>
       )}
-      {(backup.behind || backup.note) && <p className="small" role="status">{backup.note ?? BACKUP_STEPS}</p>}
+      {(backup.behind || backup.note) && <p className="small" role="status">{backup.note ?? backup.steps}</p>}
     </div>
   )
 }
+
+/** Only Safari on an iPhone has this word. It says whether the page was opened from the Home Screen. */
+const isOnlyInSafari = () => (navigator as { standalone?: boolean }).standalone === false
 
 /** A row that leads to a page of its own, with what is worth knowing without opening it. */
 function PageRow({ page, state, onPage }: { page: DataPage; state: ReactNode; onPage: (page: DataPage) => void }) {
@@ -112,10 +131,13 @@ function PageRow({ page, state, onPage }: { page: DataPage; state: ReactNode; on
  * are. Everything else is needed now and then, so it has a page of its own behind a row that says how things stand.
  */
 export function DataScreen({ model, loader, onPage }: { model: Model; loader: FileLoader; onPage: (page: DataPage) => void }) {
-  const { files } = useContext(StoredHere)
+  const { files, loadedAt } = useContext(StoredHere)
   const problems = files.filter(f => f.problems.length).length
   const backup = useBackup(model)
   const isUpdateReady = useUpdate() === 'ready'
+  const today = useToday()
+  const yesterday = addDays(today, -1)
+  const loadedOn = loadedAt && toDayKey(new Date(loadedAt))
   const { isSample } = model.data
 
   const loaded = files.length ? `${counted(files.length, 'file')}${problems ? `, ${problems} with a problem` : ''}` : 'Nothing yet'
@@ -131,16 +153,18 @@ export function DataScreen({ model, loader, onPage }: { model: Model; loader: Fi
   return (
     <>
       <Card title="Load your files" note="Files are read on this device and never uploaded. Loading again only adds what is new.">
+        {isOnlyInSafari() && <p className="catch-up"><span><b>First put Traces on the Home Screen.</b> Tap Share, then Add to Home Screen. In Safari alone, everything here is deleted after a week without a visit.</span></p>}
         <CatchUpLines model={model} backup={backup} loader={loader} />
         <div className="stack">
-          <button className="button main" onClick={CAN_PICK_FOLDER ? loader.pickFolder : loader.pickFiles} disabled={loader.state.status === 'reading'}>{CAN_PICK_FOLDER ? 'Load Traces folder' : 'Choose files'}</button>
+          <button className="button main" onClick={loader.pickFolder} disabled={loader.state.status === 'reading'}>Load Traces folder</button>
         </div>
       </Card>
 
       {/* How complete made-up days are helps nobody. */}
       {!isSample && (
-        <Card title="Last 30 days" note={`Up to ${formatDay(model.lastDay, { weekday: 'long', day: 'numeric', month: 'long' })}, the last full day.`}>
-          <Coverage model={model} />
+        // Up to yesterday, and not to the last loaded day. Otherwise all looks complete right before it is loaded again.
+        <Card title="Last 30 days" note={`Up to yesterday, ${dayOf(yesterday, today)}.${loadedOn && loadedOn < today ? ` The folder was last loaded on ${dayOf(loadedOn, today)}.` : ''}`}>
+          <Coverage model={model} until={yesterday} />
         </Card>
       )}
 

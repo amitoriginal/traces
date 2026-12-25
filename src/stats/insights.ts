@@ -1,6 +1,7 @@
-import { addDays, isWeekend } from '../data/dates'
+import { addDays, formatDay, isWeekend } from '../data/dates'
+import { counted } from '../ui/format'
 import { inSentence, type Area } from './areas'
-import { mainCities, SECOND_CITY, weekendCity } from './cities'
+import { weekendCity } from './cities'
 import { compare, mean, median, weekendSplit, within, type Comparison, type DayValue } from './daily'
 
 export interface Insight {
@@ -19,6 +20,8 @@ interface Wording {
   unclear: string
   /** What is compared, while there are too few days for an answer. */
   topic: string
+  /** What an answer takes: how many days, and from how many separate stays, trips or weeks. */
+  needs: string
   basedOn: string
   note?: string
   /** Days the person marked as holiday, leave or sick, which this comparison left out. */
@@ -30,12 +33,12 @@ function describe(id: string, c: Comparison | undefined, text: Wording): Insight
   const { verdict } = c
   const out = text.leftOut ? ` ${text.leftOut === 1 ? 'One marked day is' : `${text.leftOut} marked days are`} left out.` : ''
   if (verdict === 'too few days') {
-    return { id, verdict, title: text.topic, detail: `Not enough days yet: ${text.basedOn}. This needs at least 10 of each.${out}` }
+    return { id, verdict, title: text.topic, detail: `Not enough days yet: ${text.basedOn}. This needs at least ${text.needs}.${out}` }
   }
   if (verdict === 'unclear') {
-    return { id, verdict, title: text.unclear, detail: `Any difference is too small to tell apart from normal ups and downs. Based on ${text.basedOn}.${out}` }
+    return { id, verdict, title: text.unclear, detail: `If there is one, it is too small so far to tell apart from normal ups and downs. Based on ${text.basedOn}.${out}` }
   }
-  const [small, large] = [tens(c.low), tens(c.high)].sort((a, b) => a - b)
+  const [small, large] = [tens(c.low), tens(c.high)].sort((a, b) => a - b) as [number, number]
   return {
     id, verdict,
     title: c.difference > 0 ? text.more : text.fewer,
@@ -47,40 +50,48 @@ interface InsightInput {
   steps: DayValue[]
   screen: DayValue[]
   lastDay: string
-  areas: Area[]
   home?: Area
+  /** The other city of everyday life, if there is one. */
+  second?: Area
   areaOfDay: Map<string, string>
   /** Days marked as holiday, leave or sick. They are no usual days, so comparisons leave them out. */
   marked: Set<string>
 }
 
-function thisWeek({ steps, lastDay }: InsightInput): Insight | undefined {
+/** A week is compared with so many before it. */
+const WEEKS_BEFORE = 8
+
+function thisWeek({ steps, lastDay, marked }: InsightInput): Insight | undefined {
+  // A week in bed is no lazy one, and a holiday no active one.
+  const usualDays = steps.filter(d => !marked.has(d.date))
   const weekAverage = (weeksAgo: number) => {
     const to = addDays(lastDay, -7 * weeksAgo)
-    const days = within(steps, { from: addDays(to, -6), to, days: 7 })
+    const days = within(usualDays, { from: addDays(to, -6), to, days: 7 })
     return days.length >= 5 ? mean(days.map(d => d.value)) : undefined
   }
   const now = weekAverage(0)
-  const earlier = Array.from({ length: 8 }, (_, i) => weekAverage(i + 1)).filter(v => v !== undefined)
-  if (now === undefined || earlier.length < 4) return undefined
+  const earlier = Array.from({ length: WEEKS_BEFORE }, (_, i) => weekAverage(i + 1)).filter(v => v !== undefined)
   const usual = median(earlier)
+  if (now === undefined || earlier.length < 4 || !usual) return undefined
+  const areAllKnown = earlier.length === WEEKS_BEFORE
+  const average = `${count(now)} steps a day in the week up to ${formatDay(lastDay, { day: 'numeric', month: 'short' })}`
   const percent = Math.round((now / usual - 1) * 100)
   const [least, most] = [Math.min(...earlier), Math.max(...earlier)]
   const unusual = now > most ? 'most active' : now < least ? 'least active' : undefined
   return {
     id: 'week',
     verdict: unusual ? 'clear' : 'unclear',
-    title: unusual ? `Your ${unusual} week of the last ${earlier.length + 1}` : 'A week like many others',
+    title: unusual ? `Your ${unusual} week of the ${areAllKnown ? `last ${earlier.length + 1}` : `${earlier.length + 1} that are known`}` : 'A week like many others',
     // Next to "like many others", a percentage would sound like the opposite.
     detail: unusual
-      ? `${count(now)} steps a day in the last 7 days, ${percent ? `${Math.abs(percent)}%` : 'less than 1%'} ${now > usual ? 'above' : 'below'} your usual ${count(usual)}.`
-      : `${count(now)} steps a day in the last 7 days. The ${earlier.length} weeks before had between ${count(least)} and ${count(most)}.`,
+      ? `${average}, ${percent ? `${Math.abs(percent)}%` : 'less than 1%'} ${now > usual ? 'above' : 'below'} your usual ${count(usual)}.`
+      : `${average}. The ${earlier.length} weeks ${areAllKnown ? 'before' : 'known before that'} had between ${count(least)} and ${count(most)}.`,
   }
 }
 
 /** A short, fixed list of questions. Checking everything against everything would mostly find coincidences. */
 export function findInsights(input: InsightInput): Insight[] {
-  const { steps, screen, lastDay, areas, home, areaOfDay, marked } = input
+  const { steps, screen, lastDay, home, second, areaOfDay, marked } = input
   const everyDay = within(steps, { from: addDays(lastDay, -364), to: lastDay, days: 365 })
   const usual = (rows: DayValue[]) => rows.filter(d => !marked.has(d.date))
   const markedIn = (rows: DayValue[]) => rows.length - usual(rows).length
@@ -89,10 +100,8 @@ export function findInsights(input: InsightInput): Insight[] {
 
   const daysIn = (area: Area, rows = year) => rows.filter(d => areaOfDay.get(d.date) === area.id)
   const lately = new Map([...areaOfDay].filter(([day]) => day >= addDays(lastDay, -364) && day <= lastDay))
-  const second = home && mainCities(areas, lately, home, lastDay).city
-  const isSplit = home && second && Math.min(daysIn(home).length, daysIn(second).length) >= year.length * SECOND_CITY
   // Someone who spends every weekend in the same city cannot tell the weekend from the city.
-  const atWeekend = isSplit ? [home, second].find(a => a.id === weekendCity(lately, home.id, second.id)) : undefined
+  const atWeekend = home && second ? [home, second].find(a => a.id === weekendCity(lately, home.id, second.id)) : undefined
 
   const { weekend, weekdays } = weekendSplit(year)
   const w = compare(weekend, weekdays)
@@ -100,14 +109,15 @@ export function findInsights(input: InsightInput): Insight[] {
   found.push(describe('weekend', w, {
     more: `${atWeekends} more steps a day at weekends`,
     fewer: `${atWeekends} fewer steps a day at weekends`,
-    unclear: 'Weekends and weekdays look alike',
+    unclear: 'No clear difference between weekends and weekdays',
     topic: 'Weekends against weekdays',
-    basedOn: `${weekend.length} weekend days and ${weekdays.length} weekdays`,
+    needs: '10 of each, from five weeks or more',
+    basedOn: `${counted(weekend.length, 'weekend day')} and ${counted(weekdays.length, 'weekday')}`,
     note: atWeekend && `You spend most weekends in ${inSentence(atWeekend)}, so the city can be the reason too.`,
     leftOut: markedIn(everyDay),
   }))
 
-  if (isSplit) {
+  if (home && second) {
     const [a, b] = atWeekend === second ? [second, home] : [home, second]
     // Only weekdays tell the two cities apart when the weekends always belong to one of them.
     const rows = atWeekend ? weekdays : year
@@ -115,13 +125,15 @@ export function findInsights(input: InsightInput): Insight[] {
     const allRows = atWeekend ? weekendSplit(everyDay).weekdays : everyDay
     const c = compare(inA, inB)
     const between = count(tens(c?.difference ?? 0))
-    const kind = atWeekend ? 'weekdays' : 'days'
+    const kind = atWeekend ? 'weekday' : 'day'
     found.push(describe('cities', c, {
-      more: `${between} more steps on ${kind} in ${inSentence(a)} than in ${inSentence(b)}`,
-      fewer: `${between} fewer steps on ${kind} in ${inSentence(a)} than in ${inSentence(b)}`,
-      unclear: `${atWeekend ? 'Weekdays' : 'Days'} in ${inSentence(a)} and ${inSentence(b)} look alike`,
+      // The middle day, and not the average that Cities shows. The two can differ when some days are very long.
+      more: `On a typical ${kind}, ${between} more steps in ${inSentence(a)} than in ${inSentence(b)}`,
+      fewer: `On a typical ${kind}, ${between} fewer steps in ${inSentence(a)} than in ${inSentence(b)}`,
+      unclear: `No clear difference between ${kind}s in ${inSentence(a)} and ${inSentence(b)}`,
       topic: `${atWeekend ? 'Weekdays' : 'Days'} in ${inSentence(a)} against ${inSentence(b)}`,
-      basedOn: `${inA.length} ${kind} in ${inSentence(a)} and ${inB.length} in ${inSentence(b)}`,
+      needs: '10 of each, from five stays or more',
+      basedOn: `${counted(inA.length, kind)} in ${inSentence(a)} and ${inB.length} in ${inSentence(b)}`,
       leftOut: markedIn(daysIn(a, allRows)) + markedIn(daysIn(b, allRows)),
     }))
   } else if (home) {
@@ -132,9 +144,10 @@ export function findInsights(input: InsightInput): Insight[] {
     found.push(describe('away', c, {
       more: `${whenAway} more steps a day away from ${inSentence(home)}`,
       fewer: `${whenAway} fewer steps a day away from ${inSentence(home)}`,
-      unclear: `Days away and days in ${inSentence(home)} look alike`,
+      unclear: `No clear difference between days away and days in ${inSentence(home)}`,
       topic: `Days away from ${inSentence(home)}`,
-      basedOn: `${away.length} days away and ${atHome.length} in ${inSentence(home)}`,
+      needs: '10 of each, from five trips or more',
+      basedOn: `${counted(away.length, 'day')} away and ${atHome.length} in ${inSentence(home)}`,
       leftOut: markedIn(everyDay.filter(d => areaOfDay.has(d.date))),
     }))
   }
@@ -152,7 +165,9 @@ export function findInsights(input: InsightInput): Insight[] {
       fewer: `${onScreen} fewer steps on weekdays with more screen time`,
       unclear: 'Screen time and steps show no clear link',
       topic: 'Steps on weekdays with more screen time',
-      basedOn: `${both.length} weekdays`,
+      // Half of them have more screen time than the others, and each half needs ten.
+      needs: '20, from several weeks',
+      basedOn: counted(both.length, 'weekday'),
       note: 'This is a pattern, not proof of a cause.',
       leftOut: markedIn(bothAll),
     }))

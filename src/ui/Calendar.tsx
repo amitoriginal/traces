@@ -1,11 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { addDays, daysOfMonth, formatDay, monthsOf, weekday } from '../data/dates'
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
+import { daysOfMonth, formatDay, monthsOf, weekday, weekdayNames } from '../data/dates'
 import type { DayKey } from '../data/types'
 import { Arrow, Select } from './parts'
 import { useToday } from './useToday'
 
-const MONDAY = '2024-01-01'
-const WEEKDAYS = Array.from({ length: 7 }, (_, i) => formatDay(addDays(MONDAY, i), { weekday: 'short' }))
+const WEEKDAYS = weekdayNames('short')
 
 /**
  * One month at a time, where only days with data can be chosen. It replaces the phone's own date control, which
@@ -20,9 +19,10 @@ export function Calendar({ day, days, withMap, onPick, onClose }: { day: DayKey;
 
   // It floats above the page, so a tap beside it or the Escape key closes it. The date itself opens and closes it too.
   const panel = useRef<HTMLElement>(null)
+  const close = useEffectEvent(onClose)
   useEffect(() => {
     const outside = (event: Event) => {
-      if (event instanceof KeyboardEvent ? event.key === 'Escape' : !panel.current?.parentElement?.contains(event.target as Node)) onClose(event instanceof KeyboardEvent)
+      if (event instanceof KeyboardEvent ? event.key === 'Escape' : !panel.current?.parentElement?.contains(event.target as Node)) close(event instanceof KeyboardEvent)
     }
     document.addEventListener('pointerdown', outside)
     document.addEventListener('keydown', outside)
@@ -30,14 +30,14 @@ export function Calendar({ day, days, withMap, onPick, onClose }: { day: DayKey;
       document.removeEventListener('pointerdown', outside)
       document.removeEventListener('keydown', outside)
     }
-  }, [onClose])
+  }, [])
 
   return (
     <section ref={panel} className="calendar glass panel" aria-label="Choose a day">
       <div className="calendar-head">
-        <Arrow className="button" to="left" label="Earlier month" isEnd={!months[at + 1]} onClick={() => setMonth(months[at + 1])} />
+        <Arrow className="button" to="left" label="Earlier month" isEnd={!months[at + 1]} onClick={() => setMonth(months[at + 1]!)} />
         <Select label="Month" value={month} options={months.map(m => [m, formatDay(`${m}-01`, { month: 'long', year: 'numeric' })])} onChange={setMonth} />
-        <Arrow className="button" to="right" label="Later month" isEnd={!months[at - 1]} onClick={() => setMonth(months[at - 1])} />
+        <Arrow className="button" to="right" label="Later month" isEnd={!months[at - 1]} onClick={() => setMonth(months[at - 1]!)} />
       </div>
       <div className="calendar-grid">
         {WEEKDAYS.map(name => <span key={name} aria-hidden="true">{name}</span>)}
@@ -46,7 +46,7 @@ export function Calendar({ day, days, withMap, onPick, onClose }: { day: DayKey;
             key={d}
             style={i === 0 ? { gridColumnStart: weekday(d) + 1 } : undefined}
             className={d === today ? 'today' : undefined}
-            aria-label={formatDay(d, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
+            aria-label={`${formatDay(d, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}${withMap.has(d) ? ', with a map' : ''}`}
             aria-pressed={d === day}
             disabled={!hasData.has(d)}
             onClick={() => onPick(d)}

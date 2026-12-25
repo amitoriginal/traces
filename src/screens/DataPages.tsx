@@ -1,4 +1,4 @@
-import { memo, useContext, useEffect, useRef, useState } from 'react'
+import { memo, useContext, useEffect, useRef, useState, type MouseEvent } from 'react'
 import { BUILT } from '../built'
 import { deleteEverything } from '../data/db'
 import { setSetting, useSetting } from '../data/settings'
@@ -6,19 +6,20 @@ import type { FileNote } from '../data/types'
 import { STREETS_NOTE } from '../map/MapFrame'
 import type { Model } from '../model'
 import { counted, formatMoment, formatVersion } from '../ui/format'
-import { CAN_PICK_FOLDER, LoadNotice, type FileLoader } from '../ui/loader'
-import { Card, DATA_PAGES, Glyph, Head, Switch, update, type DataPage } from '../ui/parts'
+import { glideTo } from '../ui/glide'
+import { LoadNotice, type FileLoader } from '../ui/loader'
+import { Card, DATA_PAGES, Glyph, Head, Switch, type DataPage } from '../ui/parts'
 import { Promises } from '../ui/Privacy'
 import { StoredHere } from '../ui/stored'
-import { lookForUpdate, useUpdate, type UpdateState } from '../ui/update'
-import { BACKUP_STEPS, useBackup } from '../ui/useBackup'
+import { lookForUpdate, update, useUpdate, type UpdateState } from '../ui/update'
+import { useBackup } from '../ui/useBackup'
 import { Shortcuts } from './Shortcuts'
 
 /**
  * The pages behind the rows of the Data tab, for everything that is needed only now and then. Each has one subject, and
  * its row has the same name.
  */
-export function DataPages({ page, model, loader, guides, onGuides, onBack, onDeleted }: {
+export function DataPages({ page, model, loader, guides, onGuides, onBack, onFiles, onDeleted }: {
   page: DataPage
   model: Model
   loader: FileLoader
@@ -26,13 +27,14 @@ export function DataPages({ page, model, loader, guides, onGuides, onBack, onDel
   guides: string[]
   onGuides: (open: string[]) => void
   onBack: () => void
+  onFiles: () => void
   /** Everything was deleted, so nothing that was looked at before is there any more. */
   onDeleted: () => void
 }) {
   return (
     <>
       <Head title={DATA_PAGES[page]} onBack={onBack} />
-      <LoadNotice loader={loader} />
+      <LoadNotice loader={loader} onFiles={page === 'files' ? undefined : onFiles} />
       {page === 'shortcuts' && <Shortcuts guides={guides} onGuides={onGuides} />}
       {page === 'files' && <LoadedFiles loader={loader} />}
       {page === 'entries' && <NamesAndNotes model={model} />}
@@ -49,7 +51,7 @@ export function DataPages({ page, model, loader, guides, onGuides, onBack, onDel
 const FileTable = memo(function FileTable({ files }: { files: FileNote[] }) {
   return (
     <div className="table-wrap" role="region" aria-label="All loaded files" tabIndex={0}>
-      <table>
+      <table className="files">
         <thead><tr><th scope="col">File</th><th scope="col">Found</th></tr></thead>
         <tbody>{files.map(f => <tr key={f.name}><td>{f.name}</td><td>{f.found}</td></tr>)}</tbody>
       </table>
@@ -72,10 +74,10 @@ function LoadedFiles({ loader }: { loader: FileLoader }) {
         </Card>
       )}
       <Card title="Other ways to load">
-        {CAN_PICK_FOLDER && <p className="small">Loading the Traces folder skips files that have not changed since they were read. Reading all of them again takes longer, and helps only if something looks wrong.</p>}
+        <p className="small">Loading skips files that have not changed. If something looks wrong, read all of them again.</p>
         <div className="stack">
           <button className="button" onClick={loader.pickFiles} disabled={reading}>Choose single files</button>
-          {files.length > 0 && CAN_PICK_FOLDER && <button className="button" onClick={loader.pickFolderAgain} disabled={reading}>Read all files again</button>}
+          {files.length > 0 && <button className="button" onClick={loader.pickFolderAgain} disabled={reading}>Read all files again</button>}
         </div>
       </Card>
       <Card title={files.length ? counted(files.length, 'loaded file') : 'Nothing loaded yet'}>
@@ -86,13 +88,13 @@ function LoadedFiles({ loader }: { loader: FileLoader }) {
 }
 
 function NamesAndNotes({ model }: { model: Model }) {
-  const { backupAt, state, count, what, changedSince, behind, note, save } = useBackup(model)
+  const { backupAt, state, count, what, changedSince, behind, note, steps, save } = useBackup(model)
   return (
-    <Card title="Backup" note="Names and notes are kept only in this app. When you load the Traces folder, a newer backup there restores them, for example on a new phone.">
+    <Card title="Backup" note="When you load the Traces folder, a backup there brings your names and notes back, for example on a new phone.">
       <p className="small">{count ? `${what.charAt(0).toUpperCase()}${what.slice(1)}.` : 'Nothing yet. Name places in the Day or Map tab, and write notes about days in the Day tab.'}</p>
       {count > 0 && backupAt && <p className="small">Last backup {formatMoment(backupAt)}.{changedSince && ' There are changes since then.'}</p>}
       <div className="stack"><button className="button" onClick={save} disabled={!count || state === 'saving'}>Save a backup</button></div>
-      <p className="small" role="status">{note ?? (behind ? BACKUP_STEPS : count > 0 && 'Your last backup holds all of them.')}</p>
+      <p className="small" role="status">{note ?? (behind ? steps : count > 0 && 'Your last backup holds all of them.')}</p>
     </Card>
   )
 }
@@ -106,7 +108,7 @@ function Settings() {
         <Switch label="Show streets on maps" checked={streets ?? true} onChange={on => setSetting('streets', on)} />
         <p className="card-note">{STREETS_NOTE} While this is off, nothing is sent.</p>
       </Card>
-      <Card title="Appearance" note="For anyone who uses Reduce Transparency. Safari does not tell this app about that setting.">
+      <Card title="Appearance" note="Turn this on if you use Reduce Transparency on your iPhone.">
         <Switch label="Solid bars instead of glass" checked={solid ?? false} onChange={on => setSetting('solid', on)} />
       </Card>
     </>
@@ -118,6 +120,7 @@ const UPDATE_WORDS: Partial<Record<UpdateState, string>> = {
   downloading: 'Downloading a new version…',
   newest: 'This is the newest version.',
   ready: 'A new version is ready.',
+  incomplete: 'A new version could not be downloaded completely. Try again in a few minutes.',
   unreachable: 'Could not check. Connect to the internet and try again.',
 }
 
@@ -154,6 +157,7 @@ function About({ model, isReading, onDeleted }: { model: Model; isReading: boole
         </div>
         <p>Traces shows your days only to you.</p>
         <Promises />
+        <p className="card-note">Your files lie in your iCloud Drive. With Advanced Data Protection on, not even Apple can open them. You find it in Settings › your name › iCloud.</p>
       </section>
 
       <DeleteEverything model={model} isReading={isReading} onDeleted={onDeleted} />
@@ -187,11 +191,11 @@ function DeleteEverything({ model, isReading, onDeleted }: { model: Model; isRea
     }
     ;(said.current ?? first.current)?.focus({ preventScroll: true })
     // Both answers have to be in sight, and not only the first one.
-    if (state === 'asking') scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' })
+    if (state === 'asking') glideTo(document.documentElement.scrollHeight)
   }, [state])
 
-  const remove = async () => {
-    if (performance.now() - askedAt.current < TIME_TO_READ) return
+  const remove = async (event: MouseEvent) => {
+    if (event.timeStamp - askedAt.current < TIME_TO_READ) return
     try {
       await deleteEverything()
       setState('deleted')
@@ -202,7 +206,7 @@ function DeleteEverything({ model, isReading, onDeleted }: { model: Model; isRea
     }
   }
 
-  if (state === 'deleted') return <Card title="Delete your data"><p ref={said} tabIndex={-1}>Everything was deleted from this device. Your files in iCloud Drive are still there.</p></Card>
+  if (state === 'deleted') return <Card title="Delete your data"><p ref={said} tabIndex={-1}>Traces deleted everything it had stored on this device. Your files in iCloud Drive are still there.</p></Card>
   if (model.data.isSample) return null
   // Whatever is still being read would be stored right after.
   const wait = isReading && <p className="small">Wait until your files are read.</p>
@@ -215,7 +219,7 @@ function DeleteEverything({ model, isReading, onDeleted }: { model: Model; isRea
             Loading the Traces folder again brings back what is still in it.
             {filesGone && ' Days that only stood in files you removed from it would be gone for good.'}
             {ownFate}
-            {skipped.length > 0 && ' Which places need no name is forgotten too.'}
+            {skipped.length > 0 && ' Places that need no name will be asked about again.'}
           </p>
           <div className="stack">
             <button className="button danger" onClick={remove} disabled={isReading}>Delete everything</button>
@@ -227,7 +231,7 @@ function DeleteEverything({ model, isReading, onDeleted }: { model: Model; isRea
           {state === 'failed'
             ? <p ref={said} tabIndex={-1}>Nothing was deleted, because the storage on this device did not answer. Close other windows with Traces, then try again.</p>
             : <p className="small">You can take everything off this device at any time. Your files in iCloud Drive stay as they are.</p>}
-          <div className="stack"><button ref={first} className="button danger" disabled={isReading} onClick={() => { askedAt.current = performance.now(); setState('asking') }}>Delete all loaded data</button></div>
+          <div className="stack"><button ref={first} className="button danger" disabled={isReading} onClick={event => { askedAt.current = event.timeStamp; setState('asking') }}>Delete all data</button></div>
         </>
       )}
       {wait}

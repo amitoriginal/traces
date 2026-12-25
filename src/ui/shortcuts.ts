@@ -9,6 +9,9 @@ export const SAVE_STEPS = 'Save steps'
 /** A copy of Save steps that asks for a year and saves all of it, for past years and after a long break. */
 export const SAVE_STEPS_YEAR = 'Save steps year'
 export const SAVE_SCREEN_TIME = 'Save screen time'
+export const SAVE_PLACES = 'Save places'
+export const SAVE_PHOTO_PLACES = 'Save photo places'
+export const SAVE_PHOTOS_YEAR = 'Save photos year'
 /** Opens the Photos app at the first photo from a moment on. It saves nothing, and no picture comes into the app. */
 export const SHOW_PHOTOS = 'Show photos'
 
@@ -23,15 +26,15 @@ export const RUNS: { who: string; shortcuts: { name: string; when: string }[] }[
     shortcuts: [
       { name: SAVE_STEPS, when: 'About once a week, when the Data tab asks' },
       { name: SAVE_STEPS_YEAR, when: 'Once for each year you want to see, and when the Data tab asks after a long break' },
-      { name: 'Save photos year', when: 'Once for each year you want to see, and after two weeks without Save photo places' },
+      { name: SAVE_PHOTOS_YEAR, when: 'Once for each year you want to see, and after two weeks without Save photo places' },
     ],
   },
   {
     who: 'These run by themselves',
     shortcuts: [
-      { name: 'Save places', when: 'Several times a day, and when you arrive or leave' },
+      { name: SAVE_PLACES, when: 'Several times a day, and when you arrive or leave' },
       { name: SAVE_SCREEN_TIME, when: 'Every morning at 11:00' },
-      { name: 'Save photo places', when: 'Every Sunday morning at 11:30' },
+      { name: SAVE_PHOTO_PLACES, when: 'Every Sunday morning at 11:30' },
       { name: 'Save calendar', when: 'Every evening, if you use the calendar' },
     ],
   },
@@ -48,15 +51,17 @@ export function runShortcut(name: string, day?: string) {
   return `shortcuts://run-shortcut?name=${encodeURIComponent(name)}${input}`
 }
 
+/**
+ * A link that opens a shortcut without running it, to see whether it still runs by itself
+ * ([Apple](https://support.apple.com/guide/shortcuts/open-create-and-run-a-shortcut-apda283236d7/ios)).
+ */
+export const openShortcut = (name: string) => `shortcuts://open-shortcut?name=${encodeURIComponent(name)}`
+
 /** The shortcuts that were started from the Data tab and whose files nobody loaded since, each with the day it was. */
 export type Started = Record<string, DayKey>
 
-/**
- * What still waits after a load. Only a whole folder surely has the new files. Where a browser can't hand one over, files
- * are chosen one by one, and then any that were read count.
- */
-export const stillStarted = (started: Started, { filesRead, skipped }: { filesRead: number; skipped: number }, isWhole: boolean): Started =>
-  isWhole && (filesRead || skipped) ? {} : started
+/** What still waits after a load. Only a whole folder surely has the new files. */
+export const stillStarted = (started: Started, { ours }: { ours: number }, isWhole: boolean): Started => (isWhole && ours ? {} : started)
 
 const KEY = 'started-shortcuts'
 

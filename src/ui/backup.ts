@@ -1,4 +1,4 @@
-export const BACKUP_FILE = 'backup.json'
+const BACKUP_FILE = 'backup.json'
 
 /**
  * Hands the backup to the iPhone's share menu, where Save to Files puts it in the Traces folder. A web page can't

@@ -1,11 +1,11 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { addDays, formatDay, startOfDay, toDayKey } from '../src/data/dates'
 import { parseCalendar, parsePlaces } from '../src/data/parse'
 import { makeSample } from '../src/data/sample'
 import type { Dataset } from '../src/data/types'
 import { buildModel } from '../src/model'
 import { lastSeen, tellDay } from '../src/stats/day'
-import { daysAt, diaryOf, eventsFound, findDays, tellTrip, tripTitle } from '../src/stats/diary'
+import { daysAt, eventsFound, findDays, tellTrip, tripTitle } from '../src/stats/diary'
 import { mapBubbles } from '../src/stats/mapData'
 import { listed } from '../src/ui/format'
 import { plain } from './madeUp'
@@ -38,7 +38,7 @@ const data = dataset({
   tripNames: [{ day: '2026-03-06', name: 'Weekend with Lena' }],
 })
 const model = buildModel(data)!
-const diary = diaryOf(model)
+const diary = model.diary()
 const on = (day: string) => diary.find(d => d.day === day)!
 const found = (text: string) => findDays(diary, text).map(d => d.day)
 
@@ -187,4 +187,54 @@ it('writes the start of a day with the time zone of this phone', () => {
     const start = new Date(startOfDay(day))
     expect([toDayKey(start), start.getHours(), start.getMinutes()]).toEqual([day, 0, 0])
   }
+})
+
+describe('a search', () => {
+  const at = (...lines: string[]) => parsePlaces(lines.join('\n'), 'log').points
+  const daysFor = (part: Partial<Dataset>, text: string) => findDays(buildModel(dataset(part))!.diary(), text).map(d => d.day)
+
+  it('finds every town of a day, also when they all belong to one city', () => {
+    const points = at('2026-03-04T08:00:00Z | 48.0850 | 16.2830 | Mödling', '2026-03-04T12:00:00Z | 48.2082 | 16.3738 | Vienna', '2026-03-04T18:00:00Z | 48.1200 | 16.3200 | Vösendorf', '2026-03-05T12:00:00Z | 48.2082 | 16.3738 | Vienna')
+    expect([daysFor({ points }, 'mödling'), daysFor({ points }, 'vosendorf'), daysFor({ points }, 'vienna')]).toEqual([['2026-03-04'], ['2026-03-04'], ['2026-03-05', '2026-03-04']])
+  })
+
+  it('looks for a small word or a sign when there is nothing else', () => {
+    const dayNotes = [{ day: '2026-03-04', note: 'Off to the lake' }, { day: '2026-03-05', note: 'Fish & chips' }, { day: '2026-03-06', note: 'Rain' }]
+    const days = [{ date: '2026-03-04', steps: 1 }, { date: '2026-03-05', steps: 1 }, { date: '2026-03-06', steps: 1 }]
+    expect([daysFor({ days, dayNotes }, 'the'), daysFor({ days, dayNotes }, '&'), daysFor({ days, dayNotes }, 'to the lake')]).toEqual([['2026-03-04'], ['2026-03-05'], ['2026-03-04']])
+  })
+
+  it('reads the year of a date, and which number is the month where only one can be', () => {
+    const days = ['2024-12-31', '2025-12-31'].map(date => ({ date, steps: 1 }))
+    for (const text of ['31.12.2025', '12/31/2025', '31.12.25', '2025-12-31', '(31.12.2025)']) expect([text, daysFor({ days }, text)]).toEqual([text, ['2025-12-31']])
+    expect(daysFor({ days }, '31.12.')).toHaveLength(2)
+  })
+
+  it('finds an area by the name it was given, and by its town', () => {
+    const points = parsePlaces('2026-03-04T09:00:00Z | 47.0707 | 15.4395 | Graz\n2026-03-05T09:00:00Z | 48.2082 | 16.3738 | Vienna', 'log').points
+    const areaNames = [{ id: 'g', lat: 47.0707, lon: 15.4395, name: 'Grandma' }]
+    for (const text of ['grandma', 'graz', '“Grandma”']) expect([text, daysFor({ points, areaNames }, text)]).toEqual([text, ['2026-03-04']])
+  })
+
+  it('names the event that a number stands in', () => {
+    const events = [{ key: 'a', day: '2026-03-04', start: '2026-03-04T18:00:00', end: '2026-03-04T19:00:00', title: 'Run, 10.5 km', allDay: false, savedAt: '2026-03-04T20:00:00Z' }, { key: 'b', day: '2026-03-04', start: '2026-03-04T20:00:00', end: '2026-03-04T21:00:00', title: 'Open 24/7', allDay: false, savedAt: '2026-03-04T20:00:00Z' }]
+    const [day] = findDays(buildModel(dataset({ events, days: [{ date: '2026-03-04', steps: 1 }] }))!.diary(), '24/7')
+    expect(eventsFound(day!, '24/7')).toEqual(['Open 24/7'])
+    // "in" is part of neither, and would be part of a dinner.
+    expect(eventsFound({ ...day!, events: ['Dinner'] }, 'in 24/7')).toEqual([])
+  })
+
+  it('reads 5/9 as the phone writes it', async () => {
+    const { DateTimeFormat } = Intl
+    const days = [{ day: '2026-09-05' }, { day: '2026-05-09' }].map(d => ({ ...d, areas: [], places: [], photos: 0, events: [], specials: [], search: '' }))
+    const read = async (language: string) => {
+      vi.resetModules()
+      vi.stubGlobal('Intl', { ...Intl, DateTimeFormat: function (own?: string, options?: Intl.DateTimeFormatOptions) { return new DateTimeFormat(own ?? language, options) } })
+      const { findDays: find } = await import('../src/stats/diary')
+      vi.unstubAllGlobals()
+      return find(days, '5/9/2026').map(d => d.day)
+    }
+    expect(await read('en-GB')).toEqual(['2026-09-05'])
+    expect(await read('en-US')).toEqual(['2026-05-09'])
+  })
 })

@@ -1,5 +1,6 @@
 import { listed } from '../ui/format'
 import { isIsoDate } from './dates'
+import { counted } from '../ui/format'
 import type { AreaName, Backup, DayMark, DayNote, Entries, PlaceKind, TripName } from './types'
 
 /** Written into every backup, so a file from another app is never taken for one. */
@@ -24,12 +25,14 @@ export function nameWithKind(name: string, before: PlaceKind | undefined, after:
   return after && (!name || saysKind) ? KIND_NAMES[after] : name
 }
 
+/** The kind of a place, unless its name already says it. */
+export const kindBeside = ({ name, kind }: { name: string; kind?: PlaceKind }) =>
+  kind && KIND_NAMES[kind].toLowerCase() !== name.toLowerCase() ? KIND_NAMES[kind] : undefined
+
 export const MARK_NAMES: Record<DayMark, string> = { holiday: 'Holiday', leave: 'Leave', sick: 'Sick' }
 export const MARKS = Object.keys(MARK_NAMES) as DayMark[]
 
 export const noEntries = (): Entries => ({ areaNames: [], spotNames: [], dayNotes: [], tripNames: [] })
-
-const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString()} ${n === 1 ? one : many}`
 
 /** Each name, note and mark counts once, and so does the home city. */
 export function countEntries(e: Entries) {
@@ -43,12 +46,12 @@ export function describeEntries(e: Entries) {
   const notes = e.dayNotes.filter(d => d.note).length
   const marks = e.dayNotes.filter(d => d.mark).length
   return listed([
-    e.spotNames.length > 0 && plural(e.spotNames.length, 'place name'),
-    e.areaNames.length > 0 && plural(e.areaNames.length, 'area name'),
+    e.spotNames.length > 0 && counted(e.spotNames.length, 'place name'),
+    e.areaNames.length > 0 && counted(e.areaNames.length, 'area name'),
     e.home && 'your home city',
-    notes > 0 && plural(notes, 'note'),
-    marks > 0 && plural(marks, 'marked day'),
-    e.tripNames.length > 0 && plural(e.tripNames.length, 'trip name'),
+    notes > 0 && counted(notes, 'note'),
+    marks > 0 && counted(marks, 'marked day'),
+    e.tripNames.length > 0 && counted(e.tripNames.length, 'trip name'),
   ].filter(t => typeof t === 'string'))
 }
 
@@ -101,7 +104,7 @@ export function parseBackup(text: string): { backup?: Backup; problems: string[]
     return { problems: ['This file is not a backup from this app, so it was not used.'] }
   }
   if (typeof raw.version !== 'number' || raw.version > VERSION) {
-    return { problems: ['This backup comes from a newer version of the app. Close the app completely, open it again, and load the folder once more.'] }
+    return { problems: ['This backup comes from a newer version of Traces. Update Traces under About Traces in the Data tab, then load the folder again.'] }
   }
   let skipped = 0
   const all = <T>(list: unknown, read: (v: unknown) => T | undefined): T[] => {
@@ -120,14 +123,5 @@ export function parseBackup(text: string): { backup?: Backup; problems: string[]
     tripNames: all(raw.trips, readTrip),
     // Backups from 23 and 24 December 2026 can also have `hidden`, for an option that is gone. It is left alone.
   }
-  return { backup, problems: skipped ? [`${plural(skipped, 'entry', 'entries')} could not be read and ${skipped === 1 ? 'was' : 'were'} skipped.`] : [] }
-}
-
-/**
- * Whether a backup should replace the entries on this device. Only when they are older than the backup, so a change made
- * since is never undone. Entries from before backups existed carry no time, so they are only replaced when there are none.
- */
-export function shouldRestore(backupSavedAt: string, changedAt: string | undefined, localCount: number) {
-  if (changedAt) return Date.parse(backupSavedAt) > Date.parse(changedAt)
-  return localCount === 0
+  return { backup, problems: skipped ? [`${counted(skipped, 'entry', 'entries')} could not be read and ${skipped === 1 ? 'was' : 'were'} skipped.`] : [] }
 }

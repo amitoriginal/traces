@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { createContext, useSyncExternalStore } from 'react'
+import { createContext } from 'react'
 import { db, readStored, type Stored } from '../data/db'
+import { makeStore, useStore } from './store'
 
 /**
  * What is stored next to the data itself. It is read once for the whole app and kept up to date. If each page read it on
@@ -17,20 +18,12 @@ const NOTHING: Stored = { files: [], filesGone: false, skipped: [] }
 
 export const StoredHere = createContext<Stored>(NOTHING)
 
-let held = false
-const listeners = new Set<() => void>()
-db.on('blocked', () => {
-  held = true
-  // A moment later, outside of what the database is doing right now.
-  listeners.forEach(tell => setTimeout(tell))
-})
-const subscribe = (tell: () => void) => {
-  listeners.add(tell)
-  return () => { listeners.delete(tell) }
-}
+const held = makeStore(false)
+// A moment later, outside of what the database is doing right now.
+db.on('blocked', () => { setTimeout(held.set, 0, true) })
 
 /**
  * Whether another window with an older version keeps the storage from being opened. An open window lets go by itself, but not
  * one that the browser has put to sleep. Once it is closed, the app goes on by itself.
  */
-export const useHeldElsewhere = () => useSyncExternalStore(subscribe, () => held)
+export const useHeldElsewhere = () => useStore(held)

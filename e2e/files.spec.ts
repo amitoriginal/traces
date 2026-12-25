@@ -1,0 +1,138 @@
+import { cpSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { expect, FOLDER, test } from './app'
+
+const files = readdirSync(FOLDER).length
+
+test('the folder takes the place of the made-up person, and a second time only news are read', async ({ app, page }) => {
+  await app.open()
+  await app.load()
+  await expect(app.notice).toContainText(`Read ${files} files`)
+  await expect(page.locator('.tag')).toHaveCount(0)
+  await expect(app.row('Loaded files')).toContainText(`${files} files`)
+  await app.button('Close').tap()
+  await app.load()
+  await expect(app.notice).toContainText(`Nothing new. ${files} files had not changed since the last load.`)
+})
+
+test('a file that can’t be read is named, and the others still count', async ({ app, page }, info) => {
+  const folder = info.outputPath('Traces')
+  cpSync(FOLDER, folder, { recursive: true })
+  writeFileSync(join(folder, 'health-2026-12-09.txt'), 'steps\nyesterday\n4000\n')
+  await app.open()
+  await app.load(folder)
+  await expect(app.notice).toContainText('1 file had a problem')
+  await app.dataPage('Loaded files')
+  await expect(page.locator('main .card').first()).toContainText('health-2026-12-09.txt')
+  await app.tab('Diary')
+  await expect(page.locator('.day-row').first()).toBeVisible()
+})
+
+test('says that no more places are saved, although photos still come with one', async ({ app, page }, info) => {
+  const folder = info.outputPath('Traces')
+  cpSync(FOLDER, folder, { recursive: true })
+  const places = join(folder, 'places-2026-12.txt')
+  writeFileSync(places, readFileSync(places, 'utf8').split(/\r?\n/).filter(line => line < '2026-12-11').join('\n'))
+  writeFileSync(join(folder, 'photos-2026-12-17.txt'), [11, 12, 13, 14, 15, 16].map(day => `2026-12-${day}T12:00:00 | 52.36800 | 4.90421`).join('\n'))
+  await app.open()
+  await app.load(folder)
+  await expect(page.locator('.catch-up')).toContainText(/No place was saved after Thu,? (10 Dec|Dec 10)\./)
+  await expect(page.getByRole('link', { name: 'Open Save places' })).toHaveAttribute('href', 'shortcuts://open-shortcut?name=Save%20places')
+  await expect(page.locator('.coverage > div').filter({ hasText: 'Places' })).toContainText(/\d+ days missing/)
+})
+
+test('a week after the folder was loaded, nothing is called missing that may lie there already', async ({ app, page }) => {
+  await app.open()
+  await app.load()
+  await page.clock.setFixedTime(new Date('2026-12-24T10:00:00+01:00'))
+  await page.reload()
+  await app.tab('Data')
+  await expect(page.locator('.catch-up')).toContainText('Steps are missing after')
+  await expect(page.locator('.catch-up')).not.toContainText(/Screen time|place/)
+})
+
+test('after a long break, the box still says what to run once its button was tapped', async ({ app, page }) => {
+  await page.clock.setFixedTime(new Date('2027-03-05T10:00:00+01:00'))
+  await app.open()
+  await app.load()
+  // No browser here has the Shortcuts app.
+  await page.evaluate(() => { addEventListener('click', event => { if ((event.target as Element).closest('a[href^="shortcuts:"]')) event.preventDefault() }, true) })
+  const box = page.locator('.catch-up')
+  await expect(box).toContainText('That is too long ago for Save steps. Run Save steps year for 2026, then for 2027.')
+  await expect(box).toContainText('so run Save photos year from 2026-12-16 as well.')
+  await box.getByRole('link', { name: 'Run Save steps year' }).tap()
+  await box.getByRole('link', { name: 'Run Save photo places' }).tap()
+  await expect(box).toContainText('Run Save steps year for 2026, then for 2027. Once Save steps year is done, load the Traces folder')
+  await expect(box).toContainText('so run Save photos year from 2026-12-16 as well. Once Save photo places is done, load the Traces folder')
+})
+
+test('a single file leaves the others in the list', async ({ app, page }) => {
+  await app.open()
+  await app.load()
+  await app.dataPage('Loaded files')
+  const picker = page.waitForEvent('filechooser')
+  await app.button('Choose single files').tap()
+  await (await picker).setFiles(join(FOLDER, 'places-2026-12.txt'))
+  await expect(app.notice).toContainText(/Read 1 file:|Nothing new\./)
+  await expect(page.getByRole('heading', { name: `${files} loaded files` })).toBeVisible()
+})
+
+test('Safari is told that only the Home Screen keeps everything', async ({ app, page }) => {
+  const hint = page.getByText('First put Traces on the Home Screen.')
+  await app.open()
+  await app.tab('Data')
+  await expect(app.button('Load Traces folder')).toBeVisible()
+  await expect(hint).toHaveCount(0)
+  for (const [standalone, count] of [[false, 1], [true, 0]] as const) {
+    await page.addInitScript(is => { Object.defineProperty(navigator, 'standalone', { configurable: true, value: is }) }, standalone)
+    await page.reload()
+    await expect(app.button('Load Traces folder')).toBeVisible()
+    await expect(hint).toHaveCount(count)
+  }
+})
+
+test('a double tap on Delete only asks', async ({ app, page }) => {
+  await app.open()
+  await app.load()
+  await app.dataPage('About Traces')
+  await page.evaluate(() => {
+    const press = () => [...document.querySelectorAll('button')].findLast(b => /^Delete/.test(b.textContent ?? ''))?.click()
+    // The second tap comes the moment the question is there. After a time, it could be late on a slow computer.
+    new MutationObserver((_, watcher) => {
+      if (![...document.querySelectorAll('button')].some(b => b.textContent === 'Delete everything')) return
+      watcher.disconnect()
+      press()
+    }).observe(document.body, { subtree: true, childList: true })
+    press()
+  })
+  await expect(app.button('Delete everything')).toBeVisible()
+  // Long enough for everything to be gone.
+  await page.waitForTimeout(900)
+  await expect(page.getByText('Traces deleted everything')).toHaveCount(0)
+  await app.tab('Diary')
+  await expect(page.locator('.day-row').first()).toBeVisible()
+  await expect(page.locator('.tag')).toHaveCount(0)
+})
+
+test('deleting takes everything away after a question', async ({ app, page }) => {
+  await app.open()
+  await app.load()
+  await app.writeNote('Snow at last')
+  await app.dataPage('About Traces')
+  await app.button('Delete all data').tap()
+  const answer = page.locator('main').getByRole('button', { name: /^Delete/ }).last()
+  // The answer only counts after a moment, so a double tap can't give it by accident.
+  await expect(async () => {
+    // On a slow computer it can be gone already, and the words come a moment later.
+    if (await answer.isVisible()) await answer.tap({ timeout: 1000 })
+    await expect(page.getByText('Traces deleted everything')).toBeVisible({ timeout: 1000 })
+  }).toPass({ timeout: 15_000 })
+  await app.tab('Diary')
+  await expect(page.locator('.tag')).toHaveText('Sample')
+  // The made-up person would hide a note that is still there. With files of one's own, it would show again.
+  await app.load()
+  await app.tab('Day')
+  await expect(app.button('Add a note')).toBeVisible()
+  await app.tab('Diary')
+  await expect(page.getByText('Snow at last')).toHaveCount(0)
+})

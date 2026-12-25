@@ -1,22 +1,17 @@
 import type { MouseEvent } from 'react'
-import { addDays, formatClock, formatDay, isWeekend } from '../data/dates'
+import { addDays, DAY_MINUTES, formatClock, formatDay, isWeekend } from '../data/dates'
 import type { DayKey } from '../data/types'
 import { partsWithin, startOf, type Part } from '../stats/cities'
-import { DAY_MINUTES } from '../stats/day'
+import { Hours } from '../ui/parts'
 
 const WEEK_MINUTES = 7 * DAY_MINUTES
 const DAYS = [0, 1, 2, 3, 4, 5, 6]
 
 /** Time from left to right. A city fills the height, and the way between two is a thin line, so it needs no color to be told apart. */
-export const Strip = ({ parts, span = DAY_MINUTES }: { parts: Part[]; span?: number }) => (
+const Strip = ({ parts, span = DAY_MINUTES }: { parts: Part[]; span?: number }) => (
   <div className="strip">
     {parts.map(p => <i key={`${p.from}-${p.where}`} className={p.where} style={{ left: `${(p.from / span) * 100}%`, width: `calc(${((p.to - p.from) / span) * 100}% - 1px)` }} />)}
   </div>
-)
-
-/** The hours below a day. */
-export const Hours = () => (
-  <div className="hours" aria-hidden="true">{[0, 6, 12, 18].map(h => <em key={h} style={{ left: `${(h / 24) * 100}%` }}>{formatClock(h * 60)}</em>)}</div>
 )
 
 /** One line for each week, from Monday to Sunday, the newest on top. A tap chooses the closest one. */
@@ -33,10 +28,10 @@ export function WeekLines({ weeks, parts, chosen, onChoose }: { weeks: DayKey[];
   return (
     // Hidden from screen readers, because the buttons and the days below say the same one week at a time.
     <div className={`week-lines${weeks.length > 27 ? ' thin' : weeks.length > 14 ? ' slim' : ''}`} onClick={choose} aria-hidden="true">
-      <div className="week-days"><span />{DAYS.map(d => <span key={d} data-short={formatDay(addDays(weeks[0], d), { weekday: 'narrow' })}>{formatDay(addDays(weeks[0], d), { weekday: 'short' })}</span>)}</div>
+      <div className="week-days"><span />{DAYS.map(d => <span key={d} data-short={formatDay(addDays(weeks[0]!, d), { weekday: 'narrow' })}>{formatDay(addDays(weeks[0]!, d), { weekday: 'short' })}</span>)}</div>
       {weeks.map((week, i) => (
         <div key={week} data-week={week} className={week === chosen ? 'chosen' : undefined}>
-          <span>{(i === 0 || month(week) !== month(weeks[i - 1])) && <em>{month(week)}</em>}</span>
+          <span>{(i === 0 || month(week) !== month(weeks[i - 1]!)) && <em>{month(week)}</em>}</span>
           <Strip parts={partsWithin(parts, startOf(week), startOf(week) + WEEK_MINUTES)} span={WEEK_MINUTES} />
         </div>
       ))}

@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "test": "vitest run",
-    "lint": "oxlint",
+    "test:browser": "playwright test",
+    "lint": "oxlint --deny-warnings",
     "preview": "vite preview",
     "phone": "npm run build && vite preview --host --port 5190 --strictPort"
   },
@@ -22,12 +23,14 @@
     "world-atlas": "^2.0.2"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.0",
     "@types/geojson": "^7946.0.16",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@types/topojson-client": "^3.1.5",
-    "@vitejs/plugin-react": "^6.3.1",
+    "@vitejs/plugin-react": "~6.3.1",
     "fake-indexeddb": "^6.2.9",
     "oxlint": "^1.97.0",
     "typescript": "~7.0.2",

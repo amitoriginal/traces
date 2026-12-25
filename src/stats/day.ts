@@ -1,12 +1,16 @@
-import { addDays, minutesOf } from '../data/dates'
+import { addDays, DAY_MINUTES, minutesOf } from '../data/dates'
 import type { CalendarEvent, Dataset, DayKey, DayRecord, PlacePoint, ScreenRecord } from '../data/types'
-import { formatDuration } from '../ui/format'
+import { distanceKm } from '../data/parse'
+import { counted, formatDuration } from '../ui/format'
 import { momentsOf } from './moments'
 import type { Spot } from './spots'
 
-export const DAY_MINUTES = 1440
+/** A photo this far from the last save was taken somewhere else, also when both are a little off. */
+const ELSEWHERE_KM = 0.5
 /** Hours with less screen time than this stay out of the list, or it would be mostly noise. */
 const BUSY_HOUR_SECONDS = 20 * 60
+/** After this many minutes with little on the screen, or without a photo, a new row begins. One quiet hour doesn't end one. */
+const PAUSE = 120
 
 export interface Stop {
   spot: Spot
@@ -81,8 +85,6 @@ function onScreen(records: ScreenRecord[], from: number, until: number): Entry {
   }
 }
 
-/** After this many minutes with little on the screen, a new stretch begins. One quiet hour doesn't end one. */
-const PAUSE = 120
 
 /**
  * Hours on screen that follow each other are told as one stretch, up to the next place, photo or moment, or to a longer
@@ -107,11 +109,18 @@ export function tellDay(data: DaySource, day: DayKey, spots: Map<string, Spot>, 
   const events = dayEvents.filter(e => !e.allDay).map(e => eventTimes(e, day)).sort((a, b) => a.from - b.from)
   const entries: Entry[] = []
 
+  // Two saves at one place mean that the time between them was spent there, unless a photo says otherwise.
   const stops: Stop[] = []
-  for (const p of points.filter(p => p.source !== 'photo')) {
+  let left = false
+  for (const p of points) {
     const last = stops.at(-1)
-    if (last && last.spot.id === p.spot.id) last.to = p.minute
+    if (p.source === 'photo') {
+      if (last && distanceKm(last.lat, last.lon, p.lat, p.lon) > ELSEWHERE_KM) left = true
+      continue
+    }
+    if (last && last.spot.id === p.spot.id && !left) last.to = p.minute
     else stops.push({ spot: p.spot, lat: p.lat, lon: p.lon, from: p.minute, to: p.minute })
+    left = false
   }
   stops.forEach((s, i) => {
     const here = points.filter(p => p.source !== 'photo' && p.minute >= s.from && p.minute <= s.to)
@@ -125,15 +134,25 @@ export function tellDay(data: DaySource, day: DayKey, spots: Map<string, Spot>, 
     })
   })
 
-  const groups: (Stop & { count: number })[] = []
-  for (const p of points.filter(p => p.source === 'photo')) {
+  // Photos of a walk come from many places without a name, and a row for each would say the same words again and again.
+  const groups: (Stop & { count: number; spots: Set<string> })[] = []
+  let saved = false
+  for (const p of points) {
+    if (p.source !== 'photo') {
+      saved = true
+      continue
+    }
     const last = groups.at(-1)
-    if (last && last.spot.id === p.spot.id && p.minute - last.to <= 60) [last.to, last.count] = [p.minute, last.count + 1]
-    else groups.push({ spot: p.spot, lat: p.lat, lon: p.lon, from: p.minute, to: p.minute, count: 1 })
+    const again = last && (last.spot.id === p.spot.id ? p.minute - last.to <= 60 : !saved && !last.spot.named && last.spot.name === p.spot.name && p.minute - last.to <= PAUSE)
+    if (again) {
+      [last.to, last.count] = [p.minute, last.count + 1]
+      last.spots.add(p.spot.id)
+    } else groups.push({ spot: p.spot, lat: p.lat, lon: p.lon, from: p.minute, to: p.minute, count: 1, spots: new Set([p.spot.id]) })
+    saved = false
   }
   groups.forEach((g, i) => entries.push({
     id: `photos-${i}`, kind: 'photos', minute: g.from, until: g.to > g.from ? g.to : undefined,
-    title: g.count === 1 ? '1 photo' : `${g.count} photos`, detail: g.spot.name, spot: g.spot, at: { lat: g.lat, lon: g.lon },
+    title: counted(g.count, 'photo'), detail: g.spots.size > 1 ? g.spot.name.replace(/^Place /, `${g.spots.size} places `) : g.spot.name, spot: g.spot, at: { lat: g.lat, lon: g.lon },
   }))
 
   events.forEach((e, i) => entries.push({ id: `event-${i}`, kind: 'event', minute: e.from, until: e.to > e.from ? e.to : undefined, title: e.title }))
@@ -142,7 +161,7 @@ export function tellDay(data: DaySource, day: DayKey, spots: Map<string, Spot>, 
   moments.forEach((m, i) => entries.push({ id: `moment-${i}`, kind: 'moment', ...m, until: m.until !== undefined && m.until > m.minute ? m.until : undefined }))
 
   const withHours = screen.filter(r => r.byHour)
-  const hourly = withHours.length ? Array.from({ length: 24 }, (_, h) => withHours.reduce((sum, r) => sum + r.byHour![h], 0)) : undefined
+  const hourly = withHours.length ? Array.from({ length: 24 }, (_, h) => withHours.reduce((sum, r) => sum + r.byHour![h]!, 0)) : undefined
   hourly?.forEach((seconds, h) => {
     if (seconds >= BUSY_HOUR_SECONDS) entries.push(onScreen(withHours, h * 60, h * 60 + 60))
   })

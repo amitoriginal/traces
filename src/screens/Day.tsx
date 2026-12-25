@@ -1,24 +1,24 @@
-import { lazy, Suspense, useCallback, useMemo, useRef, useState, type ReactNode } from 'react'
-import { formatClock, formatDay, startOfDay } from '../data/dates'
+import { useMemo, useRef, useState, type ReactNode } from 'react'
+import { DAY_MINUTES, formatClock, formatDay, startOfDay } from '../data/dates'
 import { markDay, nameSpot, nameTrip, writeNote } from '../data/db'
-import { KIND_NAMES, MARK_NAMES, MARKS } from '../data/entries'
+import { kindBeside, MARK_NAMES, MARKS } from '../data/entries'
 import type { DayKey, DayMark } from '../data/types'
 import type { Model } from '../model'
-import { DAY_MINUTES, lastSeen, tellDay, type DayStory, type Entry, type EntryKind } from '../stats/day'
+import { lastSeen, tellDay, type DayStory, type Entry, type EntryKind } from '../stats/day'
 import { tripTitle } from '../stats/diary'
 import type { Special } from '../stats/special'
 import { Calendar } from '../ui/Calendar'
 import { Star } from '../ui/DayRow'
-import { formatCount, formatDuration, formatTripDays } from '../ui/format'
+import { formatCount, formatDuration, formatKm, formatTripDays } from '../ui/format'
+import { glideTo } from '../ui/glide'
 import { useKept } from '../ui/kept'
+import { DayMap } from '../ui/Maps'
 import { NameForm, NoteForm } from '../ui/NameForm'
 import { OnThisDay } from '../ui/OnThisDay'
-import { Arrow, Chevron, Select } from '../ui/parts'
+import { Arrow, Chevron, Facts, Hours, Select } from '../ui/parts'
 import { Replay, useReplay } from '../ui/Replay'
 import { runShortcut, SHOW_PHOTOS } from '../ui/shortcuts'
 import { Stage } from '../ui/Stage'
-
-const DayMap = lazy(() => import('../map/DayMap'))
 
 const KIND_COLORS: Record<EntryKind, string> = { moment: 'var(--moments)', stop: 'var(--places)', event: 'var(--events)', photos: 'var(--photos)', screen: 'var(--screen)' }
 const PLAY_STEP = 10
@@ -40,17 +40,17 @@ function Lanes({ story, minute }: { story: DayStory; minute: number }) {
   return (
     <div className="lanes" aria-hidden="true">
       {lanes.map(l => <div key={l.name} className="lane"><span>{l.name}</span><div>{l.parts}<b style={{ left: percent(minute) }} /></div></div>)}
-      <div className="lane hours"><span /><div>{[0, 6, 12, 18].map(h => <em key={h} style={{ left: percent(h * 60) }}>{formatClock(h * 60)}</em>)}</div></div>
+      <div className="lane"><span /><Hours /></div>
     </div>
   )
 }
 
 /** The day in numbers, and the way to its photos. Nothing at all for a day without either. */
-function Facts({ story, withPhotos }: { story: DayStory; withPhotos: boolean }) {
+function DayFacts({ story, withPhotos }: { story: DayStory; withPhotos: boolean }) {
   const { record, screenSeconds, weather, photos } = story
   const facts = [
     record?.steps !== undefined && [formatCount(record.steps), record.inProgress ? 'steps so far' : 'steps'],
-    record?.distanceKm !== undefined && [`${record.distanceKm.toFixed(1)} km`, 'on foot'],
+    record?.distanceKm !== undefined && [formatKm(record.distanceKm), 'on foot'],
     screenSeconds !== undefined && [formatDuration(screenSeconds), 'on screen'],
     photos > 0 && [formatCount(photos), photos === 1 ? 'photo' : 'photos'],
     weather !== undefined && [weather, 'weather'],
@@ -58,7 +58,7 @@ function Facts({ story, withPhotos }: { story: DayStory; withPhotos: boolean }) 
   if (!facts.length && !story.allDay.length && !withPhotos) return null
   return (
     <section className="card">
-      {facts.length > 0 && <dl className="facts">{facts.map(([value, label]) => <div key={label}><dd>{value}</dd><dt>{label}</dt></div>)}</dl>}
+      {facts.length > 0 && <Facts facts={facts} />}
       {story.allDay.length > 0 && <p className="card-note">All day: {story.allDay.join(', ')}</p>}
       {withPhotos && <a className="button wide" href={runShortcut(SHOW_PHOTOS, startOfDay(story.day))}>Open Photos at this day</a>}
     </section>
@@ -76,12 +76,6 @@ function Different({ specials }: { specials: Special[] }) {
       </ul>
     </section>
   )
-}
-
-/** The kind of a place, unless its name already says it. */
-function kindOf({ kind, spot }: Entry) {
-  const name = kind === 'stop' && spot?.kind ? KIND_NAMES[spot.kind] : undefined
-  return name && name.toLowerCase() !== spot!.name.toLowerCase() ? name : undefined
 }
 
 /** What the person wrote about this day, how they marked it, and the trip it belongs to. */
@@ -113,7 +107,7 @@ function DayNotes({ model, day, onTrip }: { model: Model; day: DayKey; onTrip: (
             <span><b>{tripTitle(trip, model)}</b><small className="small">{trip.from === trip.to ? 'A trip of one day' : `Trip, ${formatTripDays(trip)}`}</small></span>
             {editable && !naming && <button className="text-button" onClick={() => setNaming(true)}>{trip.name ? 'Rename' : 'Name this trip'}</button>}
           </div>
-          {naming && <NameForm current={trip.name ?? ''} placeholder="Goa, March" label="Name of the trip" onSave={name => nameTrip(trip, name)} onDone={() => setNaming(false)} />}
+          {naming && <NameForm current={trip.name ?? ''} placeholder="Paris, March" label="Name of the trip" onSave={name => nameTrip(trip, name)} onDone={() => setNaming(false)} />}
           {trip.from !== trip.to && <button className="text-button" onClick={() => onTrip(day)}>See the whole trip</button>}
         </div>
       )}
@@ -136,7 +130,7 @@ function Row({ entry, later, onChoose, naming, onName, canName }: {
       <div>
         <button className="plain-row" onClick={onChoose}>
           <h3>{entry.title}</h3>
-          <span className="small">{[entry.until !== undefined && `until ${formatClock(entry.until)}`, kindOf(entry), entry.detail].filter(Boolean).join(' · ')}</span>
+          <span className="small">{[entry.until !== undefined && `until ${formatClock(entry.until)}`, entry.kind === 'stop' && entry.spot && kindBeside(entry.spot), entry.detail].filter(Boolean).join(' · ')}</span>
         </button>
         {canName && entry.spot && !naming && <button className="text-button" onClick={() => onName(true)}>{entry.spot.named ? 'Rename' : 'Name this place'}</button>}
         {naming && entry.spot && <NameForm current={entry.spot.named ? entry.spot.name : ''} currentKind={entry.spot.kind} withKind onSave={(name, kind) => nameSpot(entry.spot!, name, kind)} onDone={() => onName(false)} />}
@@ -168,10 +162,10 @@ export function Day({ model, day, today, onDay, onOpen, onTrip, notes }: {
   const [choosing, setChoosing] = useState(false)
   // The pressed day disappears with the calendar, so the date takes over. Otherwise VoiceOver starts again at the top.
   const title = useRef<HTMLButtonElement>(null)
-  const closeCalendar = useCallback((refocus: boolean) => {
+  const closeCalendar = (refocus: boolean) => {
     setChoosing(false)
     if (refocus) title.current?.focus({ preventScroll: true })
-  }, [])
+  }
   const withMap = useMemo(() => new Set(data.points.map(p => p.day)), [data])
 
   // Another day starts afresh, wherever it was chosen.
@@ -191,11 +185,7 @@ export function Day({ model, day, today, onDay, onOpen, onTrip, notes }: {
   const specials = useMemo(() => model.diary().find(d => d.day === day)?.specials ?? [], [model, day])
   const hasAnything = story.entries.length > 0 || story.record || story.screenSeconds !== undefined || story.allDay.length > 0
 
-  const map = story.route.length > 0 && (
-    <Suspense fallback={<div className="map"><p className="map-message">Opening the map…</p></div>}>
-      <DayMap story={story} minute={minute} focus={focus} />
-    </Suspense>
-  )
+  const map = story.route.length > 0 && <DayMap story={story} minute={minute} focus={focus} />
   const dates = (
     <>
       <div className="day-picker glass">
@@ -214,19 +204,19 @@ export function Day({ model, day, today, onDay, onOpen, onTrip, notes }: {
     <>
       <Stage map={map || undefined} top={dates}>
         {!map && <p className="small">{hasAnything ? 'No places were saved on this day, so there is no map.' : 'Nothing was saved on this day.'}</p>}
-        {story.entries.length > 0 && <Replay replay={replay} beginning={story.entries[0].minute - 30} what="day" say={formatClock} />}
+        {story.entries.length > 0 && <Replay replay={replay} beginning={story.entries[0]!.minute - 30} what="day" say={formatClock} />}
         {hasAnything && <Lanes story={story} minute={minute} />}
         {minute < DAY_MINUTES && <p className="card-note">{lastSeen(story, minute, formatClock)}</p>}
       </Stage>
       {notes}
-      {today && <OnThisDay key={today} model={model} date={today} onDay={onOpen} />}
+      {today && <OnThisDay key={`memories of ${today}`} model={model} date={today} onDay={onOpen} />}
 
-      {!hasAnything && <DayNotes key={day} model={model} day={day} onTrip={onTrip} />}
+      {!hasAnything && <DayNotes key={`notes of ${day}`} model={model} day={day} onTrip={onTrip} />}
       {hasAnything && (
         <>
-          <Facts story={story} withPhotos={!data.isSample} />
+          <DayFacts story={story} withPhotos={!data.isSample} />
           <Different specials={specials} />
-          <DayNotes key={day} model={model} day={day} onTrip={onTrip} />
+          <DayNotes key={`notes of ${day}`} model={model} day={day} onTrip={onTrip} />
 
           {story.entries.length > 0 && (
             <section className="card">
@@ -247,7 +237,7 @@ export function Day({ model, day, today, onDay, onOpen, onTrip, notes }: {
                     onChoose={() => {
                       replay.moveTo(e.minute)
                       if (e.at) setFocus({ ...e.at })
-                      scrollTo({ top: 0, behavior: 'smooth' })
+                      glideTo(0)
                     }}
                   />
                 ))}
@@ -263,7 +253,7 @@ export function Day({ model, day, today, onDay, onOpen, onTrip, notes }: {
           )}
         </>
       )}
-      {!today && <OnThisDay key={day} model={model} date={day} withOrdinary onDay={onOpen} />}
+      {!today && <OnThisDay key={`memories of ${day}`} model={model} date={day} withOrdinary onDay={onOpen} />}
     </>
   )
 }

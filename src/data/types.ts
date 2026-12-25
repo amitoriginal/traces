@@ -71,7 +71,6 @@ export interface FileNote {
   kind: FileKind
   found: string
   problems: string[]
-  loadedAt: number
   /** The file's size and last change when it was read, and the reader that read it, so an unchanged file can be skipped. */
   size?: number
   modified?: number

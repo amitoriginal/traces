@@ -7,7 +7,8 @@ import { buildModel } from '../src/model'
 import { randomFrom } from '../src/stats/daily'
 import { findDays, specialFor } from '../src/stats/diary'
 import { lastLike } from '../src/stats/special'
-import { plain } from './madeUp'
+import type { NameNear } from '../src/data/cityNames'
+import { modelOf, plain } from './madeUp'
 
 const dataset = (part: Partial<Dataset>): Dataset => ({ isSample: false, days: [], points: [], screen: [], events: [], areaNames: [], spotNames: [], dayNotes: [], tripNames: [], ...part })
 
@@ -178,14 +179,14 @@ describe('places that a shortcut saves', () => {
     const cafe = { id: 'c', lat: 48.2, lon: 16.36, name: 'Café Süd' }
     const visits = run('2026-01-01', 120, (day, i) => (i % 9 === 0 ? [...stay(day), `${day}T14:00:00Z | 48.2000 | 16.3600 | Vienna`] : stay(day))).flat()
     const counted = (kind?: 'work') => Object.entries(told({ points: saves(...visits), spotNames: [HOME, { ...cafe, ...(kind ? { kind } : {}) }] })).filter(([, t]) => t.some(x => x.includes('day at Café')))
-    expect(counted()).toEqual([[addDays('2026-01-01', 81), [`10th day at Café Süd in Traces | The first of them was on ${date('2026-01-01')}`]]])
+    expect(counted()).toEqual([[addDays('2026-01-01', 81), [`10th day at Café Süd in Traces | First on ${date('2026-01-01')}`]]])
     expect(counted('work')).toEqual([])
   })
 
   it('tell the most places in one day', () => {
     const busy = (day: DayKey, places: number) => run(day, places, (_, i) => `${day}T${String(8 + i).padStart(2, '0')}:00:00Z | ${(48.2 + i * 0.01).toFixed(4)} | 16.3738 | Vienna`)
     const points = saves(...busy('2026-01-01', 7), ...run('2026-01-02', 60, day => stay(day)).flat(), ...busy('2026-03-03', 6))
-    expect(told({ points })).toEqual({ '2026-01-01': ['Most places in a day in Traces | 7 places'], '2026-03-03': [`Most places in a day since ${date('2026-01-01')} | 6 places`] })
+    expect(told({ points })).toEqual({ '2026-01-01': ['Most places in Traces | 7 places in a day'], '2026-03-03': [`Most places since ${date('2026-01-01')} | 6 places in a day`] })
   })
 
   it('tell the first weekend somewhere else, and the longest trip once it is over', () => {
@@ -201,16 +202,45 @@ describe('places that a shortcut saves', () => {
   })
 })
 
+describe('places and weekends that are no star', () => {
+  const only = (part: Partial<Dataset>, day: DayKey, word: string, near?: NameNear) => modelOf({ ...part, points: part.points ?? [] }, near).diary().find(d => d.day === day)!.specials.map(s => s.title).filter(t => t.includes(word))
+  const at = (day: DayKey, place: string) => saves(...stay(day, place))
+
+  it('calls a place by the city nearby, and says nothing of one that nobody can name', () => {
+    const near: NameNear = lat => (lat < 47.5 ? { text: 'near Graz', city: 'Graz' } : undefined)
+    const [graz, somewhere, last] = ['2026-03-07', '2026-03-10', '2026-03-12']
+    const points = [...run('2026-01-05', 60, day => at(day, VIENNA)).flat(), ...at(graz, '47.0707 | 15.4395'), ...at(somewhere, '50.9000 | 10.1000'), ...at(last, VIENNA)]
+    expect([graz, somewhere].map(day => only({ points }, day, 'New', near))).toEqual([['New in Traces: near Graz'], []])
+  })
+
+  it('says nothing about home on the first day out after many at home', () => {
+    const out = '2026-03-10'
+    const points = run('2026-01-01', 70, day => at(day, day === out ? GRAZ : VIENNA)).flat()
+    expect(only({ points, days: run('2026-01-01', 70, date => ({ date, steps: 900 })), spotNames: [HOME] }, out, 'at home')).toEqual([])
+  })
+
+  it('takes a weekend for one in a city, or away, only when both days were', () => {
+    // Twelve weeks: weekdays in Vienna, weekends in Graz, and a trip in the third week. Then one weekend of its own.
+    const sunday = addDays('2026-01-04', 77)
+    const weekend = (saturdayAt: string, sundayAt: string) => {
+      const where = (day: DayKey, i: number) => (day === addDays(sunday, -1) ? saturdayAt : day === sunday ? sundayAt : i === 16 || i === 17 ? SALZBURG : i % 7 >= 5 ? GRAZ : VIENNA)
+      return only({ points: run('2026-01-05', 84, (day, i) => at(day, where(day, i))).flat() }, sunday, 'weekend')
+    }
+    expect([weekend(VIENNA, VIENNA), weekend(LINZ, LINZ)].map(all => all.length)).toEqual([1, 1])
+    expect([weekend(VIENNA, GRAZ), weekend(LINZ, GRAZ), weekend(VIENNA, LINZ), weekend(GRAZ, GRAZ)]).toEqual([[], [], [], []])
+  })
+})
+
 describe('sleep, the car and the screen', () => {
   const night = (day: DayKey, bed: string, up: string) => [`${addDays(day, -1)}T${bed}:00Z | ${said('sleep')}`, `${day}T${up}:00Z | ${said('wake up')}`]
   const nights = (count: number) => run('2026-01-02', count, day => night(day, '22:30', '07:00')).flat()
 
   it('know the earliest morning, the latest evening and the longest night', () => {
     const early = told({ points: saves(...nights(40), ...night('2026-02-11', '22:20', '05:10')) })
-    expect(early).toEqual({ '2026-02-11': [`Up the earliest in 40 days | ${plain(formatClock(310))}`] })
+    expect(early).toEqual({ '2026-02-11': [`Earliest wake-up in 40 days | ${plain(formatClock(310))}`] })
     // Going to bed at half past one belongs to the evening before.
     const late = [`2026-02-11T01:30:00Z | ${said('sleep')}`, `2026-02-11T07:30:00Z | ${said('wake up')}`]
-    expect(told({ points: saves(...nights(40), ...late) })).toEqual({ '2026-02-10': [`To bed the latest in 40 days | ${plain(formatClock(90))}`] })
+    expect(told({ points: saves(...nights(40), ...late) })).toEqual({ '2026-02-10': [`Latest bedtime in 40 days | ${plain(formatClock(90))}`] })
     expect(told({ points: saves(...nights(40), ...night('2026-02-11', '21:30', '07:15')) })).toEqual({ '2026-02-11': ['Longest night in 40 days | 9h 45m'] })
   })
 
@@ -220,6 +250,17 @@ describe('sleep, the car and the screen', () => {
       expect(told({ points: saves(...nights(40), ...nap) }), until).toEqual({})
     }
     expect(told({ points: saves(...nights(40), ...night('2026-02-20', '22:20', '05:10')) })).toEqual({})
+  })
+
+  it('know a night by its hours, whatever sleep comes after it', () => {
+    const sleep = (from: string, until: string) => [`2026-02-11T${from}:00Z | ${said('sleep')}`, `2026-02-11T${until}:00Z | ${said('wake up')}`]
+    const early = { '2026-02-11': [`Earliest wake-up in 40 days | ${plain(formatClock(310))}`] }
+    for (const nap of [sleep('10:00', '13:00'), sleep('13:00', '14:30')]) expect(told({ points: saves(...nights(40), ...night('2026-02-11', '22:20', '05:10'), ...nap) })).toEqual(early)
+    // From five in the morning to three in the afternoon is no usual night, and no longest one.
+    expect(told({ points: saves(...nights(40), ...sleep('05:00', '15:00')) })).toEqual({})
+    // Whoever went back to sleep got up later, and nobody knows when. So that morning doesn't stand against the next one.
+    const back = [`2026-02-11T05:00:00Z | ${said('wake up')}`, `2026-02-11T05:30:00Z | ${said('sleep')}`]
+    expect(told({ points: saves(...nights(40), ...back, ...night('2026-02-12', '22:20', '05:10')) })['2026-02-12']).toEqual([`Earliest wake-up in 41 days | ${plain(formatClock(310))}`])
   })
 
   it('know the longest ride in the car, and no other connection', () => {

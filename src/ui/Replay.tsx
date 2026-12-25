@@ -42,7 +42,8 @@ export function Replay({ replay, beginning, what, say }: {
         <svg width="20" height="20" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><path d={running ? 'M4 3h3.500v12H4zM10.500 3H14v12h-3.500z' : 'M5 2.800v12.400L15 9z'} /></svg>
       </button>
       <input type="range" min={0} max={end} step={5} value={minute} onChange={e => moveTo(Number(e.target.value))} aria-label={what === 'day' ? 'Time of day' : 'Time of the trip'} aria-valuetext={shown} />
-      <output>{shown}</output>
+      {/* The slider already says it. Read out by itself, it would never stop talking while a day plays. */}
+      <output aria-live="off">{shown}</output>
     </div>
   )
 }

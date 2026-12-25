@@ -18,19 +18,23 @@ the guides, so change all three together.
 | Save calendar | `calendar-yyyy-MM-dd.txt` | Every evening, if you use the calendar | Not built. Use the guide in the app |
 | Show photos | Nothing. It opens Photos at the first picture of a day | When you tap its button on a day or a trip | Not built yet |
 
-The app runs Save steps, Save steps year, Save screen time and Show photos by their names, so they must be named exactly
-as above.
+The app runs Save steps, Save steps year, Save screen time, Save photo places and Show photos by their names, and opens Save
+places, so they must be named exactly as above.
 
 ## Making one with Siri
 
-On iOS 27, Siri makes a new shortcut from a description. Whether it can change one that exists isn't known, so start
-from a new one.
+On iOS 27, Shortcuts makes a new shortcut from a description.
 
-1. Delete the old shortcut of the same name.
-2. Give Siri the description below.
+1. If there is an old one of the same name, rename it, such as to "Save places old". It stays until the new one works.
+2. In Shortcuts, tap **+** and paste the description below into the field that asks what the shortcut should do.
 3. Check what Siri built (see below), or share the shortcut as a file and have it checked.
 4. Run it once by hand and choose **Always Allow** when asked. A shortcut that starts by itself can't ask.
-5. For one that runs by itself, open it, tap **ⓘ**, and under **Privacy** turn on **Allow Running When Locked**.
+5. For one that runs by itself, tap the arrow next to when it runs. **Automation** has to be on, and **Confirm Before
+   Run** off if it is there. Then tap **ⓘ**, and under **Privacy** turn on **Allow Running When Locked**.
+6. Look at its file, and then delete the old one. Otherwise both save.
+
+To change one that works, duplicate it, open the copy and describe only the change. The copy may also run by itself like its
+original, so remove that until it takes its place. Nobody has tried this here yet.
 
 ### What Siri got wrong before, and what to check
 
@@ -55,6 +59,16 @@ These all happened on 22 and 24 December 2026, and the descriptions below are wr
 - **A variable meant to move from hour to hour wasn't used,** so every hour was midnight to 1:00. Working each hour out
   from the day itself works.
 
+## On a new iPhone
+
+1. Open Traces in Safari and add it to the Home Screen, before anything is loaded. In Safari alone everything goes after a week
+   without a visit, and the app on the Home Screen has a storage of its own anyway.
+2. Load the Traces folder. Everything comes back, with the names and notes of the last backup.
+3. The shortcuts come along through iCloud, but [whatever runs by itself arrives turned
+   off](https://support.apple.com/guide/shortcuts/intro-to-automation-shortcuts-apd690170742/ios). Turn it on for Save places
+   first, because a missed place can't be saved later, then for Save screen time and Save photo places. Check the switches in
+   step 5 above, and run each of them once by hand, so it can ask for its permissions.
+
 ## Save places
 
 ```text
@@ -62,8 +76,7 @@ Create a shortcut named "Save places". It can receive text from other shortcuts,
 ```
 
 Check that the month is written `yyyy-MM`, with a capital MM. A small mm means minutes and starts a new file every
-minute. The app's own guide builds a simpler Save places, with other times and fewer details; the description here is
-the one in use.
+minute. The app's own guide builds a simpler Save places, with fewer details; the description here is the one in use.
 
 **Arrive and Leave, by hand.** Siri sets a place to wherever the phone is when the shortcut is made, so add them
 yourself: open Save places, tap **Edit**, then **Automation**, then **Arrive**, choose the place by its address, and

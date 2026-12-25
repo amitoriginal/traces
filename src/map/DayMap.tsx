@@ -10,6 +10,8 @@ import { boundsOf, draw, useBaseMap, type Position } from './useBaseMap'
 const CLOSEST = 15
 /** How close a tap on stops shown as one may zoom: as close as the map goes, so even stops a few steps apart come apart. */
 const APART = 18
+/** Between a name and the edge of the map, in px. */
+const MARGIN = 4
 const at = (p: { lat: number; lon: number }) => [p.lon, p.lat]
 const collection = (features: Feature[]): FeatureCollection => ({ type: 'FeatureCollection', features })
 const line = (route: RoutePoint[]) => collection(route.length > 1 ? [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: route.map(at) } }] : [])
@@ -81,21 +83,25 @@ export default function DayMap({ story, minute, focus, fine = false }: { story: 
     // place last tapped in the day's list goes first, so it stays in sight with its own name.
     let shownWith = markers.map((_, i) => i)
     const arrange = () => {
-      if (!markers.length) return
+      if (!markers[0]) return
       if (!markers[0].width) measure()
+      const room = view.getContainer().clientWidth - MARGIN
       const footprints = markers.map(m => {
         const { x, y } = view.project([m.lon, m.lat])
-        return { x: x - 11, y, width: m.width, height: m.height, wider: m.wider }
+        // A name that would run out of the picture on the right stands on the left of its number, if there is room.
+        const toLeft = x - 11 + m.width > room && x + 11 - m.width >= MARGIN
+        m.element.classList.toggle('to-left', toLeft)
+        return { x: toLeft ? x + 11 - m.width : x - 11, y, width: m.width, height: m.height, wider: m.wider, toLeft }
       })
       const target = focused.current?.day === day ? focused.current.at : undefined
-      const away = (i: number) => (target ? distanceKm(markers[i].lat, markers[i].lon, target.lat, target.lon) : i)
+      const away = (i: number) => (target ? distanceKm(markers[i]!.lat, markers[i]!.lon, target.lat, target.lon) : i)
       const first = markers.reduce((best, _, i) => (away(i) < away(best) ? i : best), 0)
       const result = together(footprints, [first, ...markers.map((_, i) => i).filter(i => i !== first)])
       shownWith = result.shownWith
       for (const [i, m] of markers.entries()) {
         const hidden = result.shownWith[i] !== i
         if ((m.element.style.visibility === 'hidden') !== hidden) m.element.style.visibility = hidden ? 'hidden' : ''
-        const others = hidden ? 0 : result.more[i]
+        const others = hidden ? 0 : result.more[i]!
         const more = others ? `+${others}` : ''
         if (m.more.textContent === more) continue
         m.more.textContent = more
@@ -114,7 +120,7 @@ export default function DayMap({ story, minute, focus, fine = false }: { story: 
     }
     const zoomIn = (event: Event) => {
       const i = markers.findIndex(m => m.element === event.currentTarget)
-      if (i < 0 || !markers[i].more.textContent) return
+      if (!markers[i]?.more.textContent) return
       if (event instanceof KeyboardEvent && event.key !== 'Enter' && event.key !== ' ') return
       event.preventDefault()
       fit(markers.filter((_, k) => shownWith[k] === i), 600, 0, APART)

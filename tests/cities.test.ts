@@ -243,7 +243,7 @@ describe('trips', () => {
 
   it('are days in a row away from both main cities, and a day without saves ends one', () => {
     const areaOfDay = days([['2026-11-10', 'Zurich'], ['2026-11-11', 'Vienna'], ['2026-11-12', 'Vienna'], ['2026-11-13', 'Nice'], ['2026-11-14', 'Geneva'], ['2026-11-16', 'Vienna'], ['2026-11-18', 'Vienna']])
-    expect(tripsOf(areaOfDay, 'Zurich', 'Geneva', [])).toEqual([
+    expect(tripsOf(areaOfDay, () => new Set(['Zurich', 'Geneva']), [])).toEqual([
       { from: '2026-11-11', to: '2026-11-13' },
       { from: '2026-11-16', to: '2026-11-16' },
       { from: '2026-11-18', to: '2026-11-18' },
@@ -253,15 +253,17 @@ describe('trips', () => {
   it('take the name kept with one of their days, the oldest when two trips grew into one', () => {
     const areaOfDay = days([['2026-11-11', 'Vienna'], ['2026-11-12', 'Vienna'], ['2026-11-13', 'Vienna']])
     const names = [{ day: '2026-11-13', name: 'Second' }, { day: '2026-11-11', name: 'First' }]
-    expect(tripsOf(areaOfDay, 'Zurich', undefined, names)).toEqual([{ from: '2026-11-11', to: '2026-11-13', name: 'First' }])
+    expect(tripsOf(areaOfDay, () => new Set(['Zurich']), names)).toEqual([{ from: '2026-11-11', to: '2026-11-13', name: 'First' }])
   })
 
   it('include a second city that is rarely visited, below a tenth of the days', () => {
-    const areaOfDay = new Map(Array.from({ length: 100 }, (_, i) => [addDays('2026-09-01', i), i < 9 ? 'Vienna' : 'Zurich'] as [string, string]))
+    const areaOfDay = new Map(Array.from({ length: 100 }, (_, i) => [addDays('2026-09-01', i), i % 30 < 3 && i < 90 ? 'Vienna' : 'Zurich'] as [string, string]))
     const last = addDays('2026-09-01', 99)
     expect(isEveryday(areaOfDay, 'Vienna', last)).toBe(false)
-    areaOfDay.set(addDays('2026-09-01', 9), 'Vienna')
+    areaOfDay.set(addDays('2026-09-01', 3), 'Vienna')
     expect(isEveryday(areaOfDay, 'Vienna', last)).toBe(true)
+    // As many days in a row are a holiday, also in the first months, when they are a large share.
+    expect(isEveryday(new Map([...areaOfDay].map(([day], i) => [day, i < 20 ? 'Vienna' : 'Zurich'])), 'Vienna', last)).toBe(false)
   })
 })
 
@@ -275,4 +277,43 @@ describe('time at kinds of places', () => {
     expect(minutesByKind(stretchesOf(saves, 'spot'), kindOf, monday, startOf('2026-12-14'))).toEqual(new Map([['work', 510]]))
     expect(minutesByKind(stretchesOf(saves, 'spot'), kindOf, monday + 600, monday + 660)).toEqual(new Map([['work', 60]]))
   })
+})
+
+describe('photos among saves', () => {
+  const evening = (source: PointSource) => at('2026-12-07T22:00', 'flat', source)
+  const morning = (place: Place, source: PointSource) => at('2026-12-08T09:00', place, source)
+  const spent = (...points: ReturnType<typeof at>[]) => stretchesOf(read(points).saves, 'area').reduce((sum, s) => sum + (s.place ? s.to - s.from : 0), 0)
+  const kinds: [PointSource, PointSource][] = [['log', 'log'], ['photo', 'log'], ['log', 'photo'], ['photo', 'photo']]
+
+  it('say that a night was spent where both the evening and the morning were', () => {
+    expect(kinds.map(([before, after]) => spent(evening(before), morning('office', after)))).toEqual([660, 660, 660, 660])
+  })
+
+  it('never say how long a journey took, whichever end they are at', () => {
+    const journeys = kinds.map(([before, after]) => {
+      const { saves, id } = read([evening(before), morning('house', after)])
+      return [journeysBetween(saves, id('Zurich'), id('Geneva')).length, stretchesOf(saves, 'area').filter(s => s.place === undefined).length]
+    })
+    expect(journeys).toEqual([[1, 1], [0, 0], [0, 0], [0, 0]])
+  })
+})
+
+it('counts no day as whole that has a save in another of the cities, and lets a short trip to a town pass', () => {
+  const day = (place: Place, noon: Place) => {
+    const { saves, id, areaOfDay } = read([
+      ...['08:00', '10:00', '18:00', '22:00'].map(time => at(`2026-12-08T${time}`, place)), at('2026-12-08T13:00', noon),
+      // So that all four are known.
+      at('2026-12-01T12:00', 'flat'), at('2026-12-02T12:00', 'house'), at('2026-12-03T12:00', 'hotel'), at('2026-12-04T12:00', 'station'),
+    ])
+    const cities = { home: id('Zurich'), city: id('Geneva'), third: id('Vienna') }
+    return wholeDays(areaOfDay, saves, [], cities, id(PLACES[place][2]), '2026-12-08', '2026-12-08').length
+  }
+  expect([day('house', 'station'), day('house', 'flat'), day('house', 'hotel'), day('flat', 'house'), day('hotel', 'house')]).toEqual([1, 0, 0, 0, 0])
+})
+
+it('calls a weekday the usual one for a journey only when it was more often than any other', () => {
+  const leaves = (...days: string[]) => usualJourney(days.map(day => ({ to: 'b', minutes: 180, left: { at: startOf(day) + 1080, moment: 0, day, area: 'a', spot: 'x' }, arrived: { at: startOf(day) + 1260, moment: 0, day, area: 'b', spot: 'y' } })))?.weekday
+  expect(leaves('2026-12-04', '2026-12-11', '2026-12-07')).toBe(4)
+  expect(leaves('2026-12-04', '2026-12-11', '2026-12-07', '2026-12-14')).toBeUndefined()
+  expect(leaves('2026-12-04', '2026-12-07', '2026-12-09')).toBeUndefined()
 })

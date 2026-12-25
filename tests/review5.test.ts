@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import type { NameNear } from '../src/data/cityNames'
 import { addDays, formatClock, weekday } from '../src/data/dates'
-import { parsePlaces } from '../src/data/parse'
 import type { DayKey, PlacePoint, ScreenRecord } from '../src/data/types'
 import { inLine } from '../src/stats/areas'
 import { sameDateIn } from '../src/stats/onThisDay'
-import { at, date, GRAZ, HOME, memories, modelOf, MORNING_NOON_NIGHT, OFFICE, photos, plain, run, said, SALZBURG, saves, shot, stars, VIENNA, WORK } from './madeUp'
+import { at, date, GRAZ, HOME, memories, modelOf, MORNING_NOON_NIGHT, OFFICE, photos, plain, run, said, SALZBURG, saves, shot, stars, track, VIENNA, WORK } from './madeUp'
 
 // What an independent review found in the stars and in On this day, on 23 December 2026. Each test fails without its fix.
 
@@ -91,9 +90,9 @@ describe('"in Traces"', () => {
     const quiet = saves(...run('2026-03-01', 90, day => at(day, MORNING_NOON_NIGHT, VIENNA)).flat())
     const day = '2026-05-20'
     const mostPlaces = (points: PlacePoint[]) => (stars({ points })[day] ?? []).filter(s => s.startsWith('Most places'))
-    expect(mostPlaces([...quiet, ...saves(...busy(day, 6))])).toEqual([expect.stringMatching(/^Most places in a day in Traces/)])
-    expect(mostPlaces([...quiet, ...saves(...busy(day, 6)), ...photos(...busy('2025-06-01', 12))])).toEqual([expect.stringMatching(/^Most places in a day in 80 days/)])
-    const drive = parsePlaces(busy(day, 100).join('\n'), 'track').points
+    expect(mostPlaces([...quiet, ...saves(...busy(day, 6))])).toEqual([expect.stringMatching(/^Most places in Traces/)])
+    expect(mostPlaces([...quiet, ...saves(...busy(day, 6)), ...photos(...busy('2025-06-01', 12))])).toEqual([expect.stringMatching(/^Most places in 80 days/)])
+    const drive = track(...busy(day, 100))
     expect(mostPlaces([...quiet, ...drive])).toEqual([])
   })
 
@@ -200,7 +199,7 @@ describe('a night and a ride', () => {
     expect([all[before], all[day]]).toEqual([[], []])
     // The pieces of one night add up.
     expect(night([before, '21:00', 'sleep'], [day, '03:00', 'wake up'], [day, '03:20', 'sleep'], [day, '07:20', 'wake up'])[day]).toEqual(['Longest night in 40 days | 10h 00m'])
-    expect(night([before, '22:20', 'sleep'], [day, '05:10', 'wake up'])[day]).toEqual([`Up the earliest in 40 days | ${plain(formatClock(310))}`])
+    expect(night([before, '22:20', 'sleep'], [day, '05:10', 'wake up'])[day]).toEqual([`Earliest wake-up in 40 days | ${plain(formatClock(310))}`])
   })
 
   it('take as long as they really did, also over a change of the clocks', () => {

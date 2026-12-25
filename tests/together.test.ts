@@ -25,6 +25,19 @@ describe('stops on the day map', () => {
   it('keep a little space between them', () => {
     expect(together([at(0), at(66)]).more).toEqual([1, 0])
     expect(together([at(0), at(68)]).more).toEqual([0, 0])
+    // Above each other, too: 22 for the marker, and 4 on each side.
+    expect(together([at(0), at(0, 329)]).more).toEqual([1, 0])
+    expect(together([at(0), at(0, 330)]).more).toEqual([0, 0])
+  })
+
+  it('grow to the left when the name stands there', () => {
+    const left = (x: number) => ({ ...at(x), toLeft: true })
+    // The second one covers the first, which then says "+1" and reaches 30 farther to one side.
+    expect(together([left(100), left(130), at(10)]).more).toEqual([2, 0, 0])
+    expect(together([at(100), at(130), at(10)]).more).toEqual([1, 0, 0])
+    expect(together([left(100), left(130), at(185)]).more).toEqual([1, 0, 0])
+    // Alone, it needs no room for that.
+    expect(together([left(100), at(30)]).more).toEqual([0, 0])
   })
 
   it('let the place tapped in the list go first', () => {

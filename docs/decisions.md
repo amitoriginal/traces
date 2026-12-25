@@ -39,18 +39,23 @@ It uses [OpenFreeMap](https://openfreemap.org) with the colorful Liberty style, 
 
 - **Online,** because offline maps are downloaded per region. Someone who changes cities often would have to download
   each one first.
-- **OpenFreeMap,** because it needs no key or account, so requests aren't tied to a person. It stores no IP addresses
-  by default ([privacy policy](https://openfreemap.org/privacy/)). It is run on donations and could disappear. The app
+- **OpenFreeMap,** because it needs no key or account. It stores no IP addresses by default
+  ([privacy policy](https://openfreemap.org/privacy/)). Still, each request names the app's own address, so its maker could
+  tell that all of them come from this app. It is run on donations and could disappear. The app
   then falls back to its own country outlines.
 - **On from the start,** as the owner chose on 21 December 2026. Until then it was off at first, because the service
-  sees which areas are viewed, in squares of about 2 km, with the time, the browser type and this app's web address.
+  sees which areas are viewed, with the time, the browser type and this app's web address. It sees squares of about 2 km, and
+  by which of them are asked for together, a place where a day was spent to about half a kilometer.
   The settings say so next to the switch, and switching it off stops every request to it.
+- **A weak connection gets its time.** The person's own places show after a second and a half, whatever the street map does. Its
+  streets then have half a minute, counted only while someone looks. Eight seconds were too few: on a slow connection
+  they threw away streets that were already on their way, and said that there was no connection.
 - **The credits show first** and fold at the first touch of the map or after one second. OpenStreetMap's
   [attribution rules](https://osmfoundation.org/wiki/Licence/Attribution_Guidelines) don't allow them to start
   folded: "The attribution format should not require individuals to interact with the map … to see the attribution."
   The rules name five seconds for folding by itself. The owner chose one second on 21 December 2026, knowing that.
-- **The credits are short:** `© OpenMapTiles © OpenStreetMap`. OpenFreeMap calls its own name optional, and the Data
-  tab names it next to the street map switch.
+- **The credits are short:** `© OpenMapTiles © OpenStreetMap`. OpenFreeMap calls its own name optional, and the
+  settings name it next to the street map switch.
 
 Turned down: MapTiler, Protomaps' own service and Mapbox, which all need an account or a key.
 
@@ -59,23 +64,31 @@ Earth. Both can look different from a country's official maps.
 
 ## The security rule covers everything, including the map
 
-The published page carries a rule that blocks every outside address except the street map. The map library loads tiles
-in a background worker that this rule doesn't reach, so tiles are fetched by the page instead. This was tested with a
-map service that pointed to another server: before the change the requests arrived there, and after it none did.
+The published page carries a rule that blocks every outside address except the street map. The map library loads its data
+in a background worker that this rule doesn't reach, so the page fetches all of it instead. First only tiles took that way,
+and a map that had been altered could still name a file with points on another server. This was tested with such maps: before
+each change requests arrived there, and after it none did.
+
+The rule also forbids styles written as text and pictures that the page makes itself, because nothing needs them. It can't
+stop a page from opening another address, so it protects against mistakes and altered data, and not against a hacked library
+that is already in the app. Against that help few libraries, and the week that each release has to wait.
 
 ## Privacy is what it says first
 
 Privacy is why Traces exists, so the app says so before anything else. Three promises are written once, in
-`src/ui/Privacy.tsx`: the files stay on the iPhone, they stay in the person's own folder, and nothing tracks them. The
+`src/ui/Privacy.tsx`: the files are never uploaded, they lie in the person's own folder, and nothing tracks them. The
 welcome of a first visit leads with them, and they come back in the **Private by design** card on the page **About
-Traces**. The card and the row that leads to it, at the end of the Data tab, are the only ones tinted in the app's green, so
+Traces**. That card also says that Apple can open files in iCloud Drive unless Advanced Data Protection is on. The first
+promise said "Stays on your iPhone" until two reviews on 24 December 2026 pointed at that. The card and the row that leads to it, at the end of the Data tab, are the only ones tinted in the app's green, so
 privacy stays in sight there.
 
 The street map, the one outside address, is explained in the Street map card of the settings and not among the promises,
 as the owner chose on 22 December 2026. A map whose streets were switched off shows the same text when it offers to
 turn them on (`src/map/MapFrame.tsx`). So no promise says that every other website is blocked, which wouldn't be true next to a street map
 that is on from the start. The app doesn't link to its code or name GitHub Pages, also the owner's choice; the README
-says what GitHub sees. `tests/privacy.test.ts` checks that the security rule allows no other outside address.
+says what GitHub sees. `tests/privacy.test.ts` compares the security rule word for word, so no other address slips in.
+
+Streets stay off when the storage can't say whether they were switched off. Otherwise a broken storage would switch them on.
 
 ## Names of places come from the person
 
@@ -116,7 +129,14 @@ Places are saved a few times a day, so most hours lie between two saves (`src/st
   the first in the other, and the app says that the real one can be shorter.
 - **A long stop is a stay.** After three hours in a place between two cities, someone was there and not on the way. Without
   this rule a night at a friend's house halfway would look like one journey of 22 hours, and spoil the total of a year.
-- **Photos count only on days without any other save,** because a photo can come from someone else's phone.
+- **Photos need a save next to them,** because a photo can come from someone else's phone. On a day with saves they count
+  for the area of that day only where one of its saves was made too. Otherwise a friend's pictures made a trip that nobody
+  had taken. On a day without any save they are all there is, so they count. The Map shows every photo either way.
+- **Journeys and whole days come only from saves.** A photo in each city says that there was a journey, but not when it
+  began. In made-up lives with journeys of 2h 40m, the usual one took up to 8 hours once photos were in it. A photo or
+  two don't tell either whether someone spent the whole day in a city, so Side by side waits for saves.
+- **A habit takes more than once.** A usual weekday for journeys needs two of them and more than any other weekday, and "most
+  weekends" needs four weekends and seven in ten of all weekends, also those on trips.
 
 **Two main cities, and a third.** They come from the days of the last twelve months and not from the period on screen.
 Otherwise two weeks somewhere else would push a main city out as soon as someone chooses 30 days. The third one has its own
@@ -180,8 +200,18 @@ The sizes and contrasts come from Apple's
 ## A few fixed questions instead of every possible pattern
 
 Trends asks a short list of questions, such as weekends against weekdays. Checking everything against everything would
-mostly find coincidences. A comparison needs at least 10 days of each kind. The likely range comes from redrawing whole
-weeks, because neighboring days resemble each other.
+mostly find coincidences. The likely range comes from redrawing whole weeks, because neighboring days resemble each other
+(`compare` in `src/stats/daily.ts`).
+
+- **At least 10 days of each kind, from five stretches or more.** All days of one trip share its weather and its company.
+  With one or two trips a year, made-up steps without any pattern got a claim in up to half of the cases.
+- **It is clear only when 99 of 100 draws agree,** although the range that is shown holds 95. The same questions are asked
+  again every week, and with 95 most people without any pattern would have read a false one within a year.
+- **No difference found is no proof that there is none,** so the app says "No clear difference", and not "look alike".
+- **The middle day, and not the average,** so "On a typical day". The two can differ when some days are very long, and Cities
+  shows the average.
+- **The newest week is named by its last day,** because the files can be weeks old when someone reads it.
+- **Worked out when the Overview asks for them.** They took most of the time in which the app works out its model.
 
 ## Compared with the same weeks a year earlier
 
@@ -224,6 +254,10 @@ hardly ever happens, and there is no reload button. The owner missed it on 23 De
   is the only one. `version.json` tells whether there is a connection, since it is never part of the copy.
 - **It looks by itself** when the app starts, and when someone comes back to it after a quarter of an hour or more.
 - **Nothing switches by itself.** The page would load again under someone's fingers, and a form could lose what was typed.
+- **A new version comes whole or not at all.** For ten minutes after a publish, the website can still give out old files next to
+  new ones. A phone that kept such a mix opened on a white page until the version after that. So the list of files has a
+  checksum for every part of the app (`vite.config.ts`). What doesn't fit is thrown away, and the app tries again later. Until
+  then, About Traces says that the new version could not be downloaded completely.
 
 ## Steps by hand, screen time at 11:00
 
@@ -265,9 +299,23 @@ a word. Photos that come twice count once. One file for each month was the other
 Siri gets loops wrong that work out dates, and one that asks for a month needs twelve runs a year.
 
 Screen time is different, because the iPhone keeps only about four weeks of it. It saves itself every day at 11:00,
-when the phone is more likely to be in use than at 6:00. When the newest saved day is older than the day before yesterday, the
-Data tab shows the next day, with a button that hands Save screen time that day. A gap before the newest saved day
-gets no button and shows only in Last 30 days. The logic is `catchUp` in `src/data/catchUp.ts`.
+when the phone is more likely to be in use than at 6:00. The Data tab shows the oldest day that is missing and still kept,
+with a button that hands Save screen time that day.
+
+Places save themselves too, and they are the one thing that nobody can save later. So when the day before the last load has
+none, the Data tab says since when, with a button that opens Save places in the Shortcuts app. Photos don't count as saved
+places there, nor in Last 30 days, or they would hide that Save places has stopped.
+
+Photo places save themselves every Sunday and look back 14 days. Not every day has a photo, so only the names of their files
+tell whether they are still saved. After a missed Sunday the Data tab says so, with a button that runs Save photo places. After
+more than 14 days it also names the day from which Save photos year has to run.
+
+What saves itself can lie in the folder for days before someone loads it. So a day of it is only called missing when it
+already was at the last load of the whole folder (`loadedAt`). Before, the Data tab asked for screen time a week after every load, although the
+files were there. The logic is `catchUp` in `src/data/catchUp.ts`.
+
+**Last 30 days** below it runs up to yesterday, and says when the folder was last loaded. It ended with the last loaded day before,
+so right before each weekly load everything looked complete, next to a box that said steps were missing.
 
 With all of them on the phone, the owner no longer knew which one to run when, and asked for an overview on 24 December
 2026. The page **Shortcuts** behind the Data tab starts with **When each shortcut runs**, sorted by who runs them, because
@@ -291,8 +339,10 @@ owner asked to arrange it by the latest guidelines. Read that day:
 
 - **Pages and not folds.** What unfolds in the middle of a long page pushes everything else away. A page has a title, room,
   and a way back that a swipe already knows.
-- **One button to load.** Whoever can pick the folder never needs to choose single files, so that moved to Loaded files.
-  An iPhone from before iOS 18.4 can't hand over a folder and gets a button for files instead.
+- **One button to load.** Whoever can pick the folder never needs to choose single files, so that moved to Loaded files. An
+  iPhone needs iOS 18.4 to hand over a folder.
+- **Safari is told about the Home Screen.** Only there does an iPhone keep everything. In Safari alone it goes after a week without a
+  visit, names and notes too. Someone on a new iPhone would have found that out too late.
 - **Deleting promises nothing.** The app can't know whether a backup reached the folder, so the question says *if* it is
   there. Days that only stood in files someone removed from the folder can't come back at all. The app notes when a load
   finds files gone (`filesGone`) and says so. An independent review caught both on 24 December 2026.
@@ -306,18 +356,33 @@ owner asked to arrange it by the latest guidelines. Read that day:
 
 A year of shortcuts leaves about 850 small files in the folder, and every load read all of them again. Since
 22 December 2026 a file read before is skipped when its size and the moment of its last change are the same, the reader
-is the same (`READER` in `src/data/parse.ts`), and it had no problem. Every save changes the size or that moment, so an
-updated file is always read. A browser that gives no moment of change gets every file read, and **Read all files
-again** under Loaded files reads them all anyway. Loading a whole folder also forgets the files deleted from it, so
-Loaded files stops listing them, while what they added stays.
+is the same (`READER` in `src/data/parse.ts`), and it could be opened. Every save changes the size or that moment, so an
+updated file is always read. A file with a problem is skipped as well. It was read on every load before, and then an older copy of
+a day took the place of the newer one, which was skipped. A browser that gives no moment of change gets every file read, and
+**Read all files again** under Loaded files reads them all anyway. Loading a whole folder also forgets the files deleted from it, so
+Loaded files stops listing them, while what they added stays. Files are read in groups of 16, which makes a first load about four
+times as fast.
 
 The blue box at the top of the Data tab also says when names and notes changed since the last backup, or have no backup yet, with the button
-that saves one, because the card that said so sits far down the tab.
+that saves one, because the page Names and notes is hardly ever opened.
 
 While files load, a notice shows how many are read, with a bar, and then that what was found is stored. Only that
 notice follows the count, and the list of loaded files is drawn again only when it changes, so a large folder never
 stalls the page. A made-up folder of 813 files loaded in under a second and a half on a laptop, and the page never
-stopped for more than a tenth of a second. Screen time is stored in two steps for all days, not two for each day.
+stopped for more than a tenth of a second.
+
+## Still fast after ten years
+
+Everything is read from the phone's storage at each start, and that grows with every year. A review on 24 December 2026 measured
+it with ten made-up years: 3,643 days, 40,013 places and 77,122 records of screen time.
+
+- **Screen time is one record for each day,** with all its apps. Before, each app had its own, and those were most of what was
+  read. The browser reads the days 7 to 16 times faster. The change was made after the first month of screen time, because
+  moving ten years would take the better part of a minute.
+- **Notes stay apart from the rest** (`withNotes` in `src/model.ts`). A saved note or mark worked out everything again, which took
+  0.4 seconds with one full year and more than one with ten, although it changes nothing else. Now it takes a twentieth.
+- **The library for the storage keeps no second copy** of what it reads. The app needs half as much memory without it.
+- **What only one screen needs is worked out when it asks:** the stars and the diary, and the findings of Trends.
 
 ## One places file per month
 
@@ -331,11 +396,15 @@ Everything the person enters is stored only in this browser: names and kinds of 
 and the home city. A web page can't write into iCloud Drive, so **Save a backup** hands `backup.json` to the share menu,
 and Save to Files puts it in the Traces folder. Loading the folder reads it like any other file.
 
-- **A backup replaces the entries only when they are older,** compared as moments. A change made since is never undone,
-  not even one that removed everything.
-- **Entries from before backups existed carry no time,** so a backup only fills an app that has none.
+- **A backup from elsewhere is joined with what was entered here,** and never taken or refused as a whole. Before, it only
+  replaced older entries. On a new phone whose first load came before the backup was there, a single new note made the app
+  refuse that backup for good, and then ask to replace it. In 60 made-up lives, 31 of 458 notes were lost that way. Where both
+  know the same day or place, what only one of them has stays as well: a day that was only marked here keeps the note of the
+  backup. The price: a note that was removed in one place can come back from the other.
+- **The app's own last backup changes nothing.** So a change made since is never undone, not even one that removed everything.
 - **Every backup holds everything,** so the app says to choose Replace when the iPhone asks. Keep Both does no harm
-  either, because of two backups the newest counts.
+  either, because of two backups the newest counts. Only an app that has never seen a backup says to cancel then and to
+  load the folder first, because the one that is there holds things this app doesn't know.
 - **Deleting the loaded data deletes them too,** like the home city. The backup in the folder brings them back.
 - **A kind saves as soon as it is picked,** like Mark the day, as the owner chose on 23 December 2026. It needed Save
   before, and a kind picked without it was lost. A name still needs Save, but one that is typed when a kind is picked is
@@ -344,6 +413,8 @@ and Save to Files puts it in the Traces folder. Loading the folder reads it like
   without a word. The Update button waits until it is stored (`src/ui/drafts.ts`). Only Cancel throws away what was typed,
   and it brings back the note that was there when the form was opened. A draft of its own was the other way, but then there
   would be two versions of one note.
+- **A note keeps its day in the diary,** also when no file knows that day any more. Otherwise it would be counted, but
+  nobody could find it.
 - **A place without a name is called by its kind.** That name follows to another kind, and None takes it away while the
   form is open. A name the person gave always stays (`nameWithKind` in `src/data/entries.ts`).
 
@@ -365,6 +436,10 @@ trip, moments such as sleep on the timeline, and the way to a day's photos.
   notes, marks and the calendar, without accents and capitals. Dates count as whole words, or "mar" on the way to
   "market" would show every March. A month together with a number is a date and looked for nowhere else, or "6 march"
   would find a note about 6 friends. The result says how many days there are, and when the first and the last one was.
+- **It understands what the app writes, and dates as people write them:** "Fri, 12 Dec 2025", 12.12.2025, 12/12 in the order
+  of the phone, "12th december", a town near a city, and "trip". Small words such as "in" and "near" are left out next to
+  others, or "at home" would find every day at a flat. A number with a sign is looked for in the notes too, because "10.5" can
+  be a day in May and the kilometers of a run, and 38.5 is no day at all.
 - **All days at a place are the ones the Map counts,** photos included, so the two never disagree. The list covers all
   time, whatever period the Map shows, because a first visit is only true over all time.
 - **A trip is told like a day** (`tellTrip` in `src/stats/diary.ts`): the same map and the same player, with its days run
@@ -391,6 +466,10 @@ much. What lies longest ago says most. Swarm told its users such things after ea
   date. Steps, places and screen time are saved every day, so one missing day is enough. Photos, rides and words such as
   `sleep` aren't there every day, so for them only a longer silence counts as a gap (`GAP`). A trip has a length only when
   the days right before and after it are known.
+- **What is half known counts as missing, or against a star.** A day that may have been spent at home and a trip that may
+  have been longer end the search. A wake-up without the evening before brings no star of its own, but the next early
+  morning isn't called the earliest any more. In made-up lives with a skipped save now and then, one star in forty was
+  untrue before that.
 - **"New in Traces" and not "for the first time",** because the app doesn't know what came before its data. The one day
   that nothing has beaten has the most "in Traces" too, but not while photos tell of a longer trip or a farther place.
 - **Neutral words.** There is no "fewest steps" and no "most screen time", because both would sound like blame, and nothing
@@ -447,7 +526,7 @@ who log their location, those with a long log wanted to see months and years.
 
 A swipe from the left edge leads back in every iPhone app. On the Home Screen it follows the browser's history, and Traces
 never wrote anything there, so the gesture did nothing. Now every page that is opened from another one gets an entry
-(`src/ui/wayBack.ts`): a day, a trip, a year, the days at a place, naming places, and the guide. The back button of a
+(`src/ui/wayBack.ts`): a day, a trip, a year, the days at a place, naming places, and the pages behind the Data tab. The back button of a
 browser works with it too.
 
 - **The entry holds only a number.** Where someone was stays in memory, because it can name a day or a place, and a browser
@@ -476,11 +555,17 @@ The Map now leads from one to the next, the ones with the most days first (`src/
 - **"Needs no name"** is remembered, so a hotel from years ago isn't asked about again. It is no entry of the person's and
   needs no backup. It is kept with the loaded data and deleted with it, because it is a position.
 - **The keyboard stays away** until someone taps the field, or it would cover the map.
+- **A double tap answers for one place only.** The next one has the same buttons in the same spots, and a second tap on Needs no name
+  put a place aside for good that nobody had seen.
 
 ## Only what is known is shown
 
 Cities had many parts that said "No data" while places were few. A part without data is left out now, and one card at the
-end says what the missing ones need. A comparison needs two cities that have the measure.
+end says what the missing ones need. A comparison needs two cities that have the measure. An average that is known for less
+than 70% of the days says so below it, as in "Known for 2 of 90 days".
+
+On the Map, screen time counts for the last place saved before an hour ended, and before the first save of a day for the
+place where the day began. Days at a place without any screen time count too, or the average would be too high.
 
 ## Words from other shortcuts become moments
 
@@ -499,6 +584,10 @@ or to two quiet hours in a row (`joinHours` in `src/stats/day.ts`). It counts al
 which never had a line of its own. **Show each hour** brings them back, because the owner chose to save hour by hour.
 
 - **Each place offers its name once a day,** where it comes up first. The same button under every visit only repeated itself.
+- **The photos of a walk are one row,** such as "8 photos until 2:03 PM, 3 places near Brno", while they lie at places
+  without a name, with no save in between and at most two hours apart. Thirty rows of "1 photo, Place near Graz" told nothing.
+- **A photo from somewhere else ends a stay.** Two saves at one place mean that the time in between was spent there, unless
+  a photo more than 500 meters away says otherwise. "Home until 9:00 PM" stood above photos from 25 km away.
 - **A number never parts from its unit.** Times and durations use a space that doesn't break, or "PM" stood alone on a line.
 - **Places without a name say when it was** in the list below the Map. Twelve rows of "Place near Graz" told nothing. In a
   past year it says "Last in 2025 on", because someone may have been there since.
@@ -525,9 +614,55 @@ stayed empty after opening it again, because the app remembers for three hours w
 then `src/ui/Rescue.tsx` also stands around everything: if any screen can't be drawn, it says so, forgets the place, and
 offers a button that opens the app again. The data isn't touched.
 
-Since 24 December 2026, the app also says when it can't open its storage, and that nothing was deleted. Before, it showed the
-made-up person and asked for files, as if everything were gone. When another window with an older version holds the storage, it
-asks to close that one, and then goes on by itself.
+Since 24 December 2026, the app also says when it can't open its storage, and that nothing was deleted. That page stands alone, with
+a button that opens the app again. Before, the made-up person came up, and then a line below its map, as if everything of
+one's own were gone. When another window with an older version holds the storage, the app asks to close that one, and then goes on by
+itself. When the storage doesn't answer for eight seconds, it says that too.
+
+A name or note that can't be stored, as on a full phone, stays in its form, which says so. Before, the form closed as if all was
+well. Only the map's place says so when a map fails, and the rest of the page stays.
+
+## What goes into the app is checked first
+
+The owner asked on 24 December 2026 whether the libraries and the ways of working are the latest recommended ones. The code
+was, and what surrounds it changed:
+
+- **A new release has to be a week old** (`min-release-age` in `.npmrc`). Hacked releases of well-known libraries are usually
+  found within days, and one in this app could read everything it knows, whatever the app promises. An urgent fix can be let
+  through by its name with `min-release-age-exclude`. Libraries may not run anything of their own when installed, either, and
+  every one comes from npm itself. The version of Node is an exact one (`.node-version`), so it waits its week too.
+- **Three jobs publish** (`publish.yml`). One only builds the app, one checks it in a place of its own, and one publishes what
+  the first one built, once the other has passed. So the job that publishes runs no library, and what only checks the app
+  can't change it. Each step is
+  pinned to an exact commit, as [GitHub recommends](https://docs.github.com/en/actions/reference/security/secure-use), because
+  a version such as v7 can be moved to other code.
+- **The browser checks belong to the project** (`e2e/`). Before, the scripts that tap through the app lay in a temporary folder
+  of one laptop. Now they run before every publish. They fail when the app asks any address other than its own and the
+  street map, and with streets switched off when it asks any at all.
+- **A warning stops a publish, and so does a wrong type in a test.** Reading past the end of a list has to be dealt with
+  (`noUncheckedIndexedAccess`), because it ends in an empty screen. The other setting that TypeScript proposes for new projects,
+  `exactOptionalPropertyTypes`, stayed out: of the 57 places it pointed at, none was a mistake.
+- **Trends comes in a part of its own.** Its charts are as large as the rest of the app. Opening the app takes about 5% less
+  work this way, and until the part is there, the page before stays. The parts that weren't needed yet are fetched quietly after
+  the first screen. On a very first visit there is no copy for offline use yet, and Trends said that it could not be shown once the
+  connection was gone.
+- **A check has to be able to fail.** On the same day ten reviewers went through the whole project, each through one part of it.
+  One of them broke the app on purpose. Of 20 breaks that anyone would see, such as the steps of another day, 18 passed all 360
+  tests, because those had grown around rare cases. Now the plain numbers have tests as well. A fix needs a second
+  look as well: three more reviewers saw only what the first ten had led to, and found over a dozen mistakes that came with it,
+  such as long holidays that were no trips any more.
+
+Turned down for now:
+
+- **React's compiler.** It is optional, opening the app was no faster with it, and the app got 6% larger.
+- **Temporal,** the new way to handle dates. iPhones have it only since iOS 27.3 of 14 December 2026, and on an older one the
+  app wouldn't open. Nearly all of our own date handling is in `src/data/dates.ts`, so it can change there one day.
+- **Version 6.4 of the React plugin for Vite.** It clashes with the tool that makes the copy for offline use, and it brings
+  nothing the app needs. `package.json` holds it at 6.3.
+
+npm names four moderate security notices, all in the tool that makes the copy for offline use. It only ever handles our own
+files, and nothing of it is in the app. An older version of the tool would silence them, but the newest one has to wait for
+its makers.
 
 ## Marked days stay out of comparisons
 
@@ -535,11 +670,20 @@ A holiday on a Wednesday says nothing about Wednesdays, and a sick day nothing a
 or sick are left out of the findings, the typical week and the cities side by side, and each says that it left them out.
 Totals, the day replay and the weeks keep them, because those days did happen.
 
-## Trips are days in a row away from both main cities
+## Trips are days in a row away from the cities of everyday life
 
-A trip ends at a day without saves, because nobody knows where that day was spent. A second city with fewer than a tenth
-of the days of the last year is no main city, so someone with one home city has trips too. A trip's name is kept with
-one of its days, and the trip is found again from the saves. So it can grow when more files arrive, and keep its name.
+Home is always such a city. A second one is, once it has a tenth of the days of the last year and at least three separate
+stays, so someone with one home city has trips too, also in their first months here.
+
+- **A city also counts for the time in which it was one.** People move and change jobs. So a former city is part of everyday
+  life where it has a tenth of the days that are known in the twelve months around, in at least eight different weeks
+  (`everydayAt` in `src/stats/cities.ts`). Three different months were tried first, and a holiday from the end of June to
+  the beginning of August was no trip any more. Before, someone who spent their weekends in a new city got every past weekend
+  in the old one as a trip, and a finished year changed its story.
+- **A day without saves ends a trip,** because nobody knows where that day was spent.
+- **So does a night at home.** An outing on Saturday and another one on Sunday are two trips and no weekend away.
+- **A trip's name is kept with one of its days,** and the trip is found again from the saves. So it can grow when more files
+  arrive, and keep its name.
 
 ## Called Traces
 

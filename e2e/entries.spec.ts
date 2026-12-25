@@ -1,0 +1,152 @@
+import { cpSync, readFileSync, rmSync } from 'node:fs'
+import { join } from 'node:path'
+import type { Page } from '@playwright/test'
+import { expect, FOLDER, test } from './app'
+
+test.beforeEach(async ({ app }) => {
+  await app.open()
+  await app.load()
+})
+
+test('the name of a place, its kind and a note are still there after closing the app', async ({ app, page }) => {
+  await app.tab('Day')
+  const stop = page.locator('.story li').filter({ has: page.getByRole('button', { name: 'Name this place' }) }).first()
+  await stop.getByRole('button', { name: 'Name this place' }).tap()
+  const form = page.locator('.name-form').filter({ has: page.getByLabel('Kind of place') })
+  await form.getByLabel('Name').fill('Rowing club')
+  // A kind saves as soon as it is picked, and what is typed so far along with it.
+  await form.getByLabel('Kind of place').selectOption('sport')
+  await app.writeNote('Snow at last')
+  await page.reload()
+  await expect(page.locator('.day-note')).toHaveText('Snow at last')
+  await expect(page.locator('.story')).toContainText('Rowing club')
+  await expect(page.locator('.story')).toContainText('Sport')
+})
+
+test('a place that is only called by its kind has no name any more once the kind is taken away', async ({ app, page }) => {
+  await app.tab('Day')
+  const stop = page.locator('.story li').filter({ has: page.getByRole('button', { name: 'Name this place' }) }).first()
+  const before = await stop.locator('h3').innerText()
+  await stop.getByRole('button', { name: 'Name this place' }).tap()
+  const kind = page.locator('.story').getByLabel('Kind of place')
+  await kind.selectOption('sport')
+  await expect(page.locator('.story h3').filter({ hasText: /^Sport$/ }).first()).toBeVisible()
+  await kind.selectOption('')
+  await expect(page.locator('.story h3').filter({ hasText: /^Sport$/ })).toHaveCount(0)
+  await expect(page.locator('.story h3').filter({ hasText: before }).first()).toBeVisible()
+})
+
+test('a note that nobody saved is kept when the tab is left', async ({ app, page }) => {
+  await app.tab('Day')
+  await app.button('Add a note').tap()
+  await page.locator('textarea').fill('Half a thought')
+  await app.tab('Map')
+  await app.tab('Day')
+  await expect(page.locator('.day-note')).toHaveText('Half a thought')
+})
+
+/** Whether the storage takes anything new, as when the phone is full. */
+const refuse = (page: Page, full: boolean) => page.evaluate(is => {
+  const own = window as { full?: boolean; put?: typeof IDBObjectStore.prototype.put }
+  own.full = is
+  if (own.put) return
+  const put = own.put = IDBObjectStore.prototype.put
+  IDBObjectStore.prototype.put = function store(...what) {
+    if (own.full) throw new DOMException('No room', 'QuotaExceededError')
+    return put.apply(this, what)
+  }
+}, full)
+
+test('a note that could not be stored stays in its form, says so, and is stored with the next try', async ({ app, page }) => {
+  await app.tab('Day')
+  await app.button('Add a note').tap()
+  await page.locator('textarea').fill('Snow at last')
+  await refuse(page, true)
+  // It is also stored when someone leaves the field, and then nobody waits for an answer.
+  await page.locator('textarea').blur()
+  await expect(app.card('Notes')).toContainText('This could not be stored.')
+  const failed = page.waitForEvent('console', message => message.text().startsWith('The note could not be stored'))
+  await app.card('Notes').getByRole('button', { name: 'Save' }).tap()
+  await failed
+  await expect(app.card('Notes')).toContainText('This could not be stored.')
+  await expect(page.locator('textarea')).toHaveValue('Snow at last')
+  await refuse(page, false)
+  await app.card('Notes').getByRole('button', { name: 'Save' }).tap()
+  await expect(page.locator('.day-note')).toHaveText('Snow at last')
+})
+
+/** What the phone tells the page when someone switches to another app. */
+const putAway = (page: Page) => page.evaluate(() => {
+  Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' })
+  document.dispatchEvent(new Event('visibilitychange'))
+})
+
+test('a name that is typed in the row of places is kept when the app is put away', async ({ app, page }) => {
+  await app.tab('Map')
+  await page.getByRole('button', { name: /^Name (them|it)$/ }).tap()
+  await page.locator('.name-form').getByLabel('Name').fill('Rowing club')
+  await putAway(page)
+  await expect(page.locator('.stage-panel h2')).toHaveText('Rowing club')
+})
+
+test('a name that could not be stored says so, and is stored on the way to the next place', async ({ app, page }) => {
+  await app.tab('Map')
+  await page.getByRole('button', { name: /^Name (them|it)$/ }).tap()
+  const form = page.locator('.name-form')
+  await form.getByLabel('Name').fill('Rowing club')
+  await refuse(page, true)
+  await putAway(page)
+  await expect(form).toContainText('This could not be stored.')
+  await refuse(page, false)
+  await app.button('Next place').first().tap()
+  await expect(form.getByLabel('Name')).toHaveValue('')
+  await app.button('Place before').tap()
+  await expect(page.locator('.stage-panel h2')).toHaveText('Rowing club')
+})
+
+test('a backup brings names and notes back on a new phone', async ({ app, page, browser }, info) => {
+  await app.writeNote('Snow at last')
+  await app.dataPage('Names and notes')
+  // Without the share menu of a phone, the browser saves the file.
+  await page.evaluate(() => { Object.defineProperty(navigator, 'canShare', { value: undefined }) })
+  const saving = page.waitForEvent('download')
+  await app.button('Save a backup').tap()
+  const saved = info.outputPath('backup.json')
+  await (await saving).saveAs(saved)
+  expect(JSON.parse(readFileSync(saved, 'utf8'))).toMatchObject({ backup: 'Traces', days: expect.arrayContaining([expect.objectContaining({ note: 'Snow at last' })]) })
+
+  const folder = info.outputPath('Traces')
+  cpSync(FOLDER, folder, { recursive: true })
+  cpSync(saved, join(folder, 'backup.json'))
+  const phone = await browser.newContext()
+  const other = await phone.newPage()
+  const { origin } = new URL(page.url())
+  await other.route(url => url.protocol.startsWith('http') && url.origin !== origin, route => route.abort())
+  await other.addInitScript(() => localStorage.setItem('welcomed', 'yes'))
+  await other.goto(page.url())
+  const load = async (from: string) => {
+    await other.getByRole('button', { name: 'Data', exact: true }).click()
+    const picker = other.waitForEvent('filechooser')
+    await other.getByRole('button', { name: 'Load Traces folder' }).click()
+    await (await picker).setFiles(from)
+  }
+  // Someone begins there before the backup has arrived, and writes a note. It must cost neither the old ones nor itself.
+  const early = info.outputPath('early')
+  cpSync(FOLDER, early, { recursive: true })
+  rmSync(join(early, 'backup.json'))
+  await load(early)
+  await expect(other.locator('.notice:not(.welcome)')).toContainText(/Read \d+ files/, { timeout: 30_000 })
+  await other.getByRole('button', { name: 'Day', exact: true }).click()
+  await other.getByRole('button', { name: 'Add a note' }).click()
+  await other.locator('textarea').fill('First day with the new phone')
+  await other.locator('.note-form').getByRole('button', { name: 'Save' }).click()
+  await expect(other.locator('.day-note')).toHaveText('First day with the new phone')
+  await other.getByRole('button', { name: 'Data', exact: true }).click()
+  // The app must not tell anyone to replace a backup that it has never seen.
+  await expect(other.locator('.catch-up')).toContainText('If a backup is already there, cancel')
+  await load(folder)
+  await expect(other.locator('.notice:not(.welcome)')).toContainText('was added to the names and notes in this app', { timeout: 30_000 })
+  await other.getByRole('button', { name: 'Diary', exact: true }).click()
+  await expect(other.locator('.day-row').filter({ hasText: 'First day with the new phone' })).toHaveCount(1)
+  await phone.close()
+})

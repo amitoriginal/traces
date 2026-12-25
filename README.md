@@ -23,8 +23,8 @@ you can look around before telling it anything about yourself.
   when you were last in Madrid. Each trip gets a page with its own map, and pressing play on that is cheaper than going
   again. Each year has a page too, with its trips, its longest walk and the days that stood out. Old photos fill in the
   years before the app existed, down to the city they were taken near.
-- **Looking back:** a star marks the days that were different, such as your most steps since February, your first time in
-  Graz or the earliest you've been up in months. Most days get no star, and nobody makes a fuss about it. The Day tab also
+- **Looking back:** a star marks the days that were different, such as your most steps since February, your return to
+  Graz after two years or the earliest you've been up in months. Most days get no star, and nobody makes a fuss about it. The Day tab also
   brings up this date in earlier years.
 - **Map:** where you spend your days, walk, take photos and scroll. At least two of these are the sofa.
 - **Cities,** in Trends: for everyone who works in one city and lives in another. Every week in colors, both cities side by side,
@@ -43,14 +43,16 @@ The controls are made of glass that looks like Apple's, so your bad habits have 
 
 1. Apple's Shortcuts app quietly saves your data to a folder in iCloud Drive ([how to make the shortcuts](docs/shortcuts.md)). Steps wait for a tap, because the Health
    app keeps them anyway and the **Data** tab tells you when they're behind.
-2. You open this page, go to **Data**, tap **Load Traces folder** and pick the folder.
+2. You open this page, put it on your Home Screen, because Safari alone forgets everything after a week without you, go to
+   **Data**, tap **Load Traces folder** and pick the folder.
 3. Charts happen.
 
 Why isn't it a real app? Keeping your own app on your own phone costs $99 a year. This costs about four taps.
 
 ## Who sees your data
 
-You do. There is no account, no newsletter and no server that could receive your data. The page can't contact anyone
+You do. There is no account, no newsletter and no server that could receive your data. The files themselves lie in your
+iCloud Drive, where Apple holds the keys until you turn on Advanced Data Protection. The page can't contact anyone
 except one free map service for the streets, which you can switch off in the **Settings** behind the **Data** tab. That service receives
 the areas you look at, your IP address and the page's address, but never your steps, photos, calendar or exact places. GitHub, which delivers the page, sees when it is
 opened or looks for a new version, like any website. The app states its privacy promises on its welcome screen and on the page **About

@@ -1,5 +1,5 @@
 import { randomFrom } from '../stats/daily'
-import { addDays, daysBetween, isWeekend, toDayKey, weekday, weekStart } from './dates'
+import { addDays, DAY_MINUTES, daysBetween, isWeekend, toDayKey, weekday, weekStart } from './dates'
 import { makePoint } from './parse'
 import type { CalendarEvent, Dataset, DayKey, DayNote, DayRecord, PlaceKind, PlacePoint, ScreenRecord } from './types'
 
@@ -136,7 +136,7 @@ export function makeSample(today: DayKey = toDayKey(new Date()), length = 420): 
         const arrived = ride && minute >= ride.until
         const city = arrived ? ride.to : starts
         const spots = city === HOME ? (weekend ? AT_HOME : WORKING_FROM_HOME) : weekend ? WEEKEND_AT_WORK : undefined
-        const spot = arrived && minute - ride.until < 150 ? (city === HOME ? 'Home' : 'Flat') : spots ? spots[i] : minute > officeHours.from && minute < officeHours.to ? 'Work' : gym && i === 4 ? 'Gym' : 'Flat'
+        const spot = arrived && minute - ride.until < 150 ? (city === HOME ? 'Home' : 'Flat') : spots ? spots[i]! : minute > officeHours.from && minute < officeHours.to ? 'Work' : gym && i === 4 ? 'Gym' : 'Flat'
         point = saveAt(minute, spot)
       }
       if (i === 2) points[points.length - 1] = point = { ...point, weather: `${Math.round(15 + season * 8 + wobble(5))}°C ${WEATHER[Math.floor(random() * WEATHER.length)]}` }
@@ -156,7 +156,7 @@ export function makeSample(today: DayKey = toDayKey(new Date()), length = 420): 
       if (minute <= lastMinute) points.push({ ...makePoint(clock(minute), date, city.lat + dLat, city.lon + dLon, 'log', city.city), event })
     }
     const wakesIn = trip ?? starts
-    const sleepsIn = trip ?? (ride && ride.until < 1440 ? ride.to : starts)
+    const sleepsIn = trip ?? (ride && ride.until < DAY_MINUTES ? ride.to : starts)
     const usual = weekend ? 505 : 412
     happened(Math.round(ride && ride.from < 480 ? ride.from - 45 : usual + early * 55), 'wake up', wakesIn, [0, 0])
     if (!ride || ride.until < 1375) happened(Math.round(1378 + late * 55), 'sleep', sleepsIn, [0, 0])
@@ -193,6 +193,6 @@ export function makeSample(today: DayKey = toDayKey(new Date()), length = 420): 
     // The app opens on the newest finished day, so the note is on that one.
     { day: addDays(today, -1), note: 'Tried the new café by the market.' },
   ]
-  const tripNames = [{ day: addDays(today, -TRIPS[0].startsAgo + 1), name: 'Madrid, the conference' }]
+  const tripNames = [{ day: addDays(today, -TRIPS[0]!.startsAgo + 1), name: 'Madrid, the conference' }]
   return { isSample: true, days, points, screen, events, areaNames: [], spotNames, dayNotes, tripNames, home: HOME, savedAt: `${today}T16:00:00Z` }
 }

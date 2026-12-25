@@ -8,6 +8,8 @@ export interface Footprint {
   height: number
   /** How much wider it gets with "+2", and with "+12". */
   wider: [number, number]
+  /** Its name stands on the left of its number, so "+2" makes it wider on that side. */
+  toLeft?: boolean
 }
 
 /** Room kept free around each marker, so two never quite touch. */
@@ -23,11 +25,12 @@ export function together(markers: Footprint[], order = markers.map((_, i) => i))
   const shownWith = markers.map((_, i) => i)
   const more = markers.map(() => 0)
   const box = (i: number): Box => {
-    const { x, y, width, height, wider } = markers[i]
-    const right = x + width + (more[i] === 0 ? 0 : wider[more[i] < 10 ? 0 : 1])
-    return { left: x - MARGIN, right: right + MARGIN, top: y - height / 2 - MARGIN, bottom: y + height / 2 + MARGIN }
+    const { x, y, width, height, wider, toLeft } = markers[i]!
+    const others = more[i]!
+    const extra = others === 0 ? 0 : wider[others < 10 ? 0 : 1]
+    return { left: x - (toLeft ? extra : 0) - MARGIN, right: x + width + (toLeft ? 0 : extra) + MARGIN, top: y - height / 2 - MARGIN, bottom: y + height / 2 + MARGIN }
   }
-  const firstMeeting = () => {
+  const firstMeeting = (): [stays: number, joins: number] | undefined => {
     const shown = order.filter(i => shownWith[i] === i)
     for (const [n, i] of shown.entries()) for (const j of shown.slice(n + 1)) if (meet(box(i), box(j))) return [i, j]
     return undefined
@@ -37,7 +40,7 @@ export function together(markers: Footprint[], order = markers.map((_, i) => i))
     shownWith.forEach((lead, k) => {
       if (lead === joins) shownWith[k] = stays
     })
-    more[stays] += more[joins] + 1
+    more[stays]! += more[joins]! + 1
     more[joins] = 0
   }
   return { shownWith, more }

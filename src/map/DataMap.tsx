@@ -1,6 +1,6 @@
 import { Marker } from 'maplibre-gl'
-import { useEffect, useRef } from 'react'
-import type { Bubble } from '../stats/mapData'
+import { useEffect, useEffectEvent, useRef } from 'react'
+import type { Bubble, MapWindow } from '../stats/mapData'
 import { MapFrame } from './MapFrame'
 import { placeNames, type Box } from './names'
 import { covered, useBaseMap, type Position } from './useBaseMap'
@@ -17,9 +17,6 @@ const SCALE_WIDTH = 92
 const JUMP = 12
 /** The height of a name, which grows with the text size of the phone. */
 const nameHeight = () => 1.2 * parseFloat(getComputedStyle(document.documentElement).fontSize)
-
-/** The part of the world on screen, and whether it is close enough for single places. */
-export interface MapWindow { close: boolean; west: number; south: number; east: number; north: number }
 
 interface DataMapProps {
   bubbles: Bubble[]
@@ -38,21 +35,17 @@ interface DataMapProps {
 export default function DataMap({ bubbles, areas, color, chosen, focus, closest = CLOSEST, onChoose, onMove }: DataMapProps) {
   const base = useBaseMap(areas, { closest })
   const { view, streets, fit, flyTo, reveal } = base
-  const moved = useRef(onMove)
-  const choose = useRef(onChoose)
+  const moved = useEffectEvent(onMove)
+  const choose = useEffectEvent(onChoose)
   const fitted = useRef<string>(undefined)
   const visited = useRef<Position>(undefined)
   const revealed = useRef<string>(undefined)
-  useEffect(() => {
-    moved.current = onMove
-    choose.current = onChoose
-  })
 
   useEffect(() => {
     if (!view) return
     const report = () => {
       const b = view.getBounds()
-      moved.current({ close: view.getZoom() >= CLOSE_ZOOM, west: b.getWest(), south: b.getSouth(), east: b.getEast(), north: b.getNorth() })
+      moved({ close: view.getZoom() >= CLOSE_ZOOM, west: b.getWest(), south: b.getSouth(), east: b.getEast(), north: b.getNorth() })
     }
     report()
     view.on('moveend', report)
@@ -90,8 +83,9 @@ export default function DataMap({ bubbles, areas, color, chosen, focus, closest 
       element.className = `bubble${bubble.id === chosen ? ' chosen' : ''}`
       element.style.cssText = `width:${size}px;height:${size}px;--bubble:${color};z-index:${i + 1}`
       element.setAttribute('aria-label', `${bubble.name}: ${bubble.shown}`)
+      element.setAttribute('aria-pressed', String(bubble.id === chosen))
       // The street map already writes the names of cities, but it does not know the person's own names.
-      if (i < 8 && (bubble.ownName || (bubble.kind === 'area' && !streets))) {
+      if (bubble.ownName || (i < 8 && bubble.kind === 'area' && !streets)) {
         const name = document.createElement('span')
         name.textContent = bubble.name
         element.append(name)
@@ -99,13 +93,14 @@ export default function DataMap({ bubbles, areas, color, chosen, focus, closest 
       }
       element.addEventListener('click', event => {
         event.stopPropagation()
-        choose.current(bubbles[under(event) ?? i])
+        const tapped = bubbles[under(event) ?? i]
+        if (tapped) choose(tapped)
       })
       elements.push(element)
       return new Marker({ element }).setLngLat([bubble.lon, bubble.lat]).addTo(view)
     })
     // The chosen place keeps its name in any case, and then the largest ones.
-    names.sort((a, b) => Number(bubbles[b.i].id === chosen) - Number(bubbles[a.i].id === chosen))
+    names.sort((a, b) => Number(bubbles[b.i]!.id === chosen) - Number(bubbles[a.i]!.id === chosen))
     const sizes = names.map(({ name }) => ({ width: name.offsetWidth, height: name.offsetHeight }))
     let room: Box
     let floating: Box[]
@@ -125,9 +120,9 @@ export default function DataMap({ bubbles, areas, color, chosen, focus, closest 
     const arrange = () => {
       const circles = bubbles.map((b, i) => {
         const { x, y } = view.project([b.lon, b.lat])
-        return { x, y, radius: radii[i] }
+        return { x, y, radius: radii[i]! }
       })
-      const places = placeNames(names.map((n, i) => ({ circle: circles[n.i], ...sizes[i], wanted: bubbles[n.i].ownName || bubbles[n.i].id === chosen })), circles, room, floating)
+      const places = placeNames(names.map((n, i) => ({ circle: circles[n.i]!, ...sizes[i]!, wanted: bubbles[n.i]!.ownName || bubbles[n.i]!.id === chosen })), circles, room, floating)
       names.forEach((n, i) => {
         const [before, place] = [n.place, places[i]]
         n.place = place
