@@ -24,6 +24,8 @@ interface DataMapProps {
   areas: (Position & { id: string })[]
   color: string
   chosen?: string
+  /** Whether the form of the chosen place is open, which makes the panel below the map taller. */
+  isNaming?: boolean
   focus?: { lat: number; lon: number }
   /** How far the map zooms in on a single one of them. */
   closest?: number
@@ -32,7 +34,7 @@ interface DataMapProps {
 }
 
 /** Circles whose area shows the value, so twice the value looks twice as large. */
-export default function DataMap({ bubbles, areas, color, chosen, focus, closest = CLOSEST, onChoose, onMove }: DataMapProps) {
+export default function DataMap({ bubbles, areas, color, chosen, isNaming = false, focus, closest = CLOSEST, onChoose, onMove }: DataMapProps) {
   const base = useBaseMap(areas, { closest })
   const { view, streets, fit, flyTo, reveal } = base
   const moved = useEffectEvent(onMove)
@@ -146,11 +148,11 @@ export default function DataMap({ bubbles, areas, color, chosen, focus, closest 
 
   useEffect(() => {
     // The panel grows with the details of a place, and must not cover the circle they belong to.
-    const place = bubbles.find(b => b.id === chosen)
-    if (!view || !place || revealed.current === chosen) return
-    revealed.current = chosen
+    const place = bubbles.find(b => b.id === chosen), panel = `${chosen} ${isNaming}`
+    if (!view || !place || revealed.current === panel) return
+    revealed.current = panel
     reveal(place)
-  }, [view, bubbles, chosen, reveal])
+  }, [view, bubbles, chosen, isNaming, reveal])
 
   useEffect(() => {
     // Once for each tap, and not again when the map is replaced.

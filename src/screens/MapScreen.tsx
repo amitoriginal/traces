@@ -69,7 +69,7 @@ export function MapScreen({ model, view, onView, onDay, onPlace, onNaming, notes
   return (
     <>
       <Stage
-        map={<DataMap bubbles={bubbles} areas={areas} color={about.color} chosen={chosen?.id} focus={focus} onChoose={choose} onMove={setSeen} />}
+        map={<DataMap bubbles={bubbles} areas={areas} color={about.color} chosen={chosen?.id} isNaming={naming} focus={focus} onChoose={choose} onMove={setSeen} />}
         top={<LensRow className="range layers glass" label="Show on the map" value={layer} onChange={next => onView({ ...view, layer: next })} items={(Object.keys(LAYERS) as Layer[]).map(key => ({ key, content: <><i style={{ background: LAYERS[key].color }} />{LAYERS[key].name}</> }))} />}
       >
         {chosen ? (

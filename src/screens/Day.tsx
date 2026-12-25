@@ -9,12 +9,13 @@ import { tripTitle } from '../stats/diary'
 import type { Special } from '../stats/special'
 import { Calendar } from '../ui/Calendar'
 import { Star } from '../ui/DayRow'
-import { formatCount, formatDuration, formatKm, formatTripDays } from '../ui/format'
+import { formatCount, formatDuration, formatKm, formatTimes, formatTripDays } from '../ui/format'
 import { glideTo } from '../ui/glide'
 import { useKept } from '../ui/kept'
 import { DayMap } from '../ui/Maps'
 import { NameForm, NoteForm } from '../ui/NameForm'
 import { OnThisDay } from '../ui/OnThisDay'
+import { OpenStop, useOpenStop } from '../ui/OpenStop'
 import { Arrow, Chevron, Facts, Hours, Select } from '../ui/parts'
 import { Replay, useReplay } from '../ui/Replay'
 import { runShortcut, SHOW_PHOTOS } from '../ui/shortcuts'
@@ -155,6 +156,7 @@ export function Day({ model, day, today, onDay, onOpen, onTrip, notes }: {
   const replay = useReplay(DAY_MINUTES, PLAY_STEP)
   const { minute } = replay
   const [focus, setFocus] = useState<Entry['at']>()
+  const open = useOpenStop(story)
   // The row whose form is open, and its place. A new name can join the place with one nearby, which moves the rows up,
   // and then the form must not stay open under another place.
   const [naming, setNaming] = useState<{ row: string; spot: string }>()
@@ -176,6 +178,7 @@ export function Day({ model, day, today, onDay, onOpen, onTrip, notes }: {
     setNaming(undefined)
     setFocus(undefined)
     setChoosing(false)
+    open.setNaming(false)
   }
 
   const before = daysWithData.findLast(d => d < day)
@@ -185,7 +188,7 @@ export function Day({ model, day, today, onDay, onOpen, onTrip, notes }: {
   const specials = useMemo(() => model.diary().find(d => d.day === day)?.specials ?? [], [model, day])
   const hasAnything = story.entries.length > 0 || story.record || story.screenSeconds !== undefined || story.allDay.length > 0
 
-  const map = story.route.length > 0 && <DayMap story={story} minute={minute} focus={focus} />
+  const map = story.route.length > 0 && <DayMap story={story} minute={minute} focus={focus} open={open.stop?.spot.id} isNaming={open.isNaming} onStop={open.toggle} />
   const dates = (
     <>
       <div className="day-picker glass">
@@ -204,6 +207,7 @@ export function Day({ model, day, today, onDay, onOpen, onTrip, notes }: {
     <>
       <Stage map={map || undefined} top={dates}>
         {!map && <p className="small">{hasAnything ? 'No places were saved on this day, so there is no map.' : 'Nothing was saved on this day.'}</p>}
+        <OpenStop open={open} say={formatTimes} canName={!data.isSample} onNaming={() => setNaming(undefined)} />
         {story.entries.length > 0 && <Replay replay={replay} beginning={story.entries[0]!.minute - 30} what="day" say={formatClock} />}
         {hasAnything && <Lanes story={story} minute={minute} />}
         {minute < DAY_MINUTES && <p className="card-note">{lastSeen(story, minute, formatClock)}</p>}
@@ -233,8 +237,14 @@ export function Day({ model, day, today, onDay, onOpen, onTrip, notes }: {
                     // Once for each place, where it comes up first. The same button under every visit would only repeat itself.
                     canName={e.kind === 'stop' && !data.isSample && entries.find(o => o.kind === 'stop' && o.spot?.id === e.spot?.id) === e}
                     naming={naming?.row === e.id && naming.spot === e.spot?.id}
-                    onName={open => setNaming(open && e.spot ? { row: e.id, spot: e.spot.id } : undefined)}
+                    onName={is => {
+                      // One form at a time. A second one for the same place would still hold what the first one has changed.
+                      open.setNaming(false)
+                      setNaming(is && e.spot ? { row: e.id, spot: e.spot.id } : undefined)
+                    }}
                     onChoose={() => {
+                      // The map goes there, so what is open below it must not be about another place.
+                      if (e.spot?.id !== open.stop?.spot.id) open.close()
                       replay.moveTo(e.minute)
                       if (e.at) setFocus({ ...e.at })
                       glideTo(0)

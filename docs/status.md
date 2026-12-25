@@ -9,6 +9,7 @@ The app is called Traces and lives at https://amitoriginal.github.io/traces/, la
 - Opening Traces from its address and from the Home Screen, and loading the owner's real folder there. A later update opened well.
 - The look of the glass, the Cities view, and the short Data tab with its rows.
 - The list of trips from the real photo files.
+- Loading all years of old photos at once, on 25 December 2026.
 - Swiping back from the left edge.
 - The kind of a place saves as soon as it is picked.
 - Saving a backup of names and notes through the share menu to the folder in iCloud Drive.
@@ -29,13 +30,14 @@ What would hurt most if it didn't work stands at the top.
    bending glass run.
 8. **The other buttons of the Data tab:** Save steps year and its question for the year, Save screen time with the day it is handed, Save
    photo places, and Open Save places.
-9. **Loading a large folder,** and skipping the files that haven't changed. That needs Safari to give the moment of their last change.
-   Without it, every file is read.
+9. **Skipping the files that haven't changed** in a large folder. That needs Safari to give the moment of their last change. Without
+   it, every file is read.
 10. **The diary with the real folder:** a trip's page, moments, the stars, On this day, a page for each year, naming places one after the
     other. The words in the real places files haven't been seen, so some may show up that nobody planned.
-11. **VoiceOver,** the iPhone's own larger text, and Reduce Motion.
-12. **Photo files from a trip to another time zone.** That Shortcuts writes a photo's time in the phone's current zone is assumed.
-13. **The step-by-step guides** in the app. All that works was built from the descriptions for Siri.
+11. **A tap on a number on the map of a day or a trip,** which opens its place and the way to name it.
+12. **VoiceOver,** the iPhone's own larger text, and Reduce Motion.
+13. **Photo files from a trip to another time zone.** That Shortcuts writes a photo's time in the phone's current zone is assumed.
+14. **The step-by-step guides** in the app. All that works was built from the descriptions for Siri.
 
 ## The shortcuts
 
@@ -47,9 +49,9 @@ How to make each one is in [shortcuts.md](shortcuts.md), and what went wrong on 
 | Save screen time | A correct file hour by hour, by hand on 22 December | Its run at 11:00 |
 | Save steps | Steps, distance and floors of 60 days, by hand on 22 December and from the Data tab | |
 | Save steps year | All 365 days of 2025, 1 January kept | Other years |
-| Save photo places | A correct file by hand on 23 December | Its run on Sundays |
-| Save photos year | 2025, with the first version, after a long run | The newer version, which saves each photo at once and asks for the last day. It was never built, because old photos came over a cable. The first one ran for about an hour for 2026 and ended with an error, and nothing was left |
-| Old photos, over a cable | Read on 25 December, all years in one go. For 2025, they match the file of the shortcut | Loading these files on the iPhone |
+| Save photo places | A correct file by hand on 23 December. All its steps and its time were checked on 25 December | Its run on Sundays |
+| Save photos year | 2025, with the first version, after a long run | The second version saves each photo at once and wrote files for two start days in 2026. The first one ran for about an hour for that year and ended with an error, and nothing was left. The one that also asks for the last day was never built, because old photos came over a cable |
+| Old photos, over a cable | Read on 25 December, all years in one go. For 2025, they match the file of the shortcut. Loaded on the iPhone the same evening | |
 | Show photos | | Not built. Its last action, Open Photo, is new in iOS 27, and nobody knows whether Photos can be swiped from the picture it opens |
 | Save calendar | | Not built, because the owner hardly uses one |
 
@@ -77,11 +79,10 @@ How to make each one is in [shortcuts.md](shortcuts.md), and what went wrong on 
    tab offers to save it.
 4. Run **Save steps year** for 2026, which fills this year's distance, then for 2024 and earlier, until a file comes
    out empty. Delete Save steps history and its file, `health-history-2026-12-22.txt`.
-5. Put the files with the **old photos** into iCloud Drive › Traces and load the folder. The one for 2025 is there already.
-6. Build **Show photos** and try its button on a day and on a trip.
-7. Look at a day with `sleep`, `wake up` or the car on the Day tab, and see whether every word there makes sense. From
+5. Build **Show photos** and try its button on a day and on a trip.
+6. Look at a day with `sleep`, `wake up` or the car on the Day tab, and see whether every word there makes sense. From
    February 2027 on, read the first stars about sleep, the car and screen time, which need a month or two of saves.
-8. Take newer libraries once their releases are a week old: TypeScript 7.1 from 25 December, Oxlint 1.99 and MapLibre 6.23
+7. Take newer libraries once their releases are a week old: TypeScript 7.1 from 25 December, Oxlint 1.99 and MapLibre 6.23
    from 28 December, and Vite 8.4.6 from 31 December 2026. In a copy, every check passed with them.
 
 ## Ideas for later, best first

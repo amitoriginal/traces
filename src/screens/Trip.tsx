@@ -7,9 +7,10 @@ import { lengthOf, type Trip } from '../stats/cities'
 import { lastSeen } from '../stats/day'
 import { aboutTotal, tellTrip, tripTitle, type DiaryDay } from '../stats/diary'
 import { DayRow } from '../ui/DayRow'
-import { counted, formatCount, formatKm, formatTripDays } from '../ui/format'
+import { counted, formatCount, formatKm, formatTimes, formatTripDays } from '../ui/format'
 import { DayMap } from '../ui/Maps'
 import { NameForm } from '../ui/NameForm'
+import { OpenStop, useOpenStop } from '../ui/OpenStop'
 import { Arrow, Facts, Head } from '../ui/parts'
 import { Replay, useReplay } from '../ui/Replay'
 import { runShortcut, SHOW_PHOTOS } from '../ui/shortcuts'
@@ -44,6 +45,7 @@ export function TripPage({ model, diary, trip, onTrip, onBack, onDay }: {
   const at = model.trips.findIndex(t => t.from === trip.from)
   const [before, after] = [model.trips[at - 1], model.trips[at + 1]]
   const map = useMemo(() => ({ day: `trip from ${trip.from}`, route: story.route, stops: story.stops }), [trip.from, story])
+  const open = useOpenStop(map)
   const count = lengthOf(trip)
   const where = trip.name ? tripTitle({ from: trip.from, to: trip.to }, model) : undefined
   const facts = [
@@ -58,7 +60,7 @@ export function TripPage({ model, diary, trip, onTrip, onBack, onDay }: {
     <>
       <Head title="Trip" sample={isSample} onBack={onBack} />
       <Stage
-        map={story.route.length > 0 && <DayMap story={map} minute={replay.minute} fine />}
+        map={story.route.length > 0 && <DayMap story={map} minute={replay.minute} fine open={open.stop?.spot.id} isNaming={open.isNaming} onStop={open.toggle} />}
         top={(
           <div className="day-picker glass">
             <Arrow to="left" label="Earlier trip" isEnd={!before} onClick={() => onTrip(before!)} />
@@ -75,6 +77,7 @@ export function TripPage({ model, diary, trip, onTrip, onBack, onDay }: {
           {!isSample && !naming && <button className="text-button" onClick={() => setNaming(true)}>{trip.name ? 'Rename' : 'Name this trip'}</button>}
         </div>
         {naming && <NameForm current={trip.name ?? ''} placeholder="Paris, March" label="Name of the trip" onSave={name => nameTrip(trip, name)} onDone={() => setNaming(false)} />}
+        <OpenStop open={open} say={(from, to) => formatTimes(from, to, sayDay)} canName={!isSample} />
         <Replay replay={replay} beginning={(story.route[0]?.minute ?? 0) - 30} what="trip" say={sayDay} />
         {replay.minute < story.length && <p className="card-note">{lastSeen(story, replay.minute, sayTime)}</p>}
       </Stage>

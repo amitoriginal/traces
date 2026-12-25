@@ -1,6 +1,7 @@
 ---
 paths:
   - "src/map/**"
+  - "src/ui/OpenStop.tsx"
   - "src/stats/mapData.ts"
   - "src/data/settings.ts"
   - "vite.config.ts"
@@ -40,8 +41,9 @@ and is loaded only while its switch is on. It is on unless the person turns it o
 - **`.map-canvas` is sized with width and height,** because the library's own styles reset its position.
 - **`bend.ts` is the last layer,** because it bends everything that was drawn before it. `draw` puts new layers below it.
   It looks up names once and shares one picture, because asking the graphics chip on every frame is slow.
-- **The map is fitted between the controls.** `covered` measures what floats on it, so no place hides below the glass. `fit` tells
-  the library its new size first (`resize`). With large text and no connection, a stop hid below the notice in half of the tries.
+- **The map is fitted between the controls.** `covered` measures what floats on it, so no place hides below the glass. `fit`
+  and `reveal` tell the library its new size first (`resize`), because a taller panel makes the map taller too. With large text and no
+  connection, a stop hid below the notice in half of the tries, and a circle on the Map slid under it when its form opened.
 - **A map on its way isn't stopped** (`reveal`). When naming places, the next one stood far outside the screen, because moving it into
   sight ended the way there.
 - **The whole world fits** (`transformConstrain`). By itself, the library zooms in until the world is as high as the map, and then a
@@ -50,11 +52,18 @@ and is loaded only while its switch is on. It is on unless the person turns it o
 - **A trip uses the day's map** (`DayMap.tsx`), with its days run on in one line of time and finer lines (`fine`), because
   it has many more of them.
 - **Stops that would cover each other show as one** (`together.ts`) on the day's map. On a day with a journey the map
-  shows both cities, and one city's stops lay on top of each other. The first stop stays, or the place last tapped in the
-  day's list, and says how many more there are (`+2`). The room that `+2` takes counts too. A tap zooms in, as close as
+  shows both cities, and one city's stops lay on top of each other. The first stop stays, or the place last tapped, on the
+  map or in the day's list, and says how many more there are (`+2`). The room that `+2` takes counts too. A tap zooms in, as close as
   the map goes. Its spoken name starts with what it shows, so Voice Control finds it, and spaces between its parts
   make screen readers say "1 Home +2" rather than "1Home+2". The map library places markers absolutely, so a marker
   must never get `position: relative`.
+- **A number opens its place below the map,** on a day and on a trip (`src/ui/OpenStop.tsx`). A finger needs 44 px, so touch
+  areas are larger than the numbers and can cover a neighbor. What is nearest to the finger wins and not what lies on top
+  (`under`, here and for the circles in `DataMap.tsx`).
+- **The map makes room when the panel below it grows,** for a place or for its form. It shows the whole day again as long as
+  nobody moved the map (`moved`). After that it only keeps the open place in sight (`reveal`).
+- **An open place is kept together with its day,** and found again by its place, or by its time once a new name joined it with
+  one nearby (`sameStop` in `src/stats/day.ts`).
 - **Names look for a free side** (`names.ts`): below their circle, above, right or left, wherever the least of them is covered.
   The largest place comes first, and two names never cover each other. Cities near each other made both unreadable. On the day's
   map a name at the right edge stands to the left of its stop (`toLeft` in `together.ts`), or the screen cut it off.

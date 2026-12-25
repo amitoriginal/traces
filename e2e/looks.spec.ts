@@ -43,6 +43,8 @@ const ROUNDS: Record<string, (app: App, page: Page, looksRight: Look) => Promise
   },
   'days, years, trips and the map': async (app, page, looksRight) => {
     await app.tab('Day')
+    await page.locator('.stop-marker').first().tap()
+    await page.locator('.stage-panel').getByRole('button', { name: 'Rename' }).tap()
     await app.button('Add a note').tap()
     await looksRight('Day')
     await app.button('Cancel').tap()

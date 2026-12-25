@@ -1,8 +1,8 @@
 import type { Feature, FeatureCollection } from 'geojson'
 import { Marker } from 'maplibre-gl'
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useEffectEvent, useMemo, useRef } from 'react'
 import { distanceKm } from '../data/parse'
-import { placeAt, type DayStory, type RoutePoint } from '../stats/day'
+import { placeAt, type DayStory, type RoutePoint, type Stop } from '../stats/day'
 import { MapFrame } from './MapFrame'
 import { together } from './together'
 import { boundsOf, draw, useBaseMap, type Position } from './useBaseMap'
@@ -19,17 +19,42 @@ const line = (route: RoutePoint[]) => collection(route.length > 1 ? [{ type: 'Fe
 /** What the map needs of a day, or of a whole trip, whose days run on in one line of time. */
 export type MapStory = Pick<DayStory, 'day' | 'route' | 'stops'>
 
+interface DayMapProps {
+  story: MapStory
+  minute: number
+  focus?: Position
+  fine?: boolean
+  /** The place whose number is open, and whether its form is, too. Both make the panel below the map taller. */
+  open?: string
+  isNaming: boolean
+  /** A tap on the number of a place. */
+  onStop: (stop: Stop) => void
+}
+
 /** The saves of a day or a trip in order. The line joins them; it is not the exact way that was taken. */
-export default function DayMap({ story, minute, focus, fine = false }: { story: MapStory; minute: number; focus?: Position; fine?: boolean }) {
+export default function DayMap({ story, minute, focus, fine = false, open, isNaming, onStop }: DayMapProps) {
   const { day, route, stops } = story
   const base = useBaseMap(route, { closest: CLOSEST, scrollable: true })
-  const { view, theme, fit, flyTo } = base
+  const { view, theme, fit, flyTo, reveal } = base
   const fitted = useRef<string>(undefined)
   const visited = useRef<Position>(undefined)
   const focused = useRef<{ day: string; at: Position }>(undefined)
   const now = useRef<Marker>(null)
+  const numbers = useRef<{ element: HTMLElement; id: string }[]>([])
+  /** Whether someone looks at a part of the map. Until then, it shows the whole day. */
+  const moved = useRef(false)
   // Places visited twice keep one marker, with the number of the first visit.
   const places = useMemo(() => stops.filter((s, i) => stops.findIndex(other => other.spot.id === s.spot.id) === i), [stops])
+
+  /** Marks the number whose place is open. One that stands for several places zooms in instead, so nothing says it is pressed. */
+  const mark = useEffectEvent(() => {
+    for (const { element, id } of numbers.current) {
+      element.classList.toggle('open', id === open)
+      if (element.classList.contains('group')) element.removeAttribute('aria-pressed')
+      else element.setAttribute('aria-pressed', String(id === open))
+    }
+  })
+  const choose = useEffectEvent((stop: Stop) => onStop(stop))
 
   useEffect(() => {
     if (!view) return
@@ -45,11 +70,14 @@ export default function DayMap({ story, minute, focus, fine = false }: { story: 
     ])
     // The day is read again after any change, such as a new name. Only a different route moves the map.
     const extent = `${day}: ${route.length} places in ${boundsOf(route)}`
-    if (fitted.current !== extent) fit(route, 0)
+    if (fitted.current !== extent) {
+      fit(route, 0)
+      moved.current = false
+    }
     fitted.current = extent
 
     const markers = places.map(({ spot, lat, lon }, i) => {
-      const element = document.createElement('div')
+      const element = document.createElement('button')
       element.className = 'stop-marker'
       const number = document.createElement('b')
       number.textContent = String(i + 1)
@@ -61,8 +89,11 @@ export default function DayMap({ story, minute, focus, fine = false }: { story: 
       element.append(number, ' ', name, ' ', more)
       const marker = new Marker({ element, anchor: 'left', offset: [-11, 0] }).setLngLat([lon, lat]).addTo(view)
       const shows = spot.named ? `${i + 1} ${spot.name}` : String(i + 1)
-      return { marker, element, more, lat, lon, shows, width: 0, height: 0, wider: [0, 0] as [number, number] }
+      // It starts with what is written on it, so Voice Control finds it by those words.
+      element.setAttribute('aria-label', `${i + 1} ${spot.name}`)
+      return { marker, element, more, lat, lon, shows, name: `${i + 1} ${spot.name}`, width: 0, height: 0, wider: [0, 0] as [number, number] }
     })
+    numbers.current = markers.map(({ element }, i) => ({ element, id: places[i]!.spot.id }))
 
     // Sizes are read for all markers together, so the page is laid out three times and not three times for each marker.
     const measure = () => {
@@ -80,7 +111,7 @@ export default function DayMap({ story, minute, focus, fine = false }: { story: 
 
     // On a day with a journey the map shows both cities, and one city's stops would lie on top of each other. Markers
     // that would cover one another show as one, which says how many more are there and zooms in on them at a tap. The
-    // place last tapped in the day's list goes first, so it stays in sight with its own name.
+    // place that was tapped last, here or in the day's list, goes first, so it stays in sight with its own name.
     let shownWith = markers.map((_, i) => i)
     const arrange = () => {
       if (!markers[0]) return
@@ -98,41 +129,47 @@ export default function DayMap({ story, minute, focus, fine = false }: { story: 
       const first = markers.reduce((best, _, i) => (away(i) < away(best) ? i : best), 0)
       const result = together(footprints, [first, ...markers.map((_, i) => i).filter(i => i !== first)])
       shownWith = result.shownWith
+      let isNew = false
       for (const [i, m] of markers.entries()) {
         const hidden = result.shownWith[i] !== i
         if ((m.element.style.visibility === 'hidden') !== hidden) m.element.style.visibility = hidden ? 'hidden' : ''
         const others = hidden ? 0 : result.more[i]!
         const more = others ? `+${others}` : ''
         if (m.more.textContent === more) continue
+        isNew = true
         m.more.textContent = more
         m.element.classList.toggle('group', others > 0)
-        if (others) {
-          m.element.setAttribute('role', 'button')
-          // It starts with what is written on it, so Voice Control finds it by those words.
-          m.element.setAttribute('aria-label', `${m.shows} ${more}, zoom in on these ${others + 1} places`)
-          m.element.tabIndex = 0
-        } else {
-          m.element.removeAttribute('role')
-          m.element.removeAttribute('aria-label')
-          m.element.removeAttribute('tabindex')
-        }
+        m.element.setAttribute('aria-label', others ? `${m.shows} ${more}, zoom in on these ${others + 1} places` : m.name)
       }
+      if (isNew) mark()
     }
-    const zoomIn = (event: Event) => {
-      const i = markers.findIndex(m => m.element === event.currentTarget)
-      if (!markers[i]?.more.textContent) return
-      if (event instanceof KeyboardEvent && event.key !== 'Enter' && event.key !== ' ') return
-      event.preventDefault()
+    // Touch areas are larger than the numbers and can cover a neighbor, so the one nearest to the finger wins. Chrome names no
+    // position for a key, and then it is the one that was pressed.
+    const under = ({ clientX, clientY, detail, currentTarget }: MouseEvent) => {
+      if (!detail) return markers.findIndex(m => m.element === currentTarget)
+      const away = markers.map(({ element }) => {
+        if (element.style.visibility) return Infinity
+        const { left, right, top, bottom } = element.getBoundingClientRect()
+        return Math.hypot(Math.max(left - clientX, clientX - right, 0), Math.max(top - clientY, clientY - bottom, 0))
+      })
+      return away.indexOf(Math.min(...away))
+    }
+    const press = (event: MouseEvent) => {
+      const i = under(event)
+      // Several places in one spot come apart when the map comes closer. As close as it goes, the first of them opens.
+      if (!markers[i]!.more.textContent || view.getZoom() > APART - 0.01) return choose(places[i]!)
+      moved.current = true
       fit(markers.filter((_, k) => shownWith[k] === i), 600, 0, APART)
     }
-    for (const m of markers) {
-      m.element.addEventListener('click', zoomIn)
-      m.element.addEventListener('keydown', zoomIn)
-    }
+    for (const m of markers) m.element.addEventListener('click', press)
     arrange()
+    mark()
     view.on('move', arrange)
+    const byHand = (event: { originalEvent?: unknown }) => { if (event.originalEvent) moved.current = true }
+    view.on('movestart', byHand)
     return () => {
       view.off('move', arrange)
+      view.off('movestart', byHand)
       for (const m of markers) m.marker.remove()
     }
   }, [view, theme, day, route, places, fit, fine])
@@ -158,8 +195,18 @@ export default function DayMap({ story, minute, focus, fine = false }: { story: 
     if (!view || !focus || visited.current === focus) return
     visited.current = focus
     focused.current = { day, at: focus }
+    moved.current = true
     flyTo(focus, CLOSEST + 0.5)
   }, [view, focus, flyTo, day])
+
+  useEffect(() => {
+    mark()
+    const stop = places.find(p => p.spot.id === open)
+    if (stop) focused.current = { day, at: stop }
+    // The panel below has just grown or shrunk. Every number stays in sight, or at least the open one once someone moved the map.
+    if (!moved.current) fit(route, 300)
+    else if (stop) reveal(stop)
+  }, [open, isNaming, places, route, day, fit, reveal])
 
   return <MapFrame base={base} />
 }

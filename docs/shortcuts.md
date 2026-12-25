@@ -13,8 +13,8 @@ the guides, so change all three together.
 | Save screen time | The day before, hour by hour, in `screentime-yyyy-MM-dd.txt` | Every morning at 11:00, or for a day the Data tab hands it | Built with Siri. A correct file when run by hand. The 11:00 run isn't confirmed yet |
 | Save steps | The last 60 days in `health-yyyy-MM-dd.txt`, a new file on each run | About once a week, when the Data tab asks, from its button or in the Shortcuts app | Built with Siri on 22 December. A correct file when run by hand and from the Data tab. A 20-year version ran for over 2 minutes, then failed |
 | Save steps year | One calendar year, asked for when it runs, in `health-yyyy.txt` | Once for each year you want to see, and when the Data tab asks after a long break, which is one of more than two months | Built with Siri on 22 December. A correct file for 2025 |
-| Save photo places | Date and position of the photos of the last 14 days in `photos-yyyy-MM-dd.txt` | Every Sunday morning at 11:30 | Built with Siri on 23 December. A correct file when run by hand. The Sunday run isn't confirmed yet |
-| Save photos year | The same from a day that you type, for one year or up to another day, saved photo by photo in `photos-from-yyyy-MM-dd.txt` | Once for each year you want to see, and after two weeks without Save photo places | The first version, built with Siri on 23 December, wrote a correct file for 2025, but failed for 2026 after about an hour. The one below isn't tried yet |
+| Save photo places | Date and position of the photos of the last 14 days in `photos-yyyy-MM-dd.txt` | Every Sunday morning at 11:30 | Built with Siri on 23 December. A correct file when run by hand. On 25 December all its steps were checked, and its time is right. The Sunday run isn't confirmed yet |
+| Save photos year | The same from a day that you type, for one year or up to another day, saved photo by photo in `photos-from-yyyy-MM-dd.txt` | Once for each year you want to see, and after two weeks without Save photo places | The first version, built with Siri on 23 December, wrote a correct file for 2025, but failed for 2026 after about an hour. The second one, which saves each photo at once, had written files for two start days in 2026 by 25 December. The one below also asks for the last day and isn't built |
 | Save calendar | `calendar-yyyy-MM-dd.txt` | Every evening, if you use the calendar | Not built. Use the guide in the app |
 | Show photos | Nothing. It opens Photos at the first picture of a day | When you tap its button on a day or a trip | Not built yet |
 
@@ -219,7 +219,8 @@ in having them twice.
 
 ### Old photos, with a shortcut
 
-Without such a laptop, **Save photos year** does the same. The owner never built the version below, because the cable was faster.
+Without such a laptop, **Save photos year** does the same. The owner has the version of 24 December, which saves each photo at
+once, and never built the one below, which also asks for the last day, because the cable was faster.
 It asks for the first day and for the last one, and offers the day one year
 later as the answer to the second question, so a tap on Done covers a whole year. It saves each photo at once, so nothing is
 lost when it stops, and it leaves out videos, which may be what takes long.

@@ -598,6 +598,22 @@ which never had a line of its own. **Show each hour** brings them back, because 
 
 - **Each place offers its name once a day,** where it comes up first. The same button under every visit only repeated itself.
 - **The photos of a walk are one row,** such as "8 photos until 2:03 PM, 3 places near Brno", while they lie at places
+## A number on the map opens its place
+
+The map of a day and of a trip numbers its places. The numbers looked like buttons, and a tap did nothing. The owner
+expected the name there, and a way to change it, as with the circles on the Map (25 December 2026). Now the place stands
+right below the map: its name and kind, when someone was there, and the button to name it (`src/ui/OpenStop.tsx`).
+
+- **Below the map and not in a bubble on it,** the same as on the Map. Apple advises against
+  [popovers](https://developer.apple.com/design/human-interface-guidelines/popovers) on narrow screens, and on an iPhone its detailed
+  [place cards](https://developer.apple.com/design/human-interface-guidelines/maps) come as a sheet. A bubble would also cover
+  other numbers, and have no room for a form. As Apple asks for, the open number has a ring, and it stays in sight.
+- **The slider stays where it is.** Someone can be at a place several times a day, so a tap on it picks no moment.
+- **A number with "+2" still zooms in first,** because nobody can know which of the three places is meant.
+- **Choosing something else in the list closes it.** The map goes there, and what stands below must not be about another place.
+- **One form at a time.** The same place can be named below the map and in the list. A second open form would still hold the
+  old kind, and Save there would bring it back.
+
   without a name, with no save in between and at most two hours apart. Thirty rows of "1 photo, Place near Graz" told nothing.
 - **A photo from somewhere else ends a stay.** Two saves at one place mean that the time in between was spent there, unless
   a photo more than 500 meters away says otherwise. "Home until 9:00 PM" stood above photos from 25 km away.

@@ -35,6 +35,7 @@ Why they exist is in [docs/decisions.md](../../docs/decisions.md), under *What g
 - Contrast, sizes and what fits are looked at in one engine only (`e2e/looks.spec.ts`), because it makes no difference there.
 - Safari's engine is slow on Windows, above all next to other work. Use `--workers=2` there before blaming the app.
 - A check that passes says little until it fails with the app broken on purpose. Break it and look. Seven of the first ones still
-  passed when what they are named after was broken, and so did seven of the later ones: they measured against the wrong part of
-  the page, looked on a day where the two things don't meet, or a moment too early.
+  passed when what they are named after was broken, and so did ten of the later ones: they measured against the wrong part of
+  the page, looked on a day where the two things don't meet, or a moment too early. Read why it failed, too. A run that a time
+  limit cut off looks like a check that noticed something.
 - When a check fails on GitHub, what it saw is kept for a week with the run (`browser-checks`).

@@ -338,6 +338,8 @@ export function useBaseMap(places: Position[], { closest, scrollable = false }: 
   const reveal = useCallback((place: Position) => {
     if (!view) return
     const move = () => {
+      // As in `fit`: with a taller panel the map gets taller too, and the library would only learn that after this.
+      view.resize()
       const { top, bottom } = covered(view.getContainer())
       const { y } = view.project([place.lon, place.lat])
       const [first, last] = [top + EDGE, view.getContainer().clientHeight - bottom - EDGE]

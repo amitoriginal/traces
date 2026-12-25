@@ -2056,9 +2056,11 @@ html:not(.native-switch) .switch input:checked::after {
   display: flex;
   align-items: center;
   gap: 5px;
+  padding: 0;
+  border: 0;
+  background: none;
   color: var(--ink);
   font: 600 0.72rem/1 system-ui, -apple-system, 'Segoe UI', sans-serif;
-  pointer-events: none;
 }
 
 /* The map places its left edge 11 px before the spot. Turned around, its right edge stands 11 px behind it. */
@@ -2097,16 +2099,20 @@ html:not(.native-switch) .switch input:checked::after {
   box-shadow: 0 0 0 2px var(--surface);
 }
 
-/* Stops shown as one zoom in at a tap. The marker is already placed absolutely, which holds the larger touch area. */
-.stop-marker.group {
-  cursor: pointer;
-  pointer-events: auto;
-}
-
-.stop-marker.group::before {
+/* Large enough for a finger. The marker is already placed absolutely, which holds this area. */
+.stop-marker::before {
   content: '';
   position: absolute;
-  inset: -11px -6px;
+  inset: -11px;
+}
+
+/* The place that is open below the map. The street map is light in dark mode too. */
+.stop-marker.open b {
+  box-shadow: 0 0 0 3px var(--ink);
+}
+
+.map.streets .stop-marker.open b {
+  box-shadow: 0 0 0 3px #191919;
 }
 
 .now-marker {
@@ -2758,6 +2764,12 @@ p:focus {
 
 .trip-title + .scrub {
   margin-top: 8px;
+}
+
+/* On a trip, the place of a number stands below the name of the trip. */
+.trip-title + .trip-title,
+.name-form + .trip-title {
+  margin-top: 12px;
 }
 
 .trip-title > :first-child {

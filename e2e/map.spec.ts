@@ -1,5 +1,7 @@
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { expect, test } from './app'
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 
 const STREETS = 'https://tiles.openfreemap.org'
 /** A street map of our own, small enough to answer here. */
@@ -34,6 +36,13 @@ const putAway = (page: Page, away: boolean) => page.evaluate(is => {
   Object.defineProperty(document, 'hidden', { configurable: true, get: () => is })
   document.dispatchEvent(new Event('visibilitychange'))
 }, away)
+
+/** The size that someone chose for text, in pixels. 17 is the usual one, and 34 the largest that has to fit. */
+const textSize = (page: Page, size: number) => page.evaluate(px => {
+  const sheet = new CSSStyleSheet()
+  sheet.replaceSync(`html { font-size: ${px}px !important }`)
+  document.adoptedStyleSheets = [sheet]
+}, size)
 
 /** Answers for the street map as it does: its style, where its pieces are, and the pieces, which are empty here. */
 const answerStreets = (page: Page, { style, piece = 0 }: { style?: Promise<void>; piece?: number } = {}) => page.route(`${STREETS}/**`, async route => {
@@ -180,11 +189,7 @@ test('on every day the stops stand clear of the notice, and the calendar lies on
 
 test('with large text and no street map, no stop hides below the notice', async ({ app, page }) => {
   await app.open()
-  await page.evaluate(() => {
-    const sheet = new CSSStyleSheet()
-    sheet.replaceSync('html { font-size: 34px !important }')
-    document.adoptedStyleSheets = [sheet]
-  })
+  await textSize(page, 34)
   await app.load()
   // The notice about the street map makes the map taller, a moment after it was opened. It depended on that moment.
   for (let time = 0; time < 5; time++) {
@@ -225,4 +230,260 @@ test('on a weak connection the streets stay, although their first piece takes ni
   await page.waitForTimeout(10_000)
   await expect(page.locator('.map.streets')).toBeVisible()
   await expect(page.locator('.map-notice')).toHaveCount(0)
+})
+
+/** Waits until something on the map stands still. While the map moves, it can be drawn anew and is gone for a moment. */
+const atRest = (page: Page, mark: Locator) => expect.poll(async () => {
+  const before = await mark.boundingBox()
+  await page.waitForTimeout(100)
+  return before !== null && JSON.stringify(await mark.boundingBox()) === JSON.stringify(before)
+}).toBe(true)
+
+/** The numbers that hide below the notice or the panel, or behind the date. */
+const hiddenNumbers = (page: Page) => page.evaluate(() => {
+  const [top, ...below] = ['.stage-top', '.map-notice', '.stage-panel'].map(part => document.querySelector(part)?.getBoundingClientRect())
+  const end = Math.min(...below.map(part => part?.top ?? Infinity))
+  return [...document.querySelectorAll<HTMLElement>('.stop-marker')].filter(stop => stop.style.visibility !== 'hidden').map(stop => ({ name: stop.textContent, ...stop.getBoundingClientRect().toJSON() })).filter(stop => stop.top < top!.bottom || stop.bottom > end).map(stop => stop.name)
+})
+
+for (const size of [17, 34]) {
+  test(`a number on the map of a day opens its place, which gets its name there, with text at ${size} px`, async ({ app, page }) => {
+    await app.open()
+    await textSize(page, size)
+    await app.load()
+    await app.tab('Day')
+    const panel = page.locator('.stage-panel'), number = (n: number) => page.locator('.stop-marker').nth(n - 1)
+    await number(1).tap()
+    await expect(panel.locator('h2')).toHaveText('Canal flat')
+    // With large text the panel begins below the tabs, so the page moves up a little.
+    await expect.poll(() => page.evaluate(() => document.querySelector('.tabs')!.getBoundingClientRect().top - document.querySelector('.stage-panel h2')!.getBoundingClientRect().bottom)).toBeGreaterThan(0)
+    await expect(panel).toContainText(/Home · \d+:\d+.*\sto\s/)
+    await expect(number(1)).toHaveAttribute('aria-pressed', 'true')
+    await expect.poll(() => hiddenNumbers(page)).toEqual([])
+    // A number is small, and a finger needs 44 px.
+    await expect.poll(() => number(2).evaluate(stop => {
+      const { x, y, width, height } = stop.getBoundingClientRect()
+      return [[-21, 0], [21, 0], [0, -21], [0, 21]].every(([right, down]) => stop.contains(document.elementFromPoint(x + width / 2 + right!, y + height / 2 + down!)))
+    })).toBe(true)
+    await number(2).tap()
+    await expect(panel.locator('h2')).toHaveText('Place in Amsterdam')
+    await panel.getByRole('button', { name: 'Name this place' }).tap()
+    // The form makes the panel taller, and the map makes room for it.
+    await expect.poll(() => hiddenNumbers(page)).toEqual([])
+    await panel.getByLabel('Name', { exact: true }).fill('Bakery')
+    await panel.getByRole('button', { name: 'Save' }).tap()
+    await expect(panel.locator('h2')).toHaveText('Bakery')
+    await expect(number(2)).toContainText('Bakery')
+    await expect(page.locator('.story')).toContainText('Bakery')
+    // A second tap closes it, and so does another day.
+    await number(2).tap()
+    await expect(panel.locator('h2')).toHaveCount(0)
+    await number(1).tap()
+    await expect(panel.locator('h2')).toHaveCount(1)
+    for (const step of ['Earlier day', 'Later day']) {
+      await app.button(step).tap()
+      await expect(panel.locator('h2')).toHaveCount(0)
+    }
+  })
+
+  test(`a number on the map of a trip opens its place too, also after coming back, with text at ${size} px`, async ({ app, page }) => {
+    await app.open()
+    await textSize(page, size)
+    await app.load()
+    await app.tab('Diary')
+    await app.button('Trips').tap()
+    await page.locator('.plain-row').filter({ hasText: 'Berlin' }).first().tap()
+    await page.locator('.stop-marker').first().tap()
+    const place = page.locator('.stage-panel .trip-title').nth(1)
+    await expect(place.locator('h2')).toHaveText('Place in Berlin')
+    await expect(place).toContainText(/on (Dec 5|5 Dec)/)
+    await expect(place.getByRole('button', { name: 'Name this place' })).toBeVisible()
+    await page.locator('.day-row').last().tap()
+    await expect(app.title).toHaveText('Day')
+    const before = await app.scrolledAtTap()
+    await page.goBack()
+    await expect(place.locator('h2')).toHaveText('Place in Berlin')
+    await expect.poll(app.scrolled).toBe(before)
+    // Nothing moves the page a moment later either.
+    await page.waitForTimeout(700)
+    expect(await app.scrolled()).toBe(before)
+  })
+}
+
+test('of two numbers next to each other, the one nearest to the finger opens', async ({ app, page }, info) => {
+  const folder = info.outputPath('Traces')
+  mkdirSync(folder, { recursive: true })
+  // The third place lies a tenth of the way from the first one to the second. That puts it just next to the first one.
+  const saves = [['08:00', 4.9], ['10:00', 4.95], ['12:00', 4.905]].map(([time, lon]) => `2026-12-15T${time}:00 | 52.37 | ${lon} | Amsterdam`)
+  writeFileSync(join(folder, 'places-2026-12.txt'), saves.join('\n'))
+  await app.open()
+  await app.load(folder)
+  await app.tab('Day')
+  const first = page.locator('.stop-marker').first(), third = page.locator('.stop-marker').nth(2)
+  const both = async () => [(await first.boundingBox())!, (await third.boundingBox())!] as const
+  const tapBetween = async (share: number) => {
+    // The map makes room for what opens below it, and can still be on its way.
+    await atRest(page, first)
+    const [a, b] = await both()
+    const gap = b.x - a.x - a.width
+    expect(gap).toBeGreaterThan(0)
+    expect(gap).toBeLessThan(22)
+    await page.touchscreen.tap(a.x + a.width + gap * share, a.y + a.height / 2)
+  }
+  await tapBetween(0.2)
+  await expect(first).toHaveAttribute('aria-pressed', 'true')
+  await tapBetween(0.8)
+  await expect(third).toHaveAttribute('aria-pressed', 'true')
+  // A keyboard has no finger. It opens the one it is on.
+  for (const number of [first, third]) {
+    await number.focus()
+    await page.keyboard.press('Enter')
+    await expect(number).toHaveAttribute('aria-pressed', 'true')
+  }
+})
+
+test('a number is still open on the way back from another day', async ({ app, page }, info) => {
+  const folder = info.outputPath('Traces')
+  mkdirSync(folder, { recursive: true })
+  for (const year of [2025, 2026]) {
+    const saves = [['15T08:00', 52.37], ['15T12:00', 52.34], ['16T08:00', 52.37]].map(([time, lat]) => `${year}-12-${time}:00 | ${lat} | 4.9 | Amsterdam`)
+    writeFileSync(join(folder, `places-${year}-12.txt`), saves.join('\n'))
+  }
+  await app.open()
+  await app.load(folder)
+  await app.tab('Day')
+  // The newest day brings up what happened on today's date, and any other day what happened on its own.
+  await app.button('Earlier day').tap()
+  const day = page.locator('.day-title'), number = page.locator('.stop-marker').nth(1), place = page.locator('.stage-panel h2')
+  await expect(day).toContainText('2026')
+  await number.tap()
+  await expect(number).toHaveAttribute('aria-pressed', 'true')
+  await page.locator('.year-row').tap()
+  await expect(day).toContainText('2025')
+  // The same place was visited on that day too, but nobody opened it there.
+  await expect(place).toHaveCount(0)
+  await page.goBack()
+  await expect(day).toContainText('2026')
+  await expect(number).toHaveAttribute('aria-pressed', 'true')
+  await expect(place).toHaveCount(1)
+})
+
+test('what is open below the map fits what is chosen in the list, and only one form is open', async ({ app, page }) => {
+  await app.open()
+  await app.load()
+  await app.tab('Day')
+  const panel = page.locator('.stage-panel'), story = page.locator('.story'), forms = page.locator('.name-form')
+  const row = (name: string) => story.locator('.plain-row').filter({ hasText: name }).first()
+  await page.locator('.stop-marker').first().tap()
+  await expect(panel.locator('h2')).toHaveText('Canal flat')
+  await row('Canal flat').tap()
+  await expect(panel).not.toContainText('Whole day')
+  await expect(panel.locator('h2')).toHaveText('Canal flat')
+  await panel.getByRole('button', { name: 'Rename' }).tap()
+  await expect(forms).toHaveCount(1)
+  await story.getByRole('button', { name: 'Name this place' }).tap()
+  await expect(story.locator('.name-form')).toHaveCount(1)
+  await expect(forms).toHaveCount(1)
+  await panel.getByRole('button', { name: 'Rename' }).tap()
+  await expect(panel.locator('.name-form')).toHaveCount(1)
+  await expect(forms).toHaveCount(1)
+  await panel.getByRole('button', { name: 'Save' }).tap()
+  await expect(forms).toHaveCount(0)
+  await row('Place in Amsterdam').tap()
+  await expect(panel.locator('h2')).toHaveCount(0)
+})
+
+test('a number that stands for several places brings them apart, and then each of them opens', async ({ app, page }) => {
+  await app.open()
+  await app.load()
+  await app.tab('Day')
+  const title = page.locator('.day-title'), group = page.locator('.stop-marker.group')
+  // On this day, two places lie next to each other.
+  while (!/11/.test(await title.innerText())) await app.button('Earlier day').tap()
+  await expect(group).toHaveCount(1)
+  await group.tap()
+  await expect(page.locator('.stage-panel h2')).toHaveCount(0)
+  await expect(group).toHaveCount(0)
+  const second = page.locator('.stop-marker').nth(1)
+  await atRest(page, second)
+  await second.tap()
+  await expect(page.locator('.stage-panel h2')).toHaveText('Place in Amsterdam')
+  // The map stays as close as it is, so they stay apart.
+  await atRest(page, second)
+  await expect(group).toHaveCount(0)
+  await expect(second).toHaveAttribute('aria-pressed', 'true')
+})
+
+/** From something on the map down to the notice or the panel. Below zero, it hides there. No number while it is drawn anew. */
+const roomBelow = async (page: Page, mark: Locator) => {
+  const end = await page.evaluate(() => Math.min(...['.map-notice', '.stage-panel'].map(part => document.querySelector(part)?.getBoundingClientRect().top ?? Infinity)))
+  const box = await mark.boundingBox()
+  return box ? end - box.y - box.height : NaN
+}
+
+/** Pulls the map down until something on it stands just above the notice or the panel. Held a moment, or the map glides on. */
+const pullDown = async (page: Page, mark: Locator) => {
+  await atRest(page, mark)
+  const down = await roomBelow(page, mark) - 10
+  await page.mouse.move(40, 260)
+  await page.mouse.down()
+  await page.mouse.move(40, 260 + down, { steps: 10 })
+  await page.waitForTimeout(250)
+  await page.mouse.up()
+  await atRest(page, mark)
+}
+
+test('on the Map, the chosen circle stays in sight when its form opens below it', async ({ app, page }) => {
+  await app.open()
+  await app.load()
+  await app.tab('Map')
+  // The list leads to a city. Its single places are circles of their own.
+  await page.locator('.card .list .plain-row').first().tap()
+  const circle = page.locator('.bubble[aria-label^="Canal flat"]'), panel = page.locator('.stage-panel')
+  await expect(circle).toBeVisible()
+  await pullDown(page, circle)
+  // A smaller circle covers its middle.
+  await circle.tap({ position: { x: 32, y: 58 } })
+  await expect(circle).toHaveAttribute('aria-pressed', 'true')
+  await atRest(page, circle)
+  await panel.getByRole('button', { name: 'Rename' }).tap()
+  await expect(panel.locator('.name-form')).toBeVisible()
+  await expect.poll(() => roomBelow(page, circle)).toBeGreaterThan(0)
+})
+
+test('once someone moved the map of a day, it stays there, and only the open number comes into sight', async ({ app, page }) => {
+  await app.open()
+  await app.load()
+  await app.tab('Day')
+  const [first, second] = [page.locator('.stop-marker').first(), page.locator('.stop-marker').nth(1)], panel = page.locator('.stage-panel')
+  await pullDown(page, first)
+  await expect.poll(() => roomBelow(page, second)).toBeLessThan(0)
+  await first.tap()
+  await expect(first).toHaveAttribute('aria-pressed', 'true')
+  await panel.getByRole('button', { name: 'Rename' }).tap()
+  await expect(panel.locator('.name-form')).toBeVisible()
+  await expect.poll(() => roomBelow(page, first)).toBeGreaterThan(0)
+  await atRest(page, first)
+  expect(await roomBelow(page, second)).toBeLessThan(0)
+})
+
+test('a place that the list led to stays where it is when its number is tapped', async ({ app, page }) => {
+  await app.open()
+  await app.load()
+  await app.tab('Day')
+  const [first, second] = [page.locator('.stop-marker').first(), page.locator('.stop-marker').nth(1)]
+  const apart = async () => {
+    const [a, b] = [(await first.boundingBox())!, (await second.boundingBox())!]
+    return Math.hypot(a.x - b.x, a.y - b.y)
+  }
+  await atRest(page, second)
+  const before = await apart()
+  await page.locator('.story .plain-row').filter({ hasText: 'Place in Amsterdam' }).first().tap()
+  // The map comes closer, so the two numbers move away from each other.
+  await expect.poll(apart).toBeGreaterThan(before * 2)
+  await atRest(page, second)
+  await second.tap()
+  await expect(second).toHaveAttribute('aria-pressed', 'true')
+  await atRest(page, second)
+  expect(await apart()).toBeGreaterThan(before * 2)
 })
