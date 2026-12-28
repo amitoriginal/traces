@@ -242,6 +242,29 @@ test('a map is as it was left on the way back, however far it was zoomed in', as
   expect(same(await circles(page), whole)).toBe(true)
 })
 
+test('a map on a busy phone is as high as its frame at once on the way back', async ({ app, page }) => {
+  // The library hears late about a new size, and with larger text the notice without a connection needs more room.
+  await page.addInitScript(() => {
+    const Real = ResizeObserver
+    window.ResizeObserver = class extends Real {
+      constructor(run: ResizeObserverCallback) {
+        super((entries, observer) => void setTimeout(run, 3000, entries, observer))
+      }
+    }
+  })
+  await page.reload()
+  await page.evaluate(() => { document.documentElement.style.fontSize = '22px' })
+  await app.tab('Map')
+  await page.getByLabel('Period').selectOption('2026')
+  const before = await circles(page)
+  await page.getByRole('button', { name: /^Highlights All/ }).tap()
+  await expect(page.locator('.bubble')).toHaveCount(0)
+  await page.goBack()
+  expect(same(await circles(page), before)).toBe(true)
+  const [frame, drawn] = await Promise.all(['.map-canvas', '.maplibregl-canvas'].map(part => page.locator(part).evaluate(map => map.clientHeight)))
+  expect(drawn).toBe(frame)
+})
+
 test('a year has a shorter map, and shows the same places in it', async ({ app, page }) => {
   await app.tab('Map')
   const all = await circles(page)

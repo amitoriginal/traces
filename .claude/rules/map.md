@@ -50,6 +50,9 @@ and is loaded only while its switch is on. It is on unless the person turns it o
 - **The map is fitted between the controls.** `covered` measures what floats on it, so no place hides below the glass. `fit`
   and `reveal` tell the library its new size first (`resize`), because a taller panel makes the map taller too. With large text and no
   connection, a stop hid below the notice in half of the tries, and a circle on the Map slid under it when its form opened.
+- **Whatever makes the map taller by itself calls `resize`,** as `useBaseMap` does for the notice without a connection. The library
+  notices by itself, but late, and a map that isn't fitted then jumped on the way back. It depends on the font too, so it showed only
+  on GitHub's computer. To try it, use text of 22 px and a `ResizeObserver` that answers late (`e2e/ways.spec.ts`).
 - **A map on its way isn't stopped** (`reveal`). When naming places, the next one stood far outside the screen, because moving it into
   sight ended the way there.
 - **The whole world fits** (`transformConstrain`). By itself, the library zooms in until the world is as high as the map, and then a

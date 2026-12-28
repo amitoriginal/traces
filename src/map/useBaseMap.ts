@@ -291,6 +291,10 @@ export function useBaseMap(places: Position[], { closest, scrollable = false, le
     return () => removeEventListener('online', retry)
   }, [state, retry])
 
+  // The notice without a connection makes room for itself, and the library learns later that the map grew with it. A map that
+  // isn't fitted, because someone comes back to it, stood too high until then and jumped. On a busy phone that took a second.
+  useEffect(() => void view?.resize(), [view, state])
+
   const in3D = state === 'streets' && flat === false
   useEffect(() => {
     tilted.current = in3D
@@ -319,7 +323,7 @@ export function useBaseMap(places: Position[], { closest, scrollable = false, le
 
   const fit = useCallback((targets: Position[], duration: number, below = 0, nearest = closest) => {
     if (!view || !targets.length) return
-    // The library learns a moment later that its room has grown, such as for the notice without a connection.
+    // The library learns a moment later that its room has grown, such as for a panel with more lines.
     view.resize()
     const { top, bottom } = covered(view.getContainer())
     // With little room left, a smaller margin is better than places that are not shown at all.
