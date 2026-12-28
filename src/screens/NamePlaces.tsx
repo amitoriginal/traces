@@ -7,8 +7,10 @@ import type { Model } from '../model'
 import { period } from '../stats/daily'
 import { tripTitle } from '../stats/diary'
 import { mapBubbles, type Bubble } from '../stats/mapData'
+import { namesNear } from '../stats/spots'
 import { unnamedPlaces, type Unnamed } from '../stats/unnamed'
 import { counted, formatTripDays } from '../ui/format'
+import { DOUBLE_TAP } from '../ui/doubleTap'
 import { DataMap } from '../ui/Maps'
 import { NameForm } from '../ui/NameForm'
 import { Arrow, Card, Head } from '../ui/parts'
@@ -19,9 +21,6 @@ import { StoredHere } from '../ui/stored'
 const STREET = 16
 /** Places with a name show around the one in question, as far as they help to tell where it is. */
 const NEARBY_KM = 30
-
-/** A tap so soon after the last place was still meant for that one. In milliseconds. */
-const DOUBLE_TAP = 350
 
 const dateOf = (day: DayKey) => formatDay(day, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
 
@@ -125,9 +124,11 @@ function Places({ model, row, onRow, onBack, onDay }: { model: Model; row: Row; 
           current={spot.named ? spot.name : ''}
           currentKind={spot.kind}
           withKind
+          known={namesNear(model.spots, { ...here.spot, name: spot.name })}
           focus={false}
           keep={!isAside}
-          onSave={(name, kind) => nameSpot(here.spot, name, kind)}
+          // Another name is for this place alone. A new kind also counts for the ones that share its name.
+          onSave={(name, kind) => nameSpot(name === spot.name ? spot : here.spot, name, kind)}
           onDone={() => next(true)}
         />
         <div className="choices">

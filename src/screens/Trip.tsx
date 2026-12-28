@@ -77,7 +77,7 @@ export function TripPage({ model, diary, trip, onTrip, onBack, onDay }: {
           {!isSample && !naming && <button className="text-button" onClick={() => setNaming(true)}>{trip.name ? 'Rename' : 'Name this trip'}</button>}
         </div>
         {naming && <NameForm current={trip.name ?? ''} placeholder="Paris, March" label="Name of the trip" onSave={name => nameTrip(trip, name)} onDone={() => setNaming(false)} />}
-        <OpenStop open={open} say={(from, to) => formatTimes(from, to, sayDay)} canName={!isSample} />
+        <OpenStop open={open} spots={model.spots} say={(from, to) => formatTimes(from, to, sayDay)} canName={!isSample} />
         <Replay replay={replay} beginning={(story.route[0]?.minute ?? 0) - 30} what="trip" say={sayDay} />
         {replay.minute < story.length && <p className="card-note">{lastSeen(story, replay.minute, sayTime)}</p>}
       </Stage>

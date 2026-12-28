@@ -451,6 +451,110 @@ test('on the Map, the chosen circle stays in sight when its form opens below it'
   await expect.poll(() => roomBelow(page, circle)).toBeGreaterThan(0)
 })
 
+test('one tap gives a place a name that another one has already, with its kind', async ({ app, page }, info) => {
+  const folder = info.outputPath('Traces')
+  mkdirSync(folder, { recursive: true })
+  // Three places on one day. The second is 300 m from the first, which can be the same place saved less exactly.
+  const saves = [['08:00', 52.37, 4.9], ['12:00', 52.3727, 4.9], ['15:00', 52.34, 4.87]].map(([time, lat, lon]) => `2026-12-16T${time}:00 | ${lat} | ${lon} | Amsterdam`)
+  writeFileSync(join(folder, 'places-2026-12.txt'), saves.join('\n'))
+  await app.open()
+  await app.load(folder)
+  await app.tab('Day')
+  const rows = page.locator('.story li'), form = page.locator('.name-form'), known = form.getByRole('group', { name: 'Used for other places' })
+  await rows.nth(2).getByRole('button', { name: 'Name this place' }).tap()
+  await form.getByLabel('Name', { exact: true }).fill('Rowing club')
+  await form.getByLabel('Kind of place').selectOption('sport')
+  await form.getByRole('button', { name: 'Save' }).tap()
+  await rows.nth(1).getByRole('button', { name: 'Name this place' }).tap()
+  await known.getByRole('button', { name: 'Rowing club' }).tap()
+  await expect(form).toHaveCount(0)
+  await expect(rows.nth(1)).toContainText('Rowing club')
+  await expect(rows.nth(1)).toContainText('Sport')
+  // Its own name isn't offered again.
+  await rows.nth(1).getByRole('button', { name: 'Rename' }).tap()
+  await expect(form.getByLabel('Name', { exact: true })).toHaveValue('Rowing club')
+  await expect(known.getByRole('button', { name: 'Rowing club' })).toHaveCount(0)
+  await page.reload()
+  await expect(rows.nth(1)).toContainText('Rowing club')
+})
+
+test('a place on the Map stays open when a tapped name joins it with one nearby', async ({ app, page }, info) => {
+  const folder = info.outputPath('Traces')
+  mkdirSync(folder, { recursive: true })
+  // The second place is 300 m from the first, so the same name makes them one.
+  const saves = [['14T08:00', 52.37], ['15T08:00', 52.37], ['16T08:00', 52.3727]].map(([time, lat]) => `2026-12-${time}:00 | ${lat} | 4.9 | Amsterdam`)
+  writeFileSync(join(folder, 'places-2026-12.txt'), saves.join('\n'))
+  await app.open()
+  await app.load(folder)
+  await app.tab('Map')
+  await page.locator('.card .list .plain-row').first().tap()
+  const panel = page.locator('.stage-panel'), rows = page.locator('.card .list .plain-row')
+  await expect(rows).toHaveCount(2)
+  await rows.first().tap()
+  await panel.getByRole('button', { name: 'Name this place' }).tap()
+  await panel.getByLabel('Name', { exact: true }).fill('Canal house')
+  await panel.getByRole('button', { name: 'Save' }).tap()
+  await expect(panel.locator('h2')).toHaveText('Canal house')
+  await rows.last().tap()
+  await expect(panel.locator('h2')).toHaveText('Place in Amsterdam')
+  await panel.getByRole('button', { name: 'Name this place' }).tap()
+  await panel.getByRole('button', { name: 'Canal house' }).tap()
+  await expect(rows).toHaveCount(1)
+  await expect(panel.locator('h2')).toHaveText('Canal house')
+  await expect(panel.getByRole('button', { name: 'See all 3 days here' })).toBeVisible()
+  // A new name is for both, so the place stays open under it.
+  await panel.getByRole('button', { name: 'Rename' }).tap()
+  await panel.getByLabel('Name', { exact: true }).fill('Boathouse')
+  await panel.getByRole('button', { name: 'Save' }).tap()
+  await expect(panel.locator('h2')).toHaveText('Boathouse')
+  await expect(rows).toHaveCount(1)
+  // They weren't the same after all. The one with fewer saves was named by mistake.
+  // Rename stands where Save was, and right after it a tap there would count as the second one of a double tap.
+  await page.waitForTimeout(400)
+  await panel.getByRole('button', { name: 'Rename' }).tap()
+  await expect(panel).toContainText('2 places close together share this name.')
+  await panel.getByRole('button', { name: 'Separate' }).tap()
+  await expect(rows).toHaveCount(2)
+  await expect(panel.locator('h2')).toHaveText('Place in Amsterdam')
+  await expect(rows.first()).toContainText('Boathouse')
+})
+
+test('the second tap of a double tap on a name does nothing to what moves up below it', async ({ app, page }, info) => {
+  const folder = info.outputPath('Traces')
+  mkdirSync(folder, { recursive: true })
+  const saves = [['08:00', 52.37], ['12:00', 52.39], ['15:00', 52.35], ['18:00', 52.33]].map(([time, lat]) => `2026-12-16T${time}:00 | ${lat} | 4.9 | Amsterdam`)
+  writeFileSync(join(folder, 'places-2026-12.txt'), saves.join('\n'))
+  await app.open()
+  await app.load(folder)
+  await app.tab('Day')
+  const rows = page.locator('.story li'), form = page.locator('.name-form'), known = form.getByRole('button', { name: 'Rowing club' })
+  await rows.nth(0).getByRole('button', { name: 'Name this place' }).tap()
+  await form.getByLabel('Name', { exact: true }).fill('Rowing club')
+  await form.getByRole('button', { name: 'Save' }).tap()
+  await expect(form).toHaveCount(0)
+  await rows.nth(1).getByRole('button', { name: 'Name this place' }).tap()
+  const { x, y, width, height } = (await known.boundingBox())!
+  const [left, top] = [x + width / 2, y + height / 2]
+  await page.touchscreen.tap(left, top)
+  await expect(form).toHaveCount(0)
+  // Whatever stands there now, a tap right after the first one was not meant for it.
+  const reached = await page.evaluate(([x, y]) => {
+    let count = 0
+    const root = document.getElementById('root')!
+    const heard = () => { count++ }
+    root.addEventListener('click', heard, true)
+    document.elementFromPoint(x!, y!)!.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: x!, clientY: y! }))
+    root.removeEventListener('click', heard, true)
+    return count
+  }, [left, top])
+  expect(reached).toBe(0)
+  await expect(form).toHaveCount(0)
+  // A moment later, taps count there again.
+  await page.waitForTimeout(400)
+  await rows.nth(2).getByRole('button', { name: 'Name this place' }).tap()
+  await expect(known).toBeVisible()
+})
+
 test('once someone moved the map of a day, it stays there, and only the open number comes into sight', async ({ app, page }) => {
   await app.open()
   await app.load()

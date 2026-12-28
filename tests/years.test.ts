@@ -3,7 +3,7 @@ import { period } from '../src/stats/daily'
 import { yearsOf } from '../src/stats/diary'
 import { mapBubbles } from '../src/stats/mapData'
 import { buildModel } from '../src/model'
-import { tellYear } from '../src/stats/year'
+import { compareYears, tellYear } from '../src/stats/year'
 import { unnamedPlaces } from '../src/stats/unnamed'
 import { at, dataset, GRAZ, HOME, modelOf, MORNING_NOON_NIGHT, OFFICE, photos, run, SALZBURG, saves, shot, track, VIENNA } from './madeUp'
 
@@ -122,6 +122,38 @@ describe('a year as one story', () => {
   it('says nothing of what it has nothing of', () => {
     const quiet = modelOf({ days: [{ date: '2025-05-05', steps: 10 }, { date: '2026-05-05', steps: 10 }] })
     expect(tellYear(quiet, '2025', quiet.diary(), TODAY)).toMatchObject({ length: 365, photos: 0, away: 0, trips: [], firsts: [], areas: [], most: [{ what: 'Most steps', much: '10 steps', day: '2025-05-05' }] })
+  })
+})
+
+describe('years next to each other', () => {
+  const INNSBRUCK = '47.2692 | 11.4041 | Innsbruck'
+  const model = modelOf({
+    points: [
+      ...photos(...shot('2022-08-01', 3, SALZBURG), ...shot('2024-05-01', 2, SALZBURG), ...shot('2024-05-02', 2, GRAZ), ...shot('2031-01-01', 2, INNSBRUCK)),
+      ...saves(...run('2025-12-30', 4, day => at(day, MORNING_NOON_NIGHT, VIENNA)).flat(), ...at('2026-01-03', ['09'], GRAZ), ...at('2026-01-03', ['21'], VIENNA)),
+    ],
+    days: [{ date: '2023-03-03', steps: 5000 }],
+  })
+
+  it('know which areas no earlier year has', () => {
+    expect(compareYears(model)).toEqual([
+      { year: '2026', areas: 2, fresh: 0, days: 3 },
+      { year: '2025', areas: 1, fresh: 1, days: 2 },
+      // An area counts as new once, also after a year without it. 2023 has steps and no place, and 2031 is a wrong clock.
+      { year: '2024', areas: 2, fresh: 1, days: 2 },
+      { year: '2022', areas: 1, fresh: 1, days: 1 },
+    ])
+  })
+
+  it('count the same areas and days as the page of each year', () => {
+    for (const { year, areas, days } of compareYears(model)) {
+      expect(mapBubbles({ ...model, period: period(year as '2026', model.lastDay, model.lastDay) }, 'time', false)).toHaveLength(areas)
+      expect(tellYear(model, year, model.diary(), TODAY).areas.reduce((sum, a) => sum + a.days, 0)).toBe(days)
+    }
+  })
+
+  it('are none without any place', () => {
+    expect(compareYears(modelOf({ days: [{ date: '2025-05-05', steps: 10 }] }))).toEqual([])
   })
 })
 

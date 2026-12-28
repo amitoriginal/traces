@@ -1,6 +1,6 @@
 import Dexie, { type Table } from 'dexie'
 import { AREA_KM } from '../stats/areas'
-import { SPOT_KM } from '../stats/spots'
+import { SPOT_KM, type Position, type Spot } from '../stats/spots'
 import { counted } from '../ui/format'
 import { addDays, formatDay } from './dates'
 import { mergeDays, mergeEvents, mergePhotos } from './merge'
@@ -265,21 +265,25 @@ const touch = async () => {
   await db.meta.put({ key: 'entriesChangedAt', value: new Date(Math.max(Date.now(), backup + 1)).toISOString() })
 }
 
-/** Saves a name for an area and drops older names for it, whose position may have shifted a little since. */
-type Position = Pick<AreaName, 'id' | 'lat' | 'lon'>
-
-async function rename(table: Table<AreaName, string>, radiusKm: number, { id, lat, lon }: Position, name: string, kind?: PlaceKind) {
+/** Saves a name for one or more places and drops older names for them, whose position may have shifted a little since. */
+async function rename(table: Table<AreaName, string>, radiusKm: number, places: Position[], name: string, kind?: PlaceKind, named = places) {
   await db.transaction('rw', table, db.meta, async () => {
-    await table.filter(old => distanceKm(old.lat, old.lon, lat, lon) <= radiusKm).delete()
-    if (name) await table.put({ id, lat, lon, name, ...(kind ? { kind } : {}) })
+    await table.filter(old => places.some(({ lat, lon }) => distanceKm(old.lat, old.lon, lat, lon) <= radiusKm)).delete()
+    if (name) await table.bulkPut(named.map(({ id, lat, lon }) => ({ id, lat, lon, name, ...(kind ? { kind } : {}) })))
     await touch()
   })
 }
 
-export const nameArea = (area: Position, name: string) => rename(db.areaNames, AREA_KM, area, name)
+export const nameArea = (area: Position, name: string) => rename(db.areaNames, AREA_KM, [area], name)
 
-/** The same for a single place, such as home or work, which can also be given a kind. An empty name takes it away. */
-export const nameSpot = (spot: Position, name: string, kind?: PlaceKind) => rename(db.spotNames, SPOT_KM, spot, name, kind)
+/**
+ * The same for a single place, such as home or work, which can also be given a kind. An empty name takes it away. Places that
+ * share a name are renamed together, or only one of them would change and the others would keep the old name.
+ */
+export const nameSpot = (spot: Position & Pick<Spot, 'pieces'>, name: string, kind?: PlaceKind) => rename(db.spotNames, SPOT_KM, spot.pieces ?? [spot], name, kind)
+
+/** Takes places apart that share a name but are not the same. The one with the most saves keeps it, and the others have none. */
+export const separateSpot = ({ pieces = [], name, kind }: Spot) => rename(db.spotNames, SPOT_KM, pieces, name, kind, pieces.slice(0, 1))
 
 /** Remembers which city is home. */
 export const chooseHome = ({ lat, lon }: { lat: number; lon: number }) =>

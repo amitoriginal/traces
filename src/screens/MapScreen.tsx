@@ -1,11 +1,11 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { formatDay } from '../data/dates'
-import { nameArea, nameSpot } from '../data/db'
+import { nameArea } from '../data/db'
 import { kindBeside } from '../data/entries'
 import type { DayKey } from '../data/types'
 import type { Model } from '../model'
 import type { Range } from '../stats/daily'
-import { daysAt, type PlaceRef } from '../stats/diary'
+import { daysAt, placeNow, type PlaceRef } from '../stats/diary'
 import { inSight, lastVisit, mapBubbles, MOST_CIRCLES, type Bubble, type Layer, type MapWindow } from '../stats/mapData'
 import { counted, formatCount } from '../ui/format'
 import { glideTo } from '../ui/glide'
@@ -13,6 +13,7 @@ import { LensRow } from '../ui/LensRow'
 import { DataMap } from '../ui/Maps'
 import { NameForm } from '../ui/NameForm'
 import { Card } from '../ui/parts'
+import { SpotForm } from '../ui/SpotForm'
 import { Stage } from '../ui/Stage'
 import { UnnamedCard } from './NamePlaces'
 
@@ -42,7 +43,8 @@ export function MapScreen({ model, view, onView, onDay, onPlace, onNaming, notes
   onNaming: () => void
   notes?: ReactNode
 }) {
-  const { layer, pick } = view
+  const { layer } = view
+  const pick = useMemo(() => placeNow(model, view.pick), [model, view.pick])
   const [seen, setSeen] = useState<MapWindow>()
   // The map moves to the place that was open when it was left.
   const [focus, setFocus] = useState<{ lat: number; lon: number } | undefined>(() => pick && (pick.kind === 'spot' ? model.spots.get(pick.id) : model.areas.find(a => a.id === pick.id)))
@@ -58,8 +60,8 @@ export function MapScreen({ model, view, onView, onDay, onPlace, onNaming, notes
   // All of them, whatever the period, because a first and a last visit are only true over all time.
   const visits = useMemo(() => (pick ? [...daysAt(model, pick)].sort() : []), [model, pick])
   const about = LAYERS[layer]
-  const kind = chosen?.kind === 'spot' ? model.spots.get(chosen.id)?.kind : undefined
-  const shownKind = chosen && kindBeside({ name: chosen.name, kind })
+  const spot = chosen?.kind === 'spot' ? model.spots.get(chosen.id) : undefined
+  const shownKind = spot && kindBeside(spot)
 
   const choose = (bubble: Bubble) => {
     onView({ layer, pick: { id: bubble.id, kind: bubble.kind } })
@@ -81,15 +83,9 @@ export function MapScreen({ model, view, onView, onDay, onPlace, onNaming, notes
               </div>
               {!model.data.isSample && !naming && <button className="text-button" onClick={() => setNaming(true)}>{chosen.named ? 'Rename' : chosen.kind === 'area' ? 'Name this area' : 'Name this place'}</button>}
             </div>
-            {naming && (
-              <NameForm
-                current={chosen.named ? chosen.name : ''}
-                currentKind={kind}
-                withKind={chosen.kind === 'spot'}
-                placeholder={chosen.kind === 'area' ? 'Home town, work city…' : undefined}
-                onSave={(name, k) => (chosen.kind === 'area' ? nameArea(chosen, name) : nameSpot(chosen, name, k))}
-                onDone={() => setNaming(false)}
-              />
+            {naming && (spot
+              ? <SpotForm spot={spot} spots={model.spots} onDone={() => setNaming(false)} />
+              : <NameForm current={chosen.named ? chosen.name : ''} placeholder="Home town, work city…" onSave={name => nameArea(chosen, name)} onDone={() => setNaming(false)} />
             )}
             {visits.length > 1 && <p className="small">First on {fullDay(visits[0]!)}, last on {fullDay(visits.at(-1)!)}</p>}
             {visits.length > 1

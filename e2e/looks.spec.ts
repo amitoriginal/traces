@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
-import { type App, expect, test } from './app'
+import { type App, expect, test, withOldPhotos } from './app'
 
 // Contrast, names for screen readers, sizes for a finger, and whether everything fits, also with the largest text. The
 // engine makes no difference for these, so one is enough.
@@ -51,6 +51,8 @@ const ROUNDS: Record<string, (app: App, page: Page, looksRight: Look) => Promise
     await app.tab('Diary')
     await looksRight('Diary')
     await app.button('Trips').tap()
+    await app.button('Show all 8 years').tap()
+    await looksRight('Trips')
     await app.button('The year 2026').tap()
     await expect(app.title).toHaveText('Year')
     await looksRight('Year')
@@ -61,7 +63,13 @@ const ROUNDS: Record<string, (app: App, page: Page, looksRight: Look) => Promise
     await expect(page.locator('.card').first()).toBeVisible()
     await looksRight('Map')
     await page.getByRole('button', { name: /^Name (them|it)$/ }).tap()
-    await expect(page.locator('.name-form')).toBeVisible()
+    // The next place offers the name of this one, however long it is.
+    await page.locator('.name-form').getByLabel('Name', { exact: true }).fill('Canoe club of Kirchheimbolanden and its neighbors')
+    // A tap this soon after a place came up counts for the one before, and is ignored.
+    await page.waitForTimeout(400)
+    await app.button('Save').tap()
+    await expect(page.locator('.known-names').getByRole('button', { name: /^Canoe club/ })).toBeVisible()
+    await expect(page.locator('.known-names button')).toHaveCount(2)
     await looksRight('Name places')
     await app.tab('Map')
     await page.locator('.card .list .plain-row').first().tap()
@@ -82,7 +90,7 @@ const ROUNDS: Record<string, (app: App, page: Page, looksRight: Look) => Promise
 for (const colorScheme of ['light', 'dark'] as const) {
   for (const size of [17, 34]) {
     for (const [round, visit] of Object.entries(ROUNDS)) {
-      test(`${round}, ${colorScheme}, with text at ${size} px`, async ({ app, page }) => {
+      test(`${round}, ${colorScheme}, with text at ${size} px`, async ({ app, page }, info) => {
         await page.emulateMedia({ colorScheme })
         await app.open()
         // Arial is as wide as its stand-in on Linux, and close to the font of an iPhone. So every computer comes to the same result.
@@ -98,7 +106,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
           expect.soft(await misfits(page), `${screen}, sizes`).toEqual([])
         }
         if (round === 'Trends') await looksRight('Welcome')
-        await app.load()
+        await app.load(round.startsWith('days') ? withOldPhotos(info.outputPath('Traces')) : undefined)
         // A long name without a gap has to fit everywhere, such as the one of this town in Germany.
         await app.tab('Map')
         await page.locator('.card .list .plain-row').first().tap()

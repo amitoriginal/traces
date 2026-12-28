@@ -119,6 +119,27 @@ photos already takes long.
 So does what a place is: home, work, family, friends or sport. Hours at each kind are counted like a city, between two
 saves there. The app never guesses a kind from the time of day, because an office at night and a home office look alike.
 
+**A name given once is a button the next time** (`namesNear` in `src/stats/spots.ts`). The owner saw that in another app, called
+Timeline, and asked for it on 28 December 2026. A tap saves the name and the kind that comes with it, without Save.
+
+- **The four nearest names, each once.** Saves can be so far off that one home looks like two, and then the right name is next
+  door. More than four would push the rest away with large text.
+- **Small and light, not like Save** (the owner, the same day). They look 32 px high and take a touch over 44, like Rename.
+- **A tapped name replaces what is typed.** Otherwise the row of places, which keeps what was typed, would save that over it.
+- **A page finds its place again** when the name joined it with one nearby (`joined`, `placeNow` in `src/stats/diary.ts`). One tap
+  makes that common, and the Map lost the place that was open.
+- **Places that share a name are renamed together** (`pieces` in `src/stats/spots.ts`). Only the older one was, so after a wrong
+  tap the real home got the name of the bakery next door, and one home that was saved as two fell apart again. In the row of
+  places without a name, another name counts only for the place that is shown.
+- **Separate takes them apart again,** in the form behind Rename (`src/ui/SpotForm.tsx`). The place with the most saves keeps the name,
+  and the others have none. An Undo right after the tap was the other way, but it helps only someone who notices at once.
+- **The second tap of a double tap does nothing** where the form was (`src/ui/doubleTap.ts`). What stands below moves up there, and that
+  tap opened the form of the next place or started the replay. Elsewhere on the screen, taps count as always.
+
+Not taken over from Timeline: **how long each stay was.** Nothing records when someone goes. Apart from Leave, which works only for
+the places where it is set up, a stay ends here with the last save, so "1h" could mean four. The panel names the times of the
+saves and no length.
+
 ## Between two saves, only what both agree on
 
 Places are saved a few times a day, so most hours lie between two saves (`src/stats/cities.ts`).
@@ -420,8 +441,8 @@ and Save to Files puts it in the Traces folder. Loading the folder reads it like
   load the folder first, because the one that is there holds things this app doesn't know.
 - **Deleting the loaded data deletes them too,** like the home city. The backup in the folder brings them back.
 - **A kind saves as soon as it is picked,** like Mark the day, as the owner chose on 23 December 2026. It needed Save
-  before, and a kind picked without it was lost. A name still needs Save, but one that is typed when a kind is picked is
-  saved along with it.
+  before, and a kind picked without it was lost. A typed name still needs Save, but one that is typed when a kind is picked is
+  saved along with it. Of places that share a name, a kind given to one of them counts for all.
 - **A note is kept when its field or its page is left,** or when the app is put away, because an iPhone may close it there
   without a word. The Update button waits until it is stored (`src/ui/drafts.ts`). Only Cancel throws away what was typed,
   and it brings back the note that was there when the form was opened. A draft of its own was the other way, but then there
@@ -535,6 +556,22 @@ who log their location, those with a long log wanted to see months and years.
 - **The Map can show a single year** as well, with every kind of data. It starts with all time since then, because a map is
   about where someone has ever been, and 90 days hid every older trip. Trends keeps a period of its own.
 
+**Your years** stands above the trips and puts the years next to each other: how many areas each has, and how many of them
+were new (`compareYears`, `src/ui/YearBars.tsx`). The owner showed such a page of the app Timeline on 28 December 2026 and chose it.
+
+- **Areas and not single places.** How many single places a year has says mostly how many photos were taken.
+- **Each year says how many days have a place.** Not how many are "known", because its steps can be known for every day. More
+  such days bring more areas, so a longer bar alone could claim that someone traveled more.
+- **New is what no earlier year in Traces has,** so in the first year everything is. The card says that someone may have been there
+  before. The list **New in Traces** on the page of a year is shorter: it leaves out the cities of everyday life, the first weeks
+  and places someone only passed.
+- **Only with two years or more, and not with a search or a place,** which show a part of the years. Five years are shown, and the rest
+  behind a button. A year without any place is missing there, and still has its heading below.
+- **Two shades of the green for places,** with the stronger one for what is new. Gray next to the green looked the same to
+  color-blind eyes.
+- **Not taken over:** the total distance, because straight lines between single moments add up to too little, and a count of
+  countries, which is the same number in most years.
+
 ## The way back is the browser's
 
 A swipe from the left edge leads back in every iPhone app. On the Home Screen it follows the browser's history, and Traces
@@ -563,7 +600,7 @@ The Map now leads from one to the next, the ones with the most days first (`src/
   places that have a name already, and one tap shows the day.
 - **The list is made once,** and the app keeps it while someone looks at a day. So naming a place, here or on its day,
   doesn't move the others along, and the way back leads to the same one.
-- **The arrow saves a typed name too.** Everywhere else a name needs Save, but in a row of a hundred places the arrow feels
+- **The arrow saves a typed name too.** Everywhere else a typed name needs Save, but in a row of a hundred places the arrow feels
   like "done".
 - **"Needs no name"** is remembered, so a hotel from years ago isn't asked about again. It is no entry of the person's and
   needs no backup. It is kept with the loaded data and deleted with it, because it is a position.
@@ -598,6 +635,15 @@ which never had a line of its own. **Show each hour** brings them back, because 
 
 - **Each place offers its name once a day,** where it comes up first. The same button under every visit only repeated itself.
 - **The photos of a walk are one row,** such as "8 photos until 2:03 PM, 3 places near Brno", while they lie at places
+  without a name, with no save in between and at most two hours apart. Thirty rows of "1 photo, Place near Graz" told nothing.
+- **A photo from somewhere else ends a stay.** Two saves at one place mean that the time in between was spent there, unless
+  a photo more than 500 meters away says otherwise. "Home until 9:00 PM" stood above photos from 25 km away.
+- **A number never parts from its unit.** Times and durations use a space that doesn't break, or "PM" stood alone on a line.
+- **Places without a name say when it was** in the list below the Map. Twelve rows of "Place near Graz" told nothing. In a
+  past year it says "Last in 2025 on", because someone may have been there since.
+- **A usual week says between what the others lie.** "A typical week for you", next to "27% below your usual", sounded like
+  the opposite.
+
 ## A number on the map opens its place
 
 The map of a day and of a trip numbers its places. The numbers looked like buttons, and a tap did nothing. The owner
@@ -613,15 +659,6 @@ right below the map: its name and kind, when someone was there, and the button t
 - **Choosing something else in the list closes it.** The map goes there, and what stands below must not be about another place.
 - **One form at a time.** The same place can be named below the map and in the list. A second open form would still hold the
   old kind, and Save there would bring it back.
-
-  without a name, with no save in between and at most two hours apart. Thirty rows of "1 photo, Place near Graz" told nothing.
-- **A photo from somewhere else ends a stay.** Two saves at one place mean that the time in between was spent there, unless
-  a photo more than 500 meters away says otherwise. "Home until 9:00 PM" stood above photos from 25 km away.
-- **A number never parts from its unit.** Times and durations use a space that doesn't break, or "PM" stood alone on a line.
-- **Places without a name say when it was** in the list below the Map. Twelve rows of "Place near Graz" told nothing. In a
-  past year it says "Last in 2025 on", because someone may have been there since.
-- **A usual week says between what the others lie.** "A typical week for you", next to "27% below your usual", sounded like
-  the opposite.
 
 ## Photos stay in Photos
 

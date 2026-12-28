@@ -1,4 +1,4 @@
-import { expect, test } from './app'
+import { expect, test, withOldPhotos } from './app'
 
 // On the Home Screen a swipe from the left edge does what the browser's own way back does here. With maps, because they are
 // what takes the longest to build on the way to another page.
@@ -38,6 +38,31 @@ test('from a year to a trip to a day, and back step by step', async ({ app, page
     await page.goBack()
     await expect(app.title).toHaveText(below)
   }
+})
+
+test('the years next to each other open a year, and are as they were on the way back', async ({ app, page }, info) => {
+  await app.tab('Diary')
+  await app.button('Trips').tap()
+  const years = app.card('Your years')
+  // One year alone has nothing to be compared with.
+  await expect(app.button('The year 2026')).toBeVisible()
+  await expect(years).toHaveCount(0)
+  await app.load(withOldPhotos(info.outputPath('Traces')))
+  await app.tab('Diary')
+  const rows = years.getByRole('listitem')
+  await expect(rows).toHaveCount(5)
+  await app.button('Show all 8 years').tap()
+  await expect(rows).toHaveCount(8)
+  await expect(rows.last()).toContainText('1 area, 1 new')
+  await rows.filter({ hasText: '2019' }).getByRole('button').tap()
+  await expect(app.title).toHaveText('Year')
+  // The page of the year says the same.
+  await expect(page.locator('.day-title')).toHaveText('2019')
+  await expect(page.locator('.stage-panel h2')).toContainText('2 areas')
+  await page.goBack()
+  await expect(rows).toHaveCount(8)
+  await page.getByRole('searchbox').fill('Madrid')
+  await expect(years).toHaveCount(0)
 })
 
 test('what someone switched to on a page is still so on the way back', async ({ app, page }) => {

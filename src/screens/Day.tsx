@@ -1,12 +1,13 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { DAY_MINUTES, formatClock, formatDay, startOfDay } from '../data/dates'
-import { markDay, nameSpot, nameTrip, writeNote } from '../data/db'
+import { markDay, nameTrip, writeNote } from '../data/db'
 import { kindBeside, MARK_NAMES, MARKS } from '../data/entries'
 import type { DayKey, DayMark } from '../data/types'
 import type { Model } from '../model'
 import { lastSeen, tellDay, type DayStory, type Entry, type EntryKind } from '../stats/day'
 import { tripTitle } from '../stats/diary'
 import type { Special } from '../stats/special'
+import type { Spot } from '../stats/spots'
 import { Calendar } from '../ui/Calendar'
 import { Star } from '../ui/DayRow'
 import { formatCount, formatDuration, formatKm, formatTimes, formatTripDays } from '../ui/format'
@@ -19,6 +20,7 @@ import { OpenStop, useOpenStop } from '../ui/OpenStop'
 import { Arrow, Chevron, Facts, Hours, Select } from '../ui/parts'
 import { Replay, useReplay } from '../ui/Replay'
 import { runShortcut, SHOW_PHOTOS } from '../ui/shortcuts'
+import { SpotForm } from '../ui/SpotForm'
 import { Stage } from '../ui/Stage'
 
 const KIND_COLORS: Record<EntryKind, string> = { moment: 'var(--moments)', stop: 'var(--places)', event: 'var(--events)', photos: 'var(--photos)', screen: 'var(--screen)' }
@@ -116,8 +118,10 @@ function DayNotes({ model, day, onTrip }: { model: Model; day: DayKey; onTrip: (
   )
 }
 
-function Row({ entry, later, onChoose, naming, onName, canName }: {
+function Row({ entry, spots, later, onChoose, naming, onName, canName }: {
   entry: Entry
+  /** All places, for the names they have. */
+  spots: Map<string, Spot>
   later: boolean
   onChoose: () => void
   naming: boolean
@@ -134,7 +138,7 @@ function Row({ entry, later, onChoose, naming, onName, canName }: {
           <span className="small">{[entry.until !== undefined && `until ${formatClock(entry.until)}`, entry.kind === 'stop' && entry.spot && kindBeside(entry.spot), entry.detail].filter(Boolean).join(' · ')}</span>
         </button>
         {canName && entry.spot && !naming && <button className="text-button" onClick={() => onName(true)}>{entry.spot.named ? 'Rename' : 'Name this place'}</button>}
-        {naming && entry.spot && <NameForm current={entry.spot.named ? entry.spot.name : ''} currentKind={entry.spot.kind} withKind onSave={(name, kind) => nameSpot(entry.spot!, name, kind)} onDone={() => onName(false)} />}
+        {naming && entry.spot && <SpotForm spot={entry.spot} spots={spots} onDone={() => onName(false)} />}
       </div>
     </li>
   )
@@ -207,7 +211,7 @@ export function Day({ model, day, today, onDay, onOpen, onTrip, notes }: {
     <>
       <Stage map={map || undefined} top={dates}>
         {!map && <p className="small">{hasAnything ? 'No places were saved on this day, so there is no map.' : 'Nothing was saved on this day.'}</p>}
-        <OpenStop open={open} say={formatTimes} canName={!data.isSample} onNaming={() => setNaming(undefined)} />
+        <OpenStop open={open} spots={spots} say={formatTimes} canName={!data.isSample} onNaming={() => setNaming(undefined)} />
         {story.entries.length > 0 && <Replay replay={replay} beginning={story.entries[0]!.minute - 30} what="day" say={formatClock} />}
         {hasAnything && <Lanes story={story} minute={minute} />}
         {minute < DAY_MINUTES && <p className="card-note">{lastSeen(story, minute, formatClock)}</p>}
@@ -233,6 +237,7 @@ export function Day({ model, day, today, onDay, onOpen, onTrip, notes }: {
                   <Row
                     key={e.id}
                     entry={e}
+                    spots={spots}
                     later={e.minute > minute}
                     // Once for each place, where it comes up first. The same button under every visit would only repeat itself.
                     canName={e.kind === 'stop' && !data.isSample && entries.find(o => o.kind === 'stop' && o.spot?.id === e.spot?.id) === e}

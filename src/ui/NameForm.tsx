@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { KIND_NAMES, KINDS, NAME_LENGTH, nameWithKind, NOTE_LENGTH } from '../data/entries'
 import type { PlaceKind } from '../data/types'
+import type { Spot } from '../stats/spots'
+import { ignoreSecondTap } from './doubleTap'
 import { keepDraft } from './drafts'
 import { Select } from './parts'
 
@@ -8,12 +10,15 @@ const KIND_OPTIONS: [string, string][] = [['', 'None'], ...KINDS.map((k): [strin
 
 /**
  * A name, which needs Save, and for a single place also what kind of place it is, which saves as soon as it is picked,
- * like Mark the day. An empty name changes nothing. A kind alone is enough: the place is then called by its kind.
+ * like Mark the day. An empty name changes nothing. A kind alone is enough: the place is then called by its kind. Names
+ * that other places have already are buttons, and a tap on one is all it takes.
  */
-export function NameForm({ current, currentKind, withKind = false, placeholder = 'Home, work, gym…', label = 'Name', focus = true, keep = false, onSave, onDone }: {
+export function NameForm({ current, currentKind, withKind = false, known = [], placeholder = 'Home, work, gym…', label = 'Name', focus = true, keep = false, onSave, onDone }: {
   current: string
   currentKind?: PlaceKind
   withKind?: boolean
+  /** Names to choose from, each with the kind that comes with it. */
+  known?: Pick<Spot, 'name' | 'kind'>[]
   placeholder?: string
   label?: string
   /** Whether the keyboard comes up right away. Not where the map has to be seen first. */
@@ -27,23 +32,28 @@ export function NameForm({ current, currentKind, withKind = false, placeholder =
   const [kind, setKind] = useState(currentKind)
   /** The place's own name, or empty while it is only called by its kind. A field that was cleared falls back to it. */
   const [own, setOwn] = useState(current)
-  const [failed, setFailed] = useState(false)
+  // Counted, so each time shows the form again. Then what stands in the field is what is tried next.
+  const [failures, setFailures] = useState(0)
+  const tapped = useRef({ x: 0, y: 0 })
+  const done = () => {
+    ignoreSecondTap(tapped.current)
+    onDone()
+  }
   const latest = useRef({ name: '', kind, onSave })
   useEffect(() => { latest.current = { name: keep && typed.trim() !== own ? typed.trim() : '', kind, onSave } })
   /** Stores a name, and only then takes `ownAfter` for the place's own one. So what could not be stored is tried again. */
   const store = useCallback(async (name: string, kind?: PlaceKind, ownAfter = name) => {
     // The page can leave this form before everything is stored, and then nothing is left to keep.
-    const { name: waiting, onSave } = latest.current
+    const { onSave } = latest.current
     latest.current.name = ''
     try {
       await onSave(name, kind)
       setOwn(ownAfter)
-      setFailed(false)
+      setFailures(0)
       return true
     } catch (error) {
       console.error('The name could not be stored', error)
-      latest.current.name = waiting
-      setFailed(true)
+      setFailures(n => n + 1)
       return false
     }
   }, [])
@@ -57,7 +67,15 @@ export function NameForm({ current, currentKind, withKind = false, placeholder =
   const save = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const name = typed.trim() || (kind ? KIND_NAMES[kind] : '')
-    if (!name || await store(name, kind)) onDone()
+    if (!name || await store(name, kind)) done()
+  }
+  const pickName = async (picked: Pick<Spot, 'name' | 'kind'>) => {
+    // It takes the place of what is typed, which would otherwise be saved over it when the form is left. And if it can't be
+    // stored, it stands in the field, so Save tries it again.
+    const after = picked.kind ?? kind
+    setTyped(picked.name)
+    setKind(after)
+    if (await store(picked.name, after)) done()
   }
   const pickKind = async (after: PlaceKind | undefined) => {
     // A name that is typed but not saved yet is saved along with the kind, so it isn't lost when the person leaves.
@@ -69,23 +87,28 @@ export function NameForm({ current, currentKind, withKind = false, placeholder =
     if (!await store(name, after, before ? name : '')) setKind(kind)
   }
   return (
-    <form className="name-form" onSubmit={save}>
+    <form className="name-form" onSubmit={save} onClickCapture={e => { tapped.current = { x: e.clientX, y: e.clientY } }}>
       <div className="name-row">
         <input value={typed} onChange={e => setTyped(e.target.value)} placeholder={placeholder} aria-label={label} maxLength={NAME_LENGTH} autoFocus={focus} />
         <button className="button">Save</button>
       </div>
+      {known.length > 0 && (
+        <div className="known-names" role="group" aria-label="Used for other places">
+          {known.map(k => <button key={k.name} type="button" className="text-button" onClick={() => void pickName(k)}>{k.name}</button>)}
+        </div>
+      )}
       {withKind && (
         <div className="split">
           <span className="small">Kind of place</span>
           <Select label="Kind of place" options={KIND_OPTIONS} value={kind ?? ''} onChange={v => pickKind((v || undefined) as PlaceKind | undefined)} />
         </div>
       )}
-      {failed && <NotStored />}
+      {failures > 0 && <NotStored />}
     </form>
   )
 }
 
-const NotStored = () => <p className="small" role="status">This could not be stored. Check that the iPhone has free space, then try again.</p>
+export const NotStored = () => <p className="small" role="status">This could not be stored. Check that the iPhone has free space, then try again.</p>
 
 /** Calls `keep` when the form is left, the app is put away or a new version is switched to. */
 function useKeeping(keep: () => Promise<void>) {

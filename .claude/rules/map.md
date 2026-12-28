@@ -64,6 +64,10 @@ and is loaded only while its switch is on. It is on unless the person turns it o
   nobody moved the map (`moved`). After that it only keeps the open place in sight (`reveal`).
 - **An open place is kept together with its day,** and found again by its place, or by its time once a new name joined it with
   one nearby (`sameStop` in `src/stats/day.ts`).
+- **The place that is open on the Map,** and the one whose days the Diary lists, are kept by their id alone. `placeNow` in
+  `src/stats/diary.ts` leads from there to the place that a common name joined them with.
+- **A new name goes to all `pieces` of a place** (`nameSpot` in `db.ts`), or it falls apart. Use `SpotForm.tsx` for the form of a
+  single place. It also has Separate.
 - **Names look for a free side** (`names.ts`): below their circle, above, right or left, wherever the least of them is covered.
   The largest place comes first, and two names never cover each other. Cities near each other made both unreadable. On the day's
   map a name at the right edge stands to the left of its stop (`toLeft` in `together.ts`), or the screen cut it off.

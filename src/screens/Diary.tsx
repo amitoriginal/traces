@@ -5,13 +5,15 @@ import { kindBeside } from '../data/entries'
 import type { DayKey } from '../data/types'
 import type { Model } from '../model'
 import type { Trip } from '../stats/cities'
-import { daysAt, eventsFound, findDays, specialFor, tripTitle, yearsOf, type DiaryDay, type PlaceRef } from '../stats/diary'
+import { daysAt, eventsFound, findDays, placeNow, specialFor, tripTitle, yearsOf, type DiaryDay, type PlaceRef } from '../stats/diary'
+import { compareYears } from '../stats/year'
 import { DayRow } from '../ui/DayRow'
 import { formatCount, formatTripDays } from '../ui/format'
 import { KeptHere } from '../ui/kept'
 import { Chevron, Choice, DIARY_PARTS, Facts, Head, Select } from '../ui/parts'
 import type { DiaryView } from '../ui/place'
 import { TripRows } from '../ui/TripRows'
+import { YearBars } from '../ui/YearBars'
 import { TripPage } from './Trip'
 import { YearPage } from './Year'
 
@@ -42,6 +44,7 @@ interface DiaryProps {
 export function Diary(props: DiaryProps) {
   const { model, view, today, onView, onOpen, onBack, onDay, onPlace } = props
   const diary = model.diary()
+  const place = useMemo(() => placeNow(model, view.place), [model, view.place])
   const trip = view.trip ? model.tripOf(view.trip) : undefined
   const years = yearsOf(model.daysWithData)
   if (trip) return <TripPage model={model} diary={diary} trip={trip} onTrip={t => onView({ ...view, trip: t.from })} onBack={onBack} onDay={onDay} />
@@ -49,7 +52,7 @@ export function Diary(props: DiaryProps) {
     return <YearPage model={model} diary={diary} year={view.year} years={years} today={today} onYear={year => onView({ ...view, year })} onBack={onBack} onDay={onDay} onTrip={t => onOpen({ ...view, trip: t.from })} onPlace={onPlace} />
   }
   // A list of its own for each place, so going back from one to all days finds the place where that one was left.
-  return <DiaryList key={view.place ? `${view.place.kind} ${view.place.id}` : 'all'} {...props} diary={diary} />
+  return <DiaryList key={place ? `${place.kind} ${place.id}` : 'all'} {...props} view={{ ...view, place }} diary={diary} />
 }
 
 /** A trip of several days, above the first of them that the list shows. */
@@ -190,6 +193,8 @@ function DiaryList({ model, diary, view, onView, onOpen, onDay, scrollRef, notes
   const onTrip = (trip: Trip) => onOpen({ ...view, trip: trip.from })
   // With a search or a place, only the years that have something of it.
   const years = place !== undefined || text ? [...new Set(trips.map(t => t.from.slice(0, 4)))] : yearsOf(model.daysWithData)
+  // They compare whole years, so a search or a place has nothing of them. One year alone has nothing to be compared with.
+  const compared = useMemo(() => compareYears(model), [model])
   const month = months.some(([m]) => m === inView) ? inView! : months[0]?.[0]
   const facts = days.length > 0 && [
     [formatCount(days.length), days.length === 1 ? 'day' : 'days'],
@@ -231,6 +236,7 @@ function DiaryList({ model, diary, view, onView, onOpen, onDay, scrollRef, notes
         ? <><div ref={list} onClickCapture={e => noteRow(e.target as Element)}>{months.slice(0, most).map(([m, list]) => <Month key={m} month={m} days={list} text={text} model={model} onDay={onDay} onTrip={onTrip} />)}</div><div ref={end} /></>
         : (
           <>
+            {place === undefined && !text && compared.length > 1 && <YearBars years={compared} onYear={year => onOpen({ ...view, year })} />}
             <Trips trips={trips} years={years} diary={diary} model={model} onTrip={onTrip} onYear={year => onOpen({ ...view, year })} />
             {!trips.length && days.length > 0 && <section className="card"><p className="small">A trip is one or more days in a row away from the cities you live in.</p></section>}
           </>

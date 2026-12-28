@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { cpSync, readFileSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { extname, join } from 'node:path'
@@ -7,6 +7,17 @@ import { expect, test as base, type Page } from '@playwright/test'
 /** The made-up files of someone in Amsterdam, up to 16 December 2026. */
 export const FOLDER = 'test-data/Traces'
 export const MORNING_AFTER = new Date('2026-12-17T10:00:00+01:00')
+
+/** Copies the made-up files to `folder` and adds photos from seven earlier years. 2020 has none. */
+export function withOldPhotos(folder: string) {
+  cpSync(FOLDER, folder, { recursive: true })
+  // Vienna, Madrid, Oslo, Rome and Dublin, so far apart that no circle on the Map covers another one.
+  const cities = ['48.20820 | 16.37380', '40.41650 | -3.70256', '59.91273 | 10.74609', '41.89193 | 12.51133', '53.33306 | -6.24889']
+  for (const [i, year] of [2018, 2019, 2021, 2022, 2023, 2024, 2025].entries()) {
+    writeFileSync(join(folder, `photos-${year}.txt`), cities.slice(0, 1 + i % 5).map((city, k) => `${year}-0${k + 3}-12T12:00:00 | ${city}`).join('\n'))
+  }
+  return folder
+}
 
 /** The only other address that the app may ask, and only while streets are switched on. */
 const STREETS = 'https://tiles.openfreemap.org/'

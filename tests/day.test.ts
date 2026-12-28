@@ -1,14 +1,15 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { addDays, formatClock, toDayKey } from '../src/data/dates'
-import { db, deleteEverything, loadFiles, nameSpot } from '../src/data/db'
+import { db, deleteEverything, loadFiles, nameSpot, separateSpot } from '../src/data/db'
 import { parseCalendar, parsePlaces, parseScreenTime } from '../src/data/parse'
 import { makeSample } from '../src/data/sample'
-import type { Dataset } from '../src/data/types'
+import type { Dataset, PlaceKind } from '../src/data/types'
 import { buildModel } from '../src/model'
 import { placeAt, sameStop, tellDay, type Stop } from '../src/stats/day'
 import { mapBubbles } from '../src/stats/mapData'
-import { findSpots } from '../src/stats/spots'
+import { placeNow } from '../src/stats/diary'
+import { findSpots, namesNear } from '../src/stats/spots'
 import { formatDuration, formatSpan } from '../src/ui/format'
 import { plain } from './madeUp'
 
@@ -111,6 +112,75 @@ describe('single places', () => {
     const { spots, spotOf } = findSpots(points, [{ id: 'x', lat: 47.3801, lon: 8.5401, name: 'Home' }])
     expect(spots.size).toBe(2)
     expect(points.map(p => spots.get(spotOf.get(p.key)!)!.name)).toEqual(['Home', 'Home', 'Place in Zurich'])
+  })
+
+  it('say which place took in another one with the same name, so an open page finds it again', () => {
+    const { points } = parsePlaces([at('08:00', 47.38, 8.54), at('09:00', 47.383, 8.54), at('12:00', 47.39, 8.52)].join('\n'), 'log')
+    const names = [{ id: 'x', lat: 47.38, lon: 8.54, name: 'Home' }, { id: 'y', lat: 47.383, lon: 8.54, name: 'Home' }]
+    const apart = findSpots(points, names.slice(0, 1)), together = findSpots(points, names)
+    const [home, next, far] = [...apart.spots.keys()]
+    expect([apart.joined.size, together.spots.size]).toEqual([0, 2])
+    expect([home!, next!, far!].map(id => placeNow(together, { kind: 'spot', id })?.id)).toEqual([home, home, far])
+    expect(placeNow(together, { kind: 'area', id: next! })?.id).toBe(next)
+    expect(placeNow(together, undefined)).toBeUndefined()
+  })
+
+  describe('that share a name', () => {
+    // A place seen once, one seen three times 300 m from it, and one far away.
+    const points = [['08:00', 47.38], ['09:00', 47.3827], ['10:00', 47.3827], ['11:00', 47.3827], ['12:00', 47.42]].map(([time, lat]) => at(time as string, lat as number, 8.54)).join('\n')
+    const saves = parsePlaces(points, 'log').points
+    const now = async () => findSpots(saves, await db.spotNames.toArray())
+    const shown = async () => [...(await now()).spots.values()].map(s => [s.named ? s.name : '', s.kind])
+    const [once, often] = [{ id: 'a', lat: 47.38, lon: 8.54 }, { id: 'b', lat: 47.3827, lon: 8.54 }]
+    const joined = async () => [...(await now()).spots.values()][0]!
+
+    it('get a new name together, and it can be taken away from both', async () => {
+      await nameSpot(once, 'Home', 'home')
+      await nameSpot(often, 'Home')
+      expect(await shown()).toEqual([['Home', 'home'], ['', undefined]])
+      await nameSpot(await joined(), 'Flat', 'home')
+      expect(await shown()).toEqual([['Flat', 'home'], ['', undefined]])
+      expect(await db.spotNames.count()).toBe(2)
+      await nameSpot(await joined(), '')
+      expect(await db.spotNames.count()).toBe(0)
+    })
+
+    it('can be separated, and the one with the most saves keeps the name', async () => {
+      await nameSpot(once, 'Bakery', 'friends')
+      await nameSpot(often, 'Bakery', 'friends')
+      expect((await joined()).pieces?.map(p => p.lat)).toEqual([47.3827, 47.38])
+      await separateSpot(await joined())
+      expect(await shown()).toEqual([['', undefined], ['Bakery', 'friends'], ['', undefined]])
+      expect((await now()).joined.size).toBe(0)
+      expect((await joined()).pieces).toBeUndefined()
+    })
+
+    it('are one also when a letter is large in one name and small in the other', async () => {
+      await nameSpot(once, 'Home')
+      await nameSpot(often, 'home')
+      expect(await shown()).toEqual([['Home', undefined], ['', undefined]])
+    })
+
+    it('have the kind that one of them has, and the first one if both have one', async () => {
+      await nameSpot(once, 'Rowing club')
+      await nameSpot(often, 'Rowing club', 'sport')
+      expect((await shown())[0]).toEqual(['Rowing club', 'sport'])
+      await nameSpot(once, 'Rowing club', 'work')
+      expect((await shown())[0]).toEqual(['Rowing club', 'work'])
+    })
+  })
+
+  it('offer the names of other places, each once and the nearest first', () => {
+    const spot = (lat: number, name: string, kind?: PlaceKind, named = true) => [name + lat, { id: name + lat, lat, lon: 8.54, name, named, kind }] as const
+    const spots = new Map([
+      spot(47.5, 'Home', 'family'), spot(47.38, 'Place in Zurich', undefined, false), spot(47.39, 'Office', 'work'), spot(47.381, 'home', 'home'),
+      spot(47.42, 'Gym'), spot(47.6, 'Lake'), spot(47.7, 'Farm'),
+    ])
+    const near = (name: string) => namesNear(spots, { lat: 47.38, lon: 8.54, name })
+    expect(near('Place in Zurich')).toEqual([{ name: 'home', kind: 'home' }, { name: 'Office', kind: 'work' }, { name: 'Gym', kind: undefined }, { name: 'Lake', kind: undefined }])
+    // Not the one it has already.
+    expect(near('Office').map(n => n.name)).toEqual(['home', 'Gym', 'Lake', 'Farm'])
+    expect(namesNear(new Map([spot(47.38, 'Place in Zurich', undefined, false)]), { lat: 47.38, lon: 8.54, name: '' })).toEqual([])
   })
 
   it('work across the date line and near the poles', () => {

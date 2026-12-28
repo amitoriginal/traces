@@ -36,6 +36,63 @@ test('a place that is only called by its kind has no name any more once the kind
   await expect(page.locator('.story h3').filter({ hasText: before }).first()).toBeVisible()
 })
 
+test('in the row of places, a name that was tapped wins over one that was only typed', async ({ app, page }) => {
+  await app.tab('Map')
+  await page.getByRole('button', { name: /^Name (them|it)$/ }).tap()
+  const form = page.locator('.name-form')
+  const picked = form.getByRole('group', { name: 'Used for other places' }).getByRole('button').first()
+  const name = await picked.innerText()
+  await form.getByLabel('Name', { exact: true }).fill('Half a na')
+  // A second tap this soon would count for the place before.
+  await page.waitForTimeout(400)
+  await picked.tap()
+  await expect(page.locator('.day-title')).toHaveText(/^2 of/)
+  await app.button('Place before').tap()
+  await expect(page.locator('.stage-panel h2')).toHaveText(name)
+  await expect(form.getByLabel('Name', { exact: true })).toHaveValue(name)
+})
+
+test('a tapped name that could not be stored stands in the field, and Save tries it again', async ({ app, page }) => {
+  await app.tab('Day')
+  await page.getByRole('button', { name: 'Name this place' }).first().tap()
+  const form = page.locator('.name-form')
+  const picked = form.getByRole('group', { name: 'Used for other places' }).getByRole('button').first()
+  const name = await picked.innerText()
+  await refuse(page, true)
+  await picked.tap()
+  await expect(form).toContainText('This could not be stored.')
+  await expect(form.getByLabel('Name', { exact: true })).toHaveValue(name)
+  await refuse(page, false)
+  await form.getByRole('button', { name: 'Save' }).tap()
+  await expect(form).toHaveCount(0)
+})
+
+test('of two tapped names that could not be stored, the last one is what counts later', async ({ app, page }) => {
+  await app.tab('Day')
+  await page.getByRole('button', { name: 'Name this place' }).first().tap()
+  await page.locator('.name-form').getByLabel('Name', { exact: true }).fill('Rowing club')
+  await page.locator('.name-form').getByRole('button', { name: 'Save' }).tap()
+  await app.tab('Map')
+  await page.getByRole('button', { name: /^Name (them|it)$/ }).tap()
+  const form = page.locator('.name-form'), field = form.getByLabel('Name', { exact: true })
+  const known = form.getByRole('group', { name: 'Used for other places' }).getByRole('button')
+  const [first, last] = [await known.nth(0).innerText(), await known.nth(1).innerText()]
+  await refuse(page, true)
+  // A second tap this soon would count for the place before.
+  await page.waitForTimeout(400)
+  await known.nth(0).tap()
+  await expect(form).toContainText('This could not be stored.')
+  await expect(field).toHaveValue(first)
+  await known.nth(1).tap()
+  await expect(field).toHaveValue(last)
+  await refuse(page, false)
+  // The arrow saves what stands in the field.
+  await app.button('Next place').tap()
+  await expect(page.locator('.day-title')).toHaveText(/^2 of/)
+  await app.button('Place before').tap()
+  await expect(page.locator('.stage-panel h2')).toHaveText(last)
+})
+
 test('a note that nobody saved is kept when the tab is left', async ({ app, page }) => {
   await app.tab('Day')
   await app.button('Add a note').tap()

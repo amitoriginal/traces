@@ -66,6 +66,8 @@ export interface Model {
   spots: Map<string, Spot>
   /** The single place each save belongs to. */
   spotOf: Map<string, string>
+  /** Places that are a part of another one now, because both have the same name. */
+  joined: Map<string, string>
   /** Every day with any data, or with own words when its files are gone, oldest first. */
   daysWithData: DayKey[]
   /** What stands out. Drawing weeks again and again takes a while, so it is worked out when the Overview first asks for it. */
@@ -96,7 +98,7 @@ function analyze(data: Dataset, nameNear?: NameNear, today = toDayKey(new Date()
   const home = homeOf(areas, data.home)
   // A single place says where it lies itself. An area reaches far, so its own text can be wrong for a place at its rim.
   const nameOfArea = new Map(areas.filter(a => a.named).map(a => [a.id, a.name]))
-  const { spots, spotOf } = findSpots(data.points, data.spotNames, (spot, firstSave) => {
+  const { spots, spotOf, joined } = findSpots(data.points, data.spotNames, (spot, firstSave) => {
     const area = nameOfArea.get(areaOfSave.get(firstSave)!)
     return area ? `near ${area}` : nameNear?.(spot.lat, spot.lon)?.text
   })
@@ -112,7 +114,7 @@ function analyze(data: Dataset, nameNear?: NameNear, today = toDayKey(new Date()
   const daysWithData = [...new Set([...data.days.map(d => d.date), ...data.points.map(p => p.day), ...data.screen.map(r => r.date), ...data.events.map(e => e.day)])].filter(d => d <= today).sort()
   const newest = data.days.at(-1)
   const base = {
-    data, lastDay, lastPlaceDay, steps, screen, areas, areaOfDay, areaOfSave, home, city, third, everydayOn, homeChosen: Boolean(chosenHome(areas, data.home)), spots, spotOf, daysWithData,
+    data, lastDay, lastPlaceDay, steps, screen, areas, areaOfDay, areaOfSave, home, city, third, everydayOn, homeChosen: Boolean(chosenHome(areas, data.home)), spots, spotOf, joined, daysWithData,
     trips, tripOf: (day: DayKey) => tripByDay.get(day),
     distance: series(data.days, 'distanceKm', lastDay),
     floors: series(data.days, 'floors', lastDay),

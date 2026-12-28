@@ -44,6 +44,8 @@ Why it works this way is in [docs/decisions.md](../../docs/decisions.md), under 
 - **Two answers in a row need a third of a second between them** when the next page has the same buttons in the same spots, as when
   naming places. A double tap on Needs no name skipped a place without a word. Measure it from the moment the next page is there
   (`useLayoutEffect`) and by when the finger touched (`timeStamp`), because a busy phone can be late with both.
+- **A form that closes calls `ignoreSecondTap`** (`src/ui/doubleTap.ts`), because what stands below it moves up under the finger. In a
+  browser check, wait 400 ms before a tap at the same place.
 - **A page that is waited for says so after eight seconds** (`useStuck`). A storage that never answers left an empty screen.
 - **An opened page puts the focus on its title, but takes it from nobody.** On a busy phone the page can be done a second
   later, and then someone may already type a name. In a test, the title took the focus and the name was lost.

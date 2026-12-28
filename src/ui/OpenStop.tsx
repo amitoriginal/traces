@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { nameSpot } from '../data/db'
 import { kindBeside } from '../data/entries'
 import { sameStop, type DayStory, type Stop } from '../stats/day'
+import type { Spot } from '../stats/spots'
 import { listed } from './format'
 import { glideTo } from './glide'
 import { useKept } from './kept'
-import { NameForm } from './NameForm'
+import { SpotForm } from './SpotForm'
 
 /** Of many visits to one place, only the first ones are told. */
 const MOST_VISITS = 3
@@ -34,8 +34,10 @@ export function useOpenStop({ day, stops }: Pick<DayStory, 'day' | 'stops'>) {
 }
 
 /** The place behind a number on the map of a day or a trip: its name, when someone was there, and the way to name it. */
-export function OpenStop({ open: { stop, visits, isNaming, setNaming }, say, canName, onNaming }: {
+export function OpenStop({ open: { stop, visits, isNaming, setNaming }, spots, say, canName, onNaming }: {
   open: ReturnType<typeof useOpenStop>
+  /** All places, for the names they have. */
+  spots: Map<string, Spot>
   /** How a visit is told, from its first minute to its last one. */
   say: (from: number, to: number) => string
   canName: boolean
@@ -64,7 +66,7 @@ export function OpenStop({ open: { stop, visits, isNaming, setNaming }, say, can
         </div>
         {canName && !isNaming && <button className="text-button" onClick={name}>{spot.named ? 'Rename' : 'Name this place'}</button>}
       </div>
-      {isNaming && <NameForm current={spot.named ? spot.name : ''} currentKind={spot.kind} withKind onSave={(name, kind) => nameSpot(spot, name, kind)} onDone={() => setNaming(false)} />}
+      {isNaming && <SpotForm spot={spot} spots={spots} onDone={() => setNaming(false)} />}
     </>
   )
 }

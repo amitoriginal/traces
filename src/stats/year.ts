@@ -37,6 +37,29 @@ export interface YearStory {
 /** How much came together on a day. Each star counts up to one year back, and one that nothing has beaten counts double. */
 export const weight = (d: Pick<DiaryDay, 'specials'>) => d.specials.reduce((sum, s) => sum + (s.days === Infinity ? 2 : Math.min(s.days, 365) / 365), 0)
 
+export interface YearPlaces {
+  year: string
+  /** Areas with anything from this year, as many as the page of the year shows. */
+  areas: number
+  /** Those that no earlier year in Traces has. In the first one, that is every area. */
+  fresh: number
+  /** Days with a known place. A year with more of them has more areas, too. */
+  days: number
+}
+
+/** Every year with a known place, newest first. A year without any is missing here, because nobody knows where it was spent. */
+export function compareYears({ data, areaOfSave, lastPlaceDay }: Pick<Model, 'data' | 'areaOfSave' | 'lastPlaceDay'>): YearPlaces[] {
+  // A camera with a wrong clock dates photos years ahead.
+  const points = Map.groupBy(data.points.filter(p => p.day <= lastPlaceDay), p => p.day.slice(0, 4))
+  const seen = new Set<string>()
+  return [...points].sort(([a], [b]) => a.localeCompare(b)).map(([year, list]) => {
+    const areas = new Set(list.map(p => areaOfSave.get(p.key)!))
+    const fresh = [...areas].filter(id => !seen.has(id))
+    for (const id of fresh) seen.add(id)
+    return { year, areas: areas.size, fresh: fresh.length, days: new Set(list.map(p => p.day)).size }
+  }).reverse()
+}
+
 /** A calendar year as one story. `diary` comes newest first, as the model gives it. */
 export function tellYear(model: Omit<Model, 'range' | 'period' | 'diary'>, year: string, diary: DiaryDay[], today: DayKey): YearStory {
   const { areas, areaOfDay, everydayOn, home, lastDay, lastPlaceDay } = model

@@ -54,7 +54,7 @@ interface Here extends View {
 
 /** Another search, or another day in the Day tab, is no other page. */
 const isSamePage = (a: View, b: View) => a.tab === b.tab && a.dataPage === b.dataPage && a.naming === b.naming
-  && a.diary.trip === b.diary.trip && a.diary.year === b.diary.year && a.diary.place === b.diary.place
+  && a.diary.trip === b.diary.trip && a.diary.year === b.diary.year && a.diary.place?.kind === b.diary.place?.kind && a.diary.place?.id === b.diary.place?.id
 const isList = ({ tab, diary }: View) => tab === 'diary' && !diary.trip && !diary.year
 
 /** Whether the app has waited for its storage for so long that an empty page needs an explanation. */

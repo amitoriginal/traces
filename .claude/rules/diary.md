@@ -5,6 +5,7 @@ paths:
   - "src/screens/Year.tsx"
   - "src/stats/year.ts"
   - "src/ui/DayRow.tsx"
+  - "src/ui/YearBars.tsx"
   - "src/stats/diary.ts"
   - "src/stats/moments.ts"
   - "src/stats/special.ts"

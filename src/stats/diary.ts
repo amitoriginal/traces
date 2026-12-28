@@ -184,6 +184,12 @@ export function eventsFound({ events }: DiaryDay, text: string): string[] {
 /** An area or a single place, as the Map shows it. */
 export interface PlaceRef { kind: 'area' | 'spot'; id: string }
 
+/** The place that a page is about, also once a name joined it with one nearby. Otherwise the page would lose it. */
+export function placeNow<T extends PlaceRef | undefined>({ joined }: Pick<Model, 'joined'>, place: T): T | PlaceRef {
+  const id = place?.kind === 'spot' ? joined.get(place.id) : undefined
+  return id ? { kind: 'spot', id } : place
+}
+
 /** The days with a save or a photo at a place, the same ones that the Map counts there. A photo with a date in the future comes from a wrong clock. */
 export function daysAt({ data, areaOfSave, spotOf, lastPlaceDay }: Pick<Model, 'data' | 'areaOfSave' | 'spotOf' | 'lastPlaceDay'>, place: PlaceRef): Set<DayKey> {
   const placeOf = place.kind === 'area' ? areaOfSave : spotOf

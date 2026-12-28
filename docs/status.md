@@ -1,8 +1,8 @@
 # Where the project stands
 
-Last updated on 25 December 2026. Correct this file whenever something below changes.
+Last updated on 28 December 2026. Correct this file whenever something below changes.
 
-The app is called Traces and lives at https://amitoriginal.github.io/traces/, last published on 25 December 2026.
+The app is called Traces and lives at https://amitoriginal.github.io/traces/, last published on 28 December 2026.
 
 ## Seen on the iPhone
 
@@ -32,9 +32,10 @@ What would hurt most if it didn't work stands at the top.
    photo places, and Open Save places.
 9. **Skipping the files that haven't changed** in a large folder. That needs Safari to give the moment of their last change. Without
    it, every file is read.
-10. **The diary with the real folder:** a trip's page, moments, the stars, On this day, a page for each year, naming places one after the
-    other. The words in the real places files haven't been seen, so some may show up that nobody planned.
-11. **A tap on a number on the map of a day or a trip,** which opens its place and the way to name it.
+10. **The diary with the real folder:** a trip's page, moments, the stars, On this day, a page for each year, the years next to each
+    other, naming places one after the other. The words in the real places files haven't been seen, so some may show up that nobody planned.
+11. **A tap on a number on the map of a day or a trip,** which opens its place and the way to name it, there also with a tap on a name in use, and
+    Separate for two places that share a name by mistake.
 12. **VoiceOver,** the iPhone's own larger text, and Reduce Motion.
 13. **Photo files from a trip to another time zone.** That Shortcuts writes a photo's time in the phone's current zone is assumed.
 14. **The step-by-step guides** in the app. All that works was built from the descriptions for Siri.

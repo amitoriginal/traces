@@ -41,6 +41,7 @@
   --screen: #e6651f;
   --screen-line: #853200;
   --places: #079e7f;
+  --places-new: #00493b;
   --events: #6a4ce2;
   --photos: #bc8005;
   --moments: #a03a8c;
@@ -97,6 +98,7 @@
     --screen: #e76624;
     --screen-line: #ffcab5;
     --places: #00a888;
+    --places-new: #bdf0e2;
     --events: #9887ef;
     --photos: #d28e05;
     --moments: #c765b4;
@@ -2734,6 +2736,56 @@ p:focus {
   color: var(--ink-2);
 }
 
+/* The years next to each other. The bar runs below the words, from the same edge in every row. */
+.year-bars {
+  margin-top: 6px;
+  list-style: none;
+}
+
+.year-bars .plain-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 6px 14px;
+  align-items: center;
+  padding: 8px 0;
+}
+
+.year-bars b {
+  font-variant-numeric: tabular-nums;
+}
+
+.year-bars .counts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 12px;
+  font-size: 0.9rem;
+}
+
+.year-bars svg {
+  color: var(--ink-2);
+}
+
+.year-bars .parts {
+  display: flex;
+  grid-column: 2 / -1;
+  gap: 2px;
+  height: 8px;
+}
+
+.year-bars .parts i {
+  min-width: 2px;
+}
+
+.year-bars .parts i:last-child {
+  border-radius: 0 4px 4px 0;
+}
+
+.year-bars + .button {
+  margin-top: 8px;
+}
+
 .trip-days > .list {
   margin-top: 8px;
 }
@@ -2841,6 +2893,22 @@ p:focus {
   /* With smaller text an iPhone zooms the page in when typing starts. */
   font-size: max(16px, 0.94rem);
   touch-action: manipulation;
+}
+
+/* Names to choose from, small and light next to Save. A name longer than the row wraps, because half of it could be another
+   one. The gap between two rows keeps their touch areas apart, which are taller than the names look. */
+.known-names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 6px;
+  margin-top: 12px;
+}
+
+.known-names .text-button {
+  max-width: 100%;
+  padding-inline: 12px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
 }
 
 /* The kind of a place sits below its name, as a value at the right edge like other settings. */
