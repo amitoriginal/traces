@@ -5,7 +5,8 @@ import { kindBeside } from '../data/entries'
 import type { DayKey } from '../data/types'
 import type { Model } from '../model'
 import type { Trip } from '../stats/cities'
-import { daysAt, eventsFound, findDays, placeNow, specialFor, tripTitle, yearsOf, type DiaryDay, type PlaceRef } from '../stats/diary'
+import type { Calendar } from '../stats/daily'
+import { daysAt, eventsFound, findDays, placeNow, specialFor, tripTitle, yearsOf, type DiaryDay } from '../stats/diary'
 import { compareYears } from '../stats/year'
 import { DayRow } from '../ui/DayRow'
 import { formatCount, formatTripDays } from '../ui/format'
@@ -15,7 +16,6 @@ import type { DiaryView } from '../ui/place'
 import { TripRows } from '../ui/TripRows'
 import { YearBars } from '../ui/YearBars'
 import { TripPage } from './Trip'
-import { YearPage } from './Year'
 
 /** So many months are drawn at first, and again each time the end of the list comes near. Ten years at once take seconds. */
 const MONTHS = 3
@@ -28,29 +28,25 @@ const fullDate = (day: DayKey) => formatDay(day, { day: 'numeric', month: 'short
 interface DiaryProps {
   model: Model
   view: DiaryView
-  today: DayKey
   onView: (view: DiaryView) => void
-  /** Opens a trip or a year on top of what is shown, and leaves it again. */
+  /** Opens a trip on top of what is shown, and leaves it again. */
   onOpen: (view: DiaryView) => void
   onBack: () => void
+  /** Opens a year or a month on the Map. */
+  onPeriod: (period: Calendar) => void
   onDay: (day: DayKey) => void
-  onPlace: (place: PlaceRef) => void
   /** How far the list was scrolled, so it can be left for a day or a trip and found again as it was. */
   scrollRef: RefObject<number>
   notes: ReactNode
 }
 
-/** All days as a list to scroll and search, one trip, or one year. */
+/** All days as a list to scroll and search, or one trip. */
 export function Diary(props: DiaryProps) {
-  const { model, view, today, onView, onOpen, onBack, onDay, onPlace } = props
+  const { model, view, onView, onBack, onDay } = props
   const diary = model.diary()
   const place = useMemo(() => placeNow(model, view.place), [model, view.place])
   const trip = view.trip ? model.tripOf(view.trip) : undefined
-  const years = yearsOf(model.daysWithData)
   if (trip) return <TripPage model={model} diary={diary} trip={trip} onTrip={t => onView({ ...view, trip: t.from })} onBack={onBack} onDay={onDay} />
-  if (view.year && years.includes(view.year)) {
-    return <YearPage model={model} diary={diary} year={view.year} years={years} today={today} onYear={year => onView({ ...view, year })} onBack={onBack} onDay={onDay} onTrip={t => onOpen({ ...view, trip: t.from })} onPlace={onPlace} />
-  }
   // A list of its own for each place, so going back from one to all days finds the place where that one was left.
   return <DiaryList key={place ? `${place.kind} ${place.id}` : 'all'} {...props} view={{ ...view, place }} diary={diary} />
 }
@@ -58,7 +54,12 @@ export function Diary(props: DiaryProps) {
 /** A trip of several days, above the first of them that the list shows. */
 const isLong = (trip: Trip) => trip.from !== trip.to
 
-function Month({ month, days, text, model, onDay, onTrip }: { month: string; days: DiaryDay[]; text: string; model: Model; onDay: (day: DayKey) => void; onTrip: (trip: Trip) => void }) {
+/** A heading that opens a year or a month on the Map. */
+const OpensPeriod = ({ children, label, onClick }: { children: string; label?: string; onClick: () => void }) => (
+  <h2><button className="plain-row split title-row" aria-label={label} onClick={onClick}><span>{children}</span><Chevron to="right" /></button></h2>
+)
+
+function Month({ month, days, text, model, onDay, onTrip, onMonth }: { month: string; days: DiaryDay[]; text: string; model: Model; onDay: (day: DayKey) => void; onTrip: (trip: Trip) => void; onMonth: () => void }) {
   // The days of a trip stand together below its name.
   const blocks: { trip?: Trip; days: DiaryDay[] }[] = []
   for (const d of days) {
@@ -70,7 +71,7 @@ function Month({ month, days, text, model, onDay, onTrip }: { month: string; day
   const rows = (list: DiaryDay[]) => list.map(d => <DayRow key={d.day} line={d} special={specialFor(d, text)} also={text ? eventsFound(d, text) : undefined} onDay={onDay} />)
   return (
     <section className="card month" data-month={month}>
-      <h2>{formatDay(`${month}-01`, { month: 'long', year: 'numeric' })}</h2>
+      <OpensPeriod onClick={onMonth}>{formatDay(`${month}-01`, { month: 'long', year: 'numeric' })}</OpensPeriod>
       {blocks.map(({ trip, days: list }) => (trip ? (
         <div key={list[0]!.day} className="trip-days">
           <button className="plain-row split" onClick={() => onTrip(trip)}>
@@ -84,20 +85,20 @@ function Month({ month, days, text, model, onDay, onTrip }: { month: string; day
   )
 }
 
-/** The trips of each year, below a heading that opens the year itself. A year without any trip has a page too. */
+/** The trips of each year, below a heading that opens the year itself. A year without any trip has one too. */
 function Trips({ trips, years, diary, model, onTrip, onYear }: { trips: Trip[]; years: string[]; diary: DiaryDay[]; model: Model; onTrip: (trip: Trip) => void; onYear: (year: string) => void }) {
   const byYear = Map.groupBy(trips, t => t.from.slice(0, 4))
   const withPlaces = new Set([...model.areaOfDay.keys()].map(day => day.slice(0, 4)))
   const sayNone = (year: string) => {
     // Without any place, nobody knows whether there were trips.
     if (!withPlaces.has(year)) return 'No places are known.'
-    // Each trip is listed once, but the page of this year has it too.
+    // Each trip is listed once, but the Map has it for this year too.
     const over = trips.find(t => t.from < year && t.to >= year)
     return over ? `Only the trip over New Year, listed under ${over.from.slice(0, 4)}.` : 'No trips.'
   }
   return years.map(year => (
     <section key={year} className="card">
-      <h2><button className="plain-row split year-head" aria-label={`The year ${year}`} onClick={() => onYear(year)}><span>{year}</span><Chevron to="right" /></button></h2>
+      <OpensPeriod label={`The year ${year}`} onClick={() => onYear(year)}>{year}</OpensPeriod>
       {byYear.has(year) ? <TripRows trips={byYear.get(year)!} diary={diary} model={model} onTrip={onTrip} /> : <p className="small">{sayNone(year)}</p>}
     </section>
   ))
@@ -111,7 +112,7 @@ function placeShown({ areas, spots }: Model, place: DiaryView['place']) {
   return spot && [spot.name, kindBeside(spot)].filter(Boolean).join(', ')
 }
 
-function DiaryList({ model, diary, view, onView, onOpen, onDay, scrollRef, notes }: DiaryProps & { diary: DiaryDay[] }) {
+function DiaryList({ model, diary, view, onView, onOpen, onPeriod, onDay, scrollRef, notes }: DiaryProps & { diary: DiaryDay[] }) {
   // The field answers every key at once. The list follows a moment later.
   const text = useDeferredValue(view.text).trim()
   const place = placeShown(model, view.place)
@@ -138,7 +139,8 @@ function DiaryList({ model, diary, view, onView, onOpen, onDay, scrollRef, notes
   // rows above it, and then the same number of pixels leads to another month.
   const kept = useContext(KeptHere)
   const noteRow = (tapped: Element) => {
-    const row = tapped.closest<HTMLElement>('[data-day]') ?? tapped.closest('.trip-days')?.querySelector<HTMLElement>('[data-day]')
+    // The name of a trip or a month stands right above its first day.
+    const row = tapped.closest<HTMLElement>('[data-day]') ?? tapped.closest('.trip-days, .month')?.querySelector<HTMLElement>('[data-day]')
     if (row) kept.set('tapped row', { day: row.dataset.day!, top: row.getBoundingClientRect().top })
   }
   useLayoutEffect(() => {
@@ -191,6 +193,7 @@ function DiaryList({ model, diary, view, onView, onOpen, onDay, scrollRef, notes
     list.current?.querySelector(`[data-month="${month}"]`)?.scrollIntoView({ block: 'start' })
   }
   const onTrip = (trip: Trip) => onOpen({ ...view, trip: trip.from })
+  const openYear = (year: string) => onPeriod(year as Calendar)
   // With a search or a place, only the years that have something of it.
   const years = place !== undefined || text ? [...new Set(trips.map(t => t.from.slice(0, 4)))] : yearsOf(model.daysWithData)
   // They compare whole years, so a search or a place has nothing of them. One year alone has nothing to be compared with.
@@ -233,11 +236,11 @@ function DiaryList({ model, diary, view, onView, onOpen, onDay, scrollRef, notes
         </section>
       )}
       {showsDays
-        ? <><div ref={list} onClickCapture={e => noteRow(e.target as Element)}>{months.slice(0, most).map(([m, list]) => <Month key={m} month={m} days={list} text={text} model={model} onDay={onDay} onTrip={onTrip} />)}</div><div ref={end} /></>
+        ? <><div ref={list} onClickCapture={e => noteRow(e.target as Element)}>{months.slice(0, most).map(([m, list]) => <Month key={m} month={m} days={list} text={text} model={model} onDay={onDay} onTrip={onTrip} onMonth={() => onPeriod(m as Calendar)} />)}</div><div ref={end} /></>
         : (
           <>
-            {place === undefined && !text && compared.length > 1 && <YearBars years={compared} onYear={year => onOpen({ ...view, year })} />}
-            <Trips trips={trips} years={years} diary={diary} model={model} onTrip={onTrip} onYear={year => onOpen({ ...view, year })} />
+            {place === undefined && !text && compared.length > 1 && <YearBars years={compared} onYear={openYear} />}
+            <Trips trips={trips} years={years} diary={diary} model={model} onTrip={onTrip} onYear={openYear} />
             {!trips.length && days.length > 0 && <section className="card"><p className="small">A trip is one or more days in a row away from the cities you live in.</p></section>}
           </>
         )}

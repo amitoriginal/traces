@@ -83,7 +83,10 @@ test('of two tapped names that could not be stored, the last one is what counts 
   await known.nth(0).tap()
   await expect(form).toContainText('This could not be stored.')
   await expect(field).toHaveValue(first)
+  // The field has the name before it is stored. With room again by then, it would be saved after all, and the next place come up.
+  const failed = page.waitForEvent('console', message => message.text().startsWith('The name could not be stored'))
   await known.nth(1).tap()
+  await failed
   await expect(field).toHaveValue(last)
   await refuse(page, false)
   // The arrow saves what stands in the field.

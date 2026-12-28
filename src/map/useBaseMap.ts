@@ -8,6 +8,7 @@ import type { GeometryCollection, Topology } from 'topojson-specification'
 import worldUrl from 'world-atlas/countries-50m.json?url'
 import { useTheme, type Theme } from '../charts/theme'
 import { useSetting } from '../data/settings'
+import type { Camera } from '../stats/mapData'
 import { BEND, bendUnderGlass } from './bend'
 import { forFlatMap } from './world'
 
@@ -148,9 +149,13 @@ interface BaseMapOptions {
   closest: number
   /** Leaves one finger to the page, so a swipe on the map scrolls on. Two fingers move the map. */
   scrollable?: boolean
+  /** Where someone left the map who comes back to it. Without it, the map begins with all places. */
+  left?: Camera
 }
 
-export function useBaseMap(places: Position[], { closest, scrollable = false }: BaseMapOptions): BaseMap {
+export const cameraOf = (map: MapView): Camera => ({ center: map.getCenter().toArray(), zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch() })
+
+export function useBaseMap(places: Position[], { closest, scrollable = false, left }: BaseMapOptions): BaseMap {
   const box = useRef<HTMLDivElement>(null)
   const theme = useTheme()
   const wanted = useSetting('streets')
@@ -162,7 +167,7 @@ export function useBaseMap(places: Position[], { closest, scrollable = false }: 
   const beginning = useRef<StyleSpecification | 'without streets'>(undefined)
   const tilted = useRef(false)
   const tiltedByHand = useRef(false)
-  const camera = useRef<Pick<MapOptions, 'center' | 'zoom' | 'bearing' | 'pitch'>>(undefined)
+  const camera = useRef(left)
   const [attempt, setAttempt] = useState(0)
   const retry = useCallback(() => setAttempt(n => n + 1), [])
 
@@ -274,7 +279,7 @@ export function useBaseMap(places: Position[], { closest, scrollable = false }: 
       noTiles?.()
       noGraphics?.()
       unlisten?.()
-      if (map && ready) camera.current = { center: map.getCenter(), zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch() }
+      if (map && ready) camera.current = cameraOf(map)
       setView(undefined)
       map?.remove()
     }

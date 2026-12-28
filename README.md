@@ -21,13 +21,13 @@ you can look around before telling it anything about yourself.
   work and come back. The plot is thin, but the lead is excellent.
 - **Diary:** every day you've had, in one long list that you never had to write. Scroll through your months, or ask it
   when you were last in Madrid. Each trip gets a page with its own map, and pressing play on that is cheaper than going
-  again. Each year has a page too, with its trips, its longest walk and the days that stood out. Next
-  to each other, the years show which of them had the most new cities, and which had the most sofa. Old photos fill in the
-  years before the app existed, down to the city they were taken near.
+  again. Next to each other, the years show which of them had the most new cities, and which had the most sofa. Old photos
+  fill in the years before the app existed, down to the city they were taken near.
 - **Looking back:** a star marks the days that were different, such as your most steps since February, your return to
   Graz after two years or the earliest you've been up in months. Most days get no star, and nobody makes a fuss about it. The Day tab also
   brings up this date in earlier years.
-- **Map:** where you spend your days, walk, take photos and scroll. At least two of these are the sofa.
+- **Map:** where you spend your days, walk, take photos and scroll. At least two of these are the sofa. Pick a year or a month, and
+  it adds up your steps, trips and highlights, like a report card that nobody signs.
 - **Cities,** in Trends: for everyone who works in one city and lives in another. Every week in colors, both cities side by side,
   and exactly how much of your life happens on the way between them. Sit down first. A third city gets its own color.
   With a fourth, please consider going home.

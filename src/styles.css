@@ -1809,6 +1809,11 @@ td:first-child {
   padding: var(--above) var(--side) 14px;
 }
 
+/* A year or a month starts with its numbers. They stand right below the map, and still on the first screen. */
+.stage.short {
+  min-height: max(440px, min(65svh, 620px));
+}
+
 /* The message that there is no connection needs room of its own, and more of it with larger text. */
 .stage:has(.map-notice) {
   grid-template-rows: auto minmax(20rem, 1fr) auto;
@@ -2726,14 +2731,27 @@ p:focus {
   margin-top: 12px;
 }
 
-/* The heading of a year opens the year. */
-.year-head {
-  margin-bottom: 4px;
+/* A heading that opens a page: a year or a month in the diary, or a list on the Map, which says how many there are. */
+.title-row {
+  min-height: 44px;
 }
 
-.year-head > svg {
+.title-row > svg,
+.title-row > .all {
   flex: none;
   color: var(--ink-2);
+}
+
+.title-row.split > .all {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  font-weight: 400;
+}
+
+.title-row > .all > small {
+  margin: 0;
 }
 
 /* The years next to each other. The bar runs below the words, from the same edge in every row. */

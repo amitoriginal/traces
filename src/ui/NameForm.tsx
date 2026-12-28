@@ -34,9 +34,8 @@ export function NameForm({ current, currentKind, withKind = false, known = [], p
   const [own, setOwn] = useState(current)
   // Counted, so each time shows the form again. Then what stands in the field is what is tried next.
   const [failures, setFailures] = useState(0)
-  const tapped = useRef({ x: 0, y: 0 })
   const done = () => {
-    ignoreSecondTap(tapped.current)
+    ignoreSecondTap()
     onDone()
   }
   const latest = useRef({ name: '', kind, onSave })
@@ -87,7 +86,7 @@ export function NameForm({ current, currentKind, withKind = false, known = [], p
     if (!await store(name, after, before ? name : '')) setKind(kind)
   }
   return (
-    <form className="name-form" onSubmit={save} onClickCapture={e => { tapped.current = { x: e.clientX, y: e.clientY } }}>
+    <form className="name-form" onSubmit={save}>
       <div className="name-row">
         <input value={typed} onChange={e => setTyped(e.target.value)} placeholder={placeholder} aria-label={label} maxLength={NAME_LENGTH} autoFocus={focus} />
         <button className="button">Save</button>

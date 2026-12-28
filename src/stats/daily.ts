@@ -1,8 +1,13 @@
-import { addDays, daysBetween, isWeekend, toDayKey, weekday, weekStart } from '../data/dates'
+import { addDays, daysBetween, daysOfMonth, isWeekend, toDayKey, weekday, weekStart } from '../data/dates'
 import type { Dataset, DayKey, PlacePoint } from '../data/types'
 
-/** So many days up to the last full one, everything, or a calendar year such as '2025'. */
-export type Range = 30 | 90 | 365 | 'all' | `${number}`
+/** A calendar year such as '2025', or one of its months, such as '2025-03'. */
+export type Calendar = `${number}` | `${number}-${number}`
+/** So many days up to the last full one, everything, or a calendar year or month. */
+export type Range = 30 | 90 | 365 | 'all' | Calendar
+
+export const isCalendar = (range: Range): range is Calendar => typeof range === 'string' && range !== 'all'
+export const isMonth = (range: Calendar) => range.length > '2025'.length
 export interface DayValue { date: DayKey; value: number }
 
 export const mean = (values: number[]) => values.reduce((sum, v) => sum + v, 0) / values.length
@@ -38,14 +43,14 @@ export interface Period {
   from: DayKey
   to: DayKey
   days: number
-  /** The last day of a calendar year, which its places never go past. */
+  /** The last day of a calendar year or month, which its places never go past. */
   end?: DayKey
 }
 
 export function period(range: Range, to: DayKey, firstDay: DayKey): Period {
-  if (typeof range === 'string' && range !== 'all') {
-    const [from, end] = [`${range}-01-01`, `${range}-12-31`]
-    // This year only goes as far as its days are over. A year that has none of them yet keeps its first one.
+  if (isCalendar(range)) {
+    const [from, end] = isMonth(range) ? [`${range}-01`, daysOfMonth(range).at(-1)!] : [`${range}-01-01`, `${range}-12-31`]
+    // This year or month only goes as far as its days are over. One that has none of them yet keeps its first day.
     const last = end < to ? end : to > from ? to : from
     return { from, to: last, days: daysBetween(from, last) + 1, end }
   }
@@ -55,7 +60,8 @@ export function period(range: Range, to: DayKey, firstDay: DayKey): Period {
 
 /**
  * The last day of a period for places. They need no full day, so a period that runs up to now goes on to the last save.
- * On the first of January the last full day still belongs to the old year, and the new day must not.
+ * On the first of January the last full day still belongs to the old year, and the new day must not. The same goes for
+ * the first of every month.
  */
 export function lastPlaceIn({ to, end }: Period, lastDay: DayKey, lastPlaceDay: DayKey): DayKey {
   const last = to === lastDay ? lastPlaceDay : to

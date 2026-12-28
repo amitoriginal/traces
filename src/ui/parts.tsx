@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
-import { formatClock } from '../data/dates'
-import type { Change, Range } from '../stats/daily'
+import { formatClock, formatDay } from '../data/dates'
+import type { DayKey } from '../data/types'
+import { isCalendar, type Calendar, type Change, type Range } from '../stats/daily'
 import { formatPercent } from './format'
 import { useKept } from './kept'
 import { LensRow } from './LensRow'
@@ -89,11 +90,17 @@ export function Select({ label, options, value, onChange, floating }: { label: s
   )
 }
 
-/** The Map also offers each calendar year, once there is more than one. */
+/** The Map also offers each calendar year. With one of its months chosen, the year stays the one that is shown here. */
 export function RangePicker({ value, years = [], onChange }: { value: Range; years?: string[]; onChange: (r: Range) => void }) {
-  const listed = years.length > 1 || years.includes(String(value)) ? years : []
-  const options = [...RANGES.map(([range, name]): [string, string] => [String(range), name]), ...listed.map((year): [string, string] => [year, year])]
-  return <Select floating label="Period" options={options} value={String(value)} onChange={v => onChange(RANGES.find(([range]) => String(range) === v)?.[0] ?? (v as Range))} />
+  const options = [...RANGES.map(([range, name]): [string, string] => [String(range), name]), ...years.map((year): [string, string] => [year, year])]
+  return <Select floating label="Period" options={options} value={isCalendar(value) ? value.slice(0, 4) : String(value)} onChange={v => onChange(RANGES.find(([range]) => String(range) === v)?.[0] ?? (v as Range))} />
+}
+
+/** Beside a chosen year: all of it, or one of its months that has any day. The days come oldest first. */
+export function MonthPicker({ value, days, onChange }: { value: Calendar; days: DayKey[]; onChange: (range: Calendar) => void }) {
+  const year = value.slice(0, 4)
+  const months = new Set(days.filter(d => d.startsWith(year)).map(d => d.slice(0, 7)))
+  return <Select floating label="Month" options={[[year, 'All year'], ...[...months].map((month): [string, string] => [month, formatDay(`${month}-01`, { month: 'short' })])]} value={value} onChange={v => onChange(v as Calendar)} />
 }
 
 /**
@@ -180,6 +187,10 @@ export type DataPage = keyof typeof DATA_PAGES
 
 export const DIARY_PARTS = { days: 'Days', trips: 'Trips' }
 export type DiaryPart = keyof typeof DIARY_PARTS
+
+/** The lists of a year or a month that the Map opens in full, by the titles of their pages. */
+export const MAP_LISTS = { places: 'Places', trips: 'Trips', highlights: 'Highlights' }
+export type MapList = keyof typeof MAP_LISTS
 
 export const TRENDS_PARTS = { overview: 'Overview', cities: 'Cities', movement: 'Movement', screen: 'Screen time' }
 export type TrendsPart = keyof typeof TRENDS_PARTS

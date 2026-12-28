@@ -100,7 +100,7 @@ const LATEST_UP = 840
 const EVENING = 1080
 
 /** What a day with a first visit says before the names of the places. */
-export const NEW_HERE = 'New in Traces: '
+const NEW_HERE = 'New in Traces: '
 
 /** The visits to a place that are worth a word. */
 const ROUND = [10, 25, 50, 100, 200, 300, 400, 500, 1000]

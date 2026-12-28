@@ -84,7 +84,7 @@ all of these pass there. So push only when the owner asks for it. It runs on the
   No lines inside it, no colored rims, and nothing that swings past its place. All of that was tried and looked like
   plastic. Cards, lists and charts stay solid. Only the one main button of a screen is blue (`.button.main`). The look
   comes from the `--glass-*` values in `src/styles.css`, so change it there and not on single buttons.
-- **Maps run behind the controls.** Day, Map, the pages of a trip and a year, and naming places show their map over the
+- **Maps run behind the controls.** Day, Map, the page of a trip, and naming places show their map over the
   full width (`src/ui/Stage.tsx`), because glass only looks like glass with something behind it.
 - **Easy to touch and read.** Touch areas are 44 px, and never under 28. Text has 4.5:1 contrast, and bars, dots and
   circles have 3:1. Nothing is cut off with text at double size (`font-size: 34px` on `html`).

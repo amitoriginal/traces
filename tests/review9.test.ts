@@ -12,7 +12,7 @@ import { lastFullDay, period, weekdayPattern } from '../src/stats/daily'
 import { tellDay } from '../src/stats/day'
 import { mapBubbles } from '../src/stats/mapData'
 import { findDays, specialFor, tripTitle } from '../src/stats/diary'
-import { tellYear } from '../src/stats/year'
+import { tellPeriod } from '../src/stats/year'
 import { formatKm } from '../src/ui/format'
 import { at, dataset, GRAZ, HOME, modelOf, MORNING_NOON_NIGHT, OFFICE, photos, plain, run, said, SALZBURG, saves, shot, stars, VIENNA, WORK } from './madeUp'
 
@@ -60,7 +60,7 @@ describe('trips', () => {
     const model = modelOf({ points })
     expect(model.city!.name).toBe('Linz')
     expect(model.trips).toEqual([])
-    const story = tellYear(model, '2025', model.diary(), '2026-12-01')
+    const story = tellPeriod(model, '2025', model.diary(), '2026-12-01')
     expect([story.away, story.most.map(m => m.what)]).toEqual([0, []])
   })
 

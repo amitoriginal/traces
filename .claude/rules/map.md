@@ -3,6 +3,9 @@ paths:
   - "src/map/**"
   - "src/ui/OpenStop.tsx"
   - "src/stats/mapData.ts"
+  - "src/screens/MapScreen.tsx"
+  - "src/screens/Recap.tsx"
+  - "src/stats/year.ts"
   - "src/data/settings.ts"
   - "vite.config.ts"
 ---
@@ -35,7 +38,10 @@ and is loaded only while its switch is on. It is on unless the person turns it o
 - **Nothing is drawn anew while nobody looks** (`theme.ts`). An iPhone switches an app in the background to dark and back for the
   picture in its app switcher, and each time the map was built again.
 - **The camera moves over to a new map.** Turning streets on or off and switching to dark mode create a new map
-  object. The map is fitted again only when its days or areas change.
+  object. The map is fitted again only when its days or areas change, or when it becomes a short one (`short` in `DataMap`), because
+  the same places then need to fit into another height.
+- **Someone who comes back to the Map gets the very same view** (`left`), with its zoom and tilt. It is kept with the page and never
+  written down, because it is a position.
 - **A tilt set by hand stays** until the map moves by itself (`tiltedByHand`).
 - **Markers have their own stacking context** (`isolation` in `styles.css`). Without it, circles cover the buttons.
 - **`.map-canvas` is sized with width and height,** because the library's own styles reset its position.
@@ -74,6 +80,22 @@ and is loaded only while its switch is on. It is on unless the person turns it o
 - **Of many places the Map shows the 40 with the most,** and says so (`inSight` in `mapData.ts`). Zooming in shows the others, also
   where whole areas stay. Names the person gave show on any of them.
 
+## A year or a month
+
+Why it looks this way is in [docs/decisions.md](../../docs/decisions.md), under *A year or a month on the Map*.
+
+- **Years and months are one thing** (`Calendar` in `src/stats/daily.ts`, such as `2025` or `2025-03`). `isCalendar` tells them
+  from the periods that end today. Whatever is new for a year has to work for a month too.
+- **Ask `period` for the first and last day,** and never add up days by hand. The last full day belongs to the old year on the
+  first of January. Use `lastPlaceIn` for the end of a period of places.
+- **`map.opened` is the period of a map that lies on another page,** and `mapRange` the one of the tab. A menu on an opened map
+  must not change the tab's own.
+- **The number on a card is what its page has.** The full list of places goes by the part of the map that was in sight (`seen`),
+  as the card does.
+- **What a number means stands below it,** also below three rows. "11,905 steps a day" said nothing about being a middle value.
+- **Which three are shown is a rule** (`shorten` in `stats/year.ts`), so it has a test.
+- **Three rows and no link** when that is all there is (`Few` in `Recap.tsx`). A new list goes into `MAP_LISTS`, with the title of its page.
+
 ## Also
 
 - The credits must be readable without a tap, so they can't start folded
@@ -94,3 +116,5 @@ and is loaded only while its switch is on. It is on unless the person turns it o
 
 Use the built app in Edge or Chrome. Switched off, it must contact no other address. Switched on, only
 `tiles.openfreemap.org`. Then try it offline, in dark mode, and with streets turned on while zoomed in.
+
+For a year or a month, try one that has just begun, one with few days, and one without steps. Open it from the Diary and from the menu.

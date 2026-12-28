@@ -24,12 +24,14 @@ Why it works this way is in [docs/decisions.md](../../docs/decisions.md), under 
 - **Nothing opens and nothing goes back while the next page is being built** (`isHere`). The old page is still on the
   screen then, and a second tap on it would open the same day twice or skip a page.
 - **A new thing that belongs to where someone is goes into `View`,** and the way back brings it along by itself. If it makes
-  another page, it also goes into `isSamePage`, and into `place.ts` if it should outlast the app being closed.
+  another page, it also goes into `isSamePage`, and into `place.ts` if it should outlast the app being closed. Never a place or a
+  position: what is written there lies outside the database.
 - **What is stored next to the data comes from `StoredHere`** (`src/ui/stored.ts`): the loaded files, the times of the last
   change and backup, and the places that need no name. It is read once for the whole app. A page that read it on its own
   appeared without it first and then jumped, also on the way back.
 - **What someone unfolds or picks on a page uses `useKept`** instead of `useState`, with a name of its own. Each opened page
-  has a `Kept` that belongs to it, so a list is still unfolded on the way back, and the page as high as it was.
+  has a `Kept` that belongs to it, so a list is still unfolded on the way back, and the page as high as it was. The part of the
+  Map on screen is kept there, too.
 - **An entry in the browser's history holds only a number.** Days and places never go there, because it may be written down.
 - **Going back takes the browser a moment** (`asked`). Until it answers, a page that is opened from a tab has to wait, or it
   would land in the wrong place. A tab that is tapped during a step back goes the rest of the way after it: both at once
@@ -44,8 +46,9 @@ Why it works this way is in [docs/decisions.md](../../docs/decisions.md), under 
 - **Two answers in a row need a third of a second between them** when the next page has the same buttons in the same spots, as when
   naming places. A double tap on Needs no name skipped a place without a word. Measure it from the moment the next page is there
   (`useLayoutEffect`) and by when the finger touched (`timeStamp`), because a busy phone can be late with both.
-- **A form that closes calls `ignoreSecondTap`** (`src/ui/doubleTap.ts`), because what stands below it moves up under the finger. In a
-  browser check, wait 400 ms before a tap at the same place.
+- **A form that closes calls `ignoreSecondTap`** (`src/ui/doubleTap.ts`), because what stands below it moves up under the finger. `open`
+  calls it for every page, because the next one can be there before the second tap. In a browser check, wait 400 ms before a tap at
+  the same place.
 - **A page that is waited for says so after eight seconds** (`useStuck`). A storage that never answers left an empty screen.
 - **An opened page puts the focus on its title, but takes it from nobody.** On a busy phone the page can be done a second
   later, and then someone may already type a name. In a test, the title took the focus and the name was lost.
@@ -53,6 +56,6 @@ Why it works this way is in [docs/decisions.md](../../docs/decisions.md), under 
 ## Check after a change
 
 Use the built app in Edge and in Safari's engine, with the browser's own Back: from a day deep in the diary, from a trip
-opened from its year, from the days at a place to the Map, from the guide, and after switching tabs with a trip open. Tap
+opened from its year on the Map, from the full lists there, from the days at a place to the Map, from the guide, and after switching tabs with a trip open. Tap
 twice within 60 and 150 ms, on Back and on a day. Watch every state with a `MutationObserver`, because a wrong page can be
 there for a tenth of a second. A real swipe can only be tried on an iPhone.

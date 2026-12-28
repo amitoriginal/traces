@@ -479,8 +479,9 @@ trip, moments such as sleep on the timeline, and the way to a day's photos.
 - **A trip is told like a day** (`tellTrip` in `src/stats/diary.ts`): the same map and the same player, with its days run
   on in one line of time. Without a name, a trip is called by the areas it went to. Its steps and kilometers say for how
   many of its days they are known, and "so far" while the trip goes on.
-- **The search text is forgotten with the app.** Only the part of the diary and the open year and trip are remembered,
-  because the app keeps no loaded data outside its database.
+- **The search text is forgotten with the app.** Only the part of the diary, an open trip, and what the Map counts, with the period and
+  the full list that are open there, are remembered, because the app keeps no loaded data outside its database. So the Map forgets
+  which place was open and where it was, and a list of the single places on one part of it opens as the whole Map again.
 
 ## What made a day different
 
@@ -535,26 +536,40 @@ and there it took the place of the button "See a year earlier".
   place, as other apps with memories do for days that nobody wants to be reminded of. The owner asked on 24 December 2026
   why, and dropped it. The app has one person, who had no use for it, and the card is simpler without the dots.
 
-## A page for each year
+## A year or a month on the Map
 
-The heading of a year in Diary, Trips opens the year: a map of its places, what it adds up to, its trips, the most of
-everything, the days that stood out, the places that were new, and where its days went (`src/stats/year.ts`). The owner
-chose it on 23 December 2026. In [a survey of 141 people](https://homes.cs.washington.edu/~jfogarty/publications/ubicomp2016.pdf)
-who log their location, those with a long log wanted to see months and years.
+A year first had two views: a page of its own behind the Diary, and the Map with that year chosen. The owner put two screenshots
+next to each other on 28 December 2026 and asked whether the same things were shown again and again. They were. Now the Map
+is the only place for a year, a second menu offers its months, and both show the same things in the same order
+(`src/screens/Recap.tsx`, `tellPeriod` in `src/stats/year.ts`). In
+[a survey of 141 people](https://homes.cs.washington.edu/~jfogarty/publications/ubicomp2016.pdf) who log their location, those
+with a long log wanted to see months and years.
 
-- **A year without a trip has a heading too,** so every year with any day can be opened.
-- **The days that stood out** are those on which most stars came together. A star counts up to one year back, and one that
-  nothing has beaten counts double. Five are shown, and the rest behind a button.
-- **It says for how many days something is known.** Steps can be there for a whole year, and places for a third of it. A
-  year counts up to yesterday, or to its last day, also when the files end in June. The days since then are missing, and
-  not over. Without a single place, the page says nothing about trips.
+- **The numbers come first,** right below the map: steps, kilometers on foot, photos and days away. The owner asked for that.
+  The map is a little shorter for a year or a month, so they still fit on the first screen, and the places are fitted into it
+  again. Without that, the same places as before stayed where they were, and one of them slid below the controls.
+- **Then three short lists:** places, trips and highlights, with three rows each. The title of a card opens all of them on a
+  page of its own. [Apple](https://developer.apple.com/design/human-interface-guidelines/disclosure-controls) advises
+  against more than one part to unfold in a view, and extra tabs would hide what fits on two screens. In one long page, a year
+  took three and a half screens.
+- **A list of three or fewer has no link,** because nothing is behind it. That is the rule for most months.
+- **Highlights** are the days with the most steps and photos, the one farthest from home, and the days that stood out. Their page also has the most
+  floors. One day can have the most of two things, but then it isn't listed again among the days that stood out. The longest trip isn't a highlight any more, because trips have a list of their own.
+- **Left out:** "Where the days went", which was the list below the map once more, and "New in Traces". How many areas were
+  new is in Your years, and a first day at a place has its star.
+- **A year or a month opened from the Diary lies on top,** with a period of its own and a way back. The Map tab keeps the
+  period that was chosen there last.
+- **A month's name in the Diary opens the month.** It leads to the same view as the menu, so nothing has to be learned twice.
+- **It says for how many days something is known.** Steps can be there for a whole year, and places for a third of it. Both
+  count up to yesterday, or to their last day, also when the files end in June. The days since then are missing, and
+  not over. Without a single place, nothing is said about trips.
 - **A year ends on 31 December,** even on the first of January, when the last full day still belongs to it and the newest
-  save doesn't.
-- **A trip over New Year** stands on the pages of both years, and its days count for the year they are in. The list of
+  save doesn't. The same goes for every month.
+- **A trip over New Year** belongs to both years, and one over the end of a month to both months. Its days count where they are. The list of
   trips has it once, under the year in which it began. First only that year had it, but then the next one could say
   "0 trips" next to "6 days away".
-- **The Map can show a single year** as well, with every kind of data. It starts with all time since then, because a map is
-  about where someone has ever been, and 90 days hid every older trip. Trends keeps a period of its own.
+- **The other periods stay as they were.** 30 days, 90 days, 1 year and all time have the map and one list of places. The Map starts with
+  all time, because it is about where someone has ever been, and 90 days hid every older trip. Trends keeps a period of its own.
 
 **Your years** stands above the trips and puts the years next to each other: how many areas each has, and how many of them
 were new (`compareYears`, `src/ui/YearBars.tsx`). The owner showed such a page of the app Timeline on 28 December 2026 and chose it.
@@ -563,8 +578,7 @@ were new (`compareYears`, `src/ui/YearBars.tsx`). The owner showed such a page o
 - **Each year says how many days have a place.** Not how many are "known", because its steps can be known for every day. More
   such days bring more areas, so a longer bar alone could claim that someone traveled more.
 - **New is what no earlier year in Traces has,** so in the first year everything is. The card says that someone may have been there
-  before. The list **New in Traces** on the page of a year is shorter: it leaves out the cities of everyday life, the first weeks
-  and places someone only passed.
+  before.
 - **Only with two years or more, and not with a search or a place,** which show a part of the years. Five years are shown, and the rest
   behind a button. A year without any place is missing there, and still has its heading below.
 - **Two shades of the green for places,** with the stronger one for what is new. Gray next to the green looked the same to
@@ -576,20 +590,23 @@ were new (`compareYears`, `src/ui/YearBars.tsx`). The owner showed such a page o
 
 A swipe from the left edge leads back in every iPhone app. On the Home Screen it follows the browser's history, and Traces
 never wrote anything there, so the gesture did nothing. Now every page that is opened from another one gets an entry
-(`src/ui/wayBack.ts`): a day, a trip, a year, the days at a place, naming places, and the pages behind the Data tab. The back button of a
+(`src/ui/wayBack.ts`): a day, a trip, a year or a month, a full list of the Map, the days at a place, naming places, and the pages behind the Data tab. The back button of a
 browser works with it too.
 
 - **The entry holds only a number.** Where someone was stays in memory, because it can name a day or a place, and a browser
   may write its history down.
 - **People come back to exactly where they were,** with the same part of Trends, the same place open on the Map, the same
-  lists unfolded, the same day picked in a chart, and scrolled as far as before. Another tab starts afresh.
+  lists unfolded, the same day picked in a chart, and scrolled as far as before. The Map also stays zoomed in as it was. Another
+  tab starts afresh.
 - **Nothing lies below a tab.** Another tab goes back to the first entry. Otherwise a swipe that starts at the edge of a
   map would leave the tab by accident. A tap on the open Day tab keeps the day that was opened, and the way back from it,
   because that tab has no first page to go to.
 - **Two quick taps on Back are one,** as in Apple's apps, where taps don't count while a page slides in. The page below has
-  its own Back button at the same place, so a double tap would skip that page.
-- **A step to the next day, trip or year** is no new page, so it takes one swipe to leave them all.
-- **After the app was loaded again** nobody remembers the way. The Back button on a page then closes that page.
+  its own Back button at the same place, so a double tap would skip that page. Two quick taps on something that opens a page are one,
+  too. A short list is there within a tenth of a second, and the second tap opened a day from it.
+- **A step to the next day or trip, or to another period** is no new page, so it takes one swipe to leave them all.
+- **After the app was loaded again** nobody remembers the way. The Back button on a page then closes that page. A year or a month that was
+  opened from the Diary closes to the Map, which is the tab that is lit.
 
 ## Places are named one after the other, on the map
 
@@ -640,7 +657,7 @@ which never had a line of its own. **Show each hour** brings them back, because 
   a photo more than 500 meters away says otherwise. "Home until 9:00 PM" stood above photos from 25 km away.
 - **A number never parts from its unit.** Times and durations use a space that doesn't break, or "PM" stood alone on a line.
 - **Places without a name say when it was** in the list below the Map. Twelve rows of "Place near Graz" told nothing. In a
-  past year it says "Last in 2025 on", because someone may have been there since.
+  past year it says "Last in 2025 on", and for a month "Last in this month on", because someone may have been there since.
 - **A usual week says between what the others lie.** "A typical week for you", next to "27% below your usual", sounded like
   the opposite.
 

@@ -6,17 +6,18 @@ import { DataPages } from './screens/DataPages'
 import { DataScreen } from './screens/DataScreen'
 import { Day } from './screens/Day'
 import { Diary } from './screens/Diary'
-import { FIRST_VIEW, MapScreen, type MapView } from './screens/MapScreen'
+import { MapScreen } from './screens/MapScreen'
 import { NamePlaces, type Row } from './screens/NamePlaces'
-import type { Range } from './stats/daily'
-import { yearsOf, type PlaceRef } from './stats/diary'
+import type { Calendar, Range } from './stats/daily'
+import type { PlaceRef } from './stats/diary'
 import { unnamedPlaces } from './stats/unnamed'
+import { ignoreSecondTap } from './ui/doubleTap'
 import { glideTo } from './ui/glide'
 import { KeptHere, type Kept } from './ui/kept'
 import { LoadNotice, useFileLoader } from './ui/loader'
 import { loadMaps } from './ui/Maps'
 import { Head, RangePicker, TAB_NAMES, TabBar, type DataPage, type Tab, type TrendsPart } from './ui/parts'
-import { recallPlace, rememberPlace, rememberWelcomed, wasWelcomed, type DiaryView } from './ui/place'
+import { FIRST_VIEW, recallPlace, rememberPlace, rememberWelcomed, wasWelcomed, type DiaryView, type MapView } from './ui/place'
 import { StoredHere, useHeldElsewhere, useStored } from './ui/stored'
 import { useToday } from './ui/useToday'
 import { useWayBack } from './ui/wayBack'
@@ -48,14 +49,17 @@ interface View {
 /** The same with how far it was scrolled, which is all it takes to bring someone back there. */
 interface Here extends View {
   scroll: number
-  /** The list of the diary keeps its own place, also while a trip or a year lies on top of it. */
+  /** The list of the diary keeps its own place, also while a trip lies on top of it. */
   listScroll: number
 }
 
-/** Another search, or another day in the Day tab, is no other page. */
+/** Another search, another day in the Day tab, or another period on the Map is no other page. */
 const isSamePage = (a: View, b: View) => a.tab === b.tab && a.dataPage === b.dataPage && a.naming === b.naming
-  && a.diary.trip === b.diary.trip && a.diary.year === b.diary.year && a.diary.place?.kind === b.diary.place?.kind && a.diary.place?.id === b.diary.place?.id
-const isList = ({ tab, diary }: View) => tab === 'diary' && !diary.trip && !diary.year
+  && a.diary.trip === b.diary.trip && a.diary.place?.kind === b.diary.place?.kind && a.diary.place?.id === b.diary.place?.id
+  && a.map.list === b.map.list && isOpened(a.map) === isOpened(b.map)
+/** Whether a map lies on top of another page, with a period of its own. */
+const isOpened = ({ opened }: MapView) => opened !== undefined
+const isList = ({ tab, diary }: View) => tab === 'diary' && !diary.trip
 
 /** Whether the app has waited for its storage for so long that an empty page needs an explanation. */
 function useStuck(isWaiting: boolean) {
@@ -90,10 +94,10 @@ export function App() {
   const [mapRange, setMapRange] = useState<Range>(last.mapRange ?? 'all')
   const [guides, setGuides] = useState(last.guides)
   const [view, setView] = useState<View>(() => ({
-    tab: last.tab, part: last.part, day: last.day, diary: { ...last.diary, text: '' }, dataPage: last.dataPage, naming: last.naming, map: FIRST_VIEW, kept: new Map(),
+    tab: last.tab, part: last.part, day: last.day, diary: { ...last.diary, text: '' }, dataPage: last.dataPage, naming: last.naming, map: { ...FIRST_VIEW, ...last.map }, kept: new Map(),
   }))
   const change = (to: Partial<View>) => setView(now => ({ ...now, ...to }))
-  const { tab, diary, dataPage, naming } = view
+  const { tab, diary, map, dataPage, naming } = view
   // The tab bar answers a tap at once. The page follows a moment later, because building a map or chart takes time. Until
   // then, the old page stays, with everything that belongs to it.
   const before = useDeferredValue(view)
@@ -110,7 +114,7 @@ export function App() {
     document.documentElement.classList.toggle('solid', solid === true)
     document.documentElement.classList.toggle('with-streets', streets === true)
   }, [solid, streets])
-  const model = useModel(dataset, page.tab === 'map' ? mapRange : range, today)
+  const model = useModel(dataset, page.tab === 'map' ? page.map.opened ?? mapRange : range, today)
 
   // Saved on every change and when the app leaves the screen, because an iPhone may close it there without a word.
   // Until the old position is back on screen, it is kept as it was.
@@ -119,7 +123,10 @@ export function App() {
     const { text, place, ...diary } = page.diary
     // A search is forgotten with the app, so its place in the list would lead somewhere else.
     const searched = isList(page) && Boolean(text || place)
-    const save = () => rememberPlace({ tab: page.tab, part: page.part, diary, range, mapRange, day: page.day, dataPage: page.dataPage, naming: page.naming, guides, scroll: searched ? 0 : scrolled.current ? scrollY : last.scroll })
+    const { layer, opened, list, seen } = page.map
+    // So would a list of the single places on one part of the map, because no part of it is written down.
+    const kept = list === 'places' && seen?.close ? undefined : list
+    const save = () => rememberPlace({ tab: page.tab, part: page.part, diary, map: { layer, opened, list: kept }, range, mapRange, day: page.day, dataPage: page.dataPage, naming: page.naming, guides, scroll: searched ? 0 : scrolled.current ? scrollY : last.scroll })
     save()
     document.addEventListener('visibilitychange', save)
     return () => document.removeEventListener('visibilitychange', save)
@@ -166,7 +173,8 @@ export function App() {
     },
     up: () => {
       const closed: Partial<View> = dataPage ? { dataPage: undefined } : naming ? { naming: false }
-        : tab === 'diary' ? { diary: { ...diary, [diary.trip ? 'trip' : diary.year ? 'year' : 'place']: undefined } } : {}
+        : tab === 'diary' ? { diary: { ...diary, [diary.trip ? 'trip' : 'place']: undefined } }
+          : tab === 'map' ? { map: map.list ? { ...map, list: undefined, seen: undefined } : FIRST_VIEW } : {}
       change({ ...closed, kept: new Map() })
       arrive(0, true)
     },
@@ -188,8 +196,8 @@ export function App() {
 
   const go = (next: Tab) => {
     if (loader.state.status === 'done') loader.dismiss()
-    const { trip, year, place } = diary
-    const onTop = Boolean(dataPage) || naming || (tab === 'diary' && Boolean(trip || year))
+    const { trip, place } = diary
+    const onTop = Boolean(dataPage) || naming || (tab === 'diary' && Boolean(trip)) || (tab === 'map' && (isOpened(map) || Boolean(map.list)))
     // As in Apple's apps, a tap on the open tab leads back to its first page, and there to the top. The Day tab has no
     // first page, so an opened day stays, and with it the way back to where it was opened.
     if (next === tab && !onTop) {
@@ -200,15 +208,11 @@ export function App() {
     }
     const first: Partial<View> = { tab: next, dataPage: undefined, naming: false, map: FIRST_VIEW, kept: new Map() }
     way.home(() => {
-      change({ ...first, ...(next === tab ? { diary: { ...diary, trip: undefined, year: undefined, place: undefined } } : {}) })
+      change({ ...first, ...(next === tab ? { diary: { ...diary, trip: undefined, place: undefined } } : {}) })
       arrive()
     })
-    // The diary was left with a trip or a year open, so the way back from it leads to the year and to the list.
-    if (next === 'diary' && next !== tab) {
-      const below = (closed: Partial<DiaryView>): Here => ({ ...view, ...first, kept: new Map(), diary: { ...diary, ...closed }, scroll: 0, listScroll: diaryScroll.current })
-      if (trip || year) way.open(() => {}, below({ trip: undefined, year: undefined }))
-      if (trip && year) way.open(() => {}, below({ trip: undefined }))
-    }
+    // The diary was left with a trip open, so the way back from it leads to the list.
+    if (next === 'diary' && next !== tab && trip) way.open(() => {}, { ...view, ...first, kept: new Map(), diary: { ...diary, trip: undefined }, scroll: 0, listScroll: diaryScroll.current })
   }
   // While the next page is still being built, the old one stays on the screen. A tap there no longer counts, or it would
   // open the same page twice, or skip one on the way back.
@@ -216,6 +220,8 @@ export function App() {
   /** Opens a page on top of the one that is shown, so a swipe leads back to it. `first` runs once that one is remembered. */
   const open = (to: Partial<View>, first?: () => void) => {
     if (!isHere) return
+    // A page can be there within a moment, with a row of its own right under the finger.
+    ignoreSecondTap()
     if (loader.state.status === 'done') loader.dismiss()
     way.open(() => {
       first?.()
@@ -225,9 +231,10 @@ export function App() {
   }
   // Another day in the same tab is drawn at once, so it is seen from its top.
   const replay = (chosen: DayKey) => open({ day: chosen, tab: 'day', naming: false }, () => { if (tab === 'day') scrollTo(0, 0) })
-  const showTrip = (inTrip: DayKey) => open({ diary: { ...diary, year: undefined, trip: inTrip }, tab: 'diary' })
+  const showTrip = (inTrip: DayKey) => open({ diary: { ...diary, trip: inTrip }, tab: 'diary' })
+  const showPeriod = (period: Calendar) => open({ tab: 'map', map: { ...FIRST_VIEW, opened: period } })
   const showPlace = (at: PlaceRef) => open({ diary: { part: 'days', text: '', place: at }, tab: 'diary' }, () => { diaryScroll.current = 0 })
-  /** Everything was deleted. No tab may lead back to a day, a trip or a year of it. The page that says so stays. */
+  /** Everything was deleted. No tab may lead back to a day or a trip of it. The page that says so stays. */
   const forgetAll = () => {
     if (loader.state.status === 'done') loader.dismiss()
     way.forget()
@@ -273,17 +280,16 @@ export function App() {
         {loader.inputs}
         {page.dataPage ? <DataPages page={page.dataPage} model={model} loader={loader} guides={guides} onGuides={setGuides} onBack={back} onFiles={() => open({ dataPage: 'files' })} onDeleted={forgetAll} /> : page.naming ? <NamePlaces model={model} row={page.row} onRow={row => change({ row })} onBack={back} onDay={replay} /> : (
           <>
-            {/* The diary brings its own, because its menu follows the list. */}
-            {page.tab !== 'diary' && (
+            {/* The diary and the Map bring their own. Their menus follow what they show. */}
+            {page.tab !== 'diary' && page.tab !== 'map' && (
               <Head title={TAB_NAMES[page.tab]} sample={isSample}>
-                {page.tab === 'map' && <RangePicker value={model.range} years={yearsOf(model.daysWithData)} onChange={setMapRange} />}
                 {page.tab === 'trends' && <RangePicker value={model.range} onChange={setRange} />}
                 {page.tab === 'day' && latest && shownDay !== latest && <button className="button glass" onClick={() => { change({ day: latest }); glideTo(0) }}>{latest === today ? 'Today' : 'Latest day'}</button>}
               </Head>
             )}
             {page.tab === 'day' && <Day key={isSample ? 'sample' : 'own'} model={model} day={shownDay} today={shownDay >= newest ? today : undefined} onDay={day => change({ day })} onOpen={replay} onTrip={showTrip} notes={notes} />}
-            {page.tab === 'diary' && <Diary model={model} view={page.diary} today={today} onView={next => change({ diary: next })} onOpen={next => open({ diary: next })} onBack={back} onDay={replay} onPlace={showPlace} scrollRef={diaryScroll} notes={notes} />}
-            {page.tab === 'map' && <MapScreen model={model} view={page.map} onView={map => change({ map })} onDay={replay} onPlace={showPlace} onNaming={() => open({ row: { places: unnamedPlaces(model, stored.skipped), at: 0 }, naming: true })} notes={notes} />}
+            {page.tab === 'diary' && <Diary model={model} view={page.diary} onView={next => change({ diary: next })} onOpen={next => open({ diary: next })} onBack={back} onPeriod={showPeriod} onDay={replay} scrollRef={diaryScroll} notes={notes} />}
+            {page.tab === 'map' && <MapScreen model={model} view={page.map} today={today} onRange={next => (isOpened(map) ? change({ map: { ...map, opened: next } }) : setMapRange(next))} onView={next => change({ map: next })} onOpen={next => open({ map: next })} onBack={back} onDay={replay} onTrip={t => showTrip(t.from)} onPlace={showPlace} onNaming={() => open({ row: { places: unnamedPlaces(model, stored.skipped), at: 0 }, naming: true })} notes={notes} />}
             {page.tab === 'trends' && <>{notes}<Trends model={model} part={page.part} onPart={part => change({ part })} onDay={replay} /></>}
             {page.tab === 'data' && <>{notes}<DataScreen model={model} loader={loader} onPage={next => open({ dataPage: next })} /></>}
           </>

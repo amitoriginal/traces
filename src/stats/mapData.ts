@@ -3,9 +3,11 @@ import type { DayKey } from '../data/types'
 import type { Model } from '../model'
 import { counted, formatCount, formatDuration } from '../ui/format'
 import { LONGEST_GAP, startOf } from './cities'
-import { lastPlaceIn, mean, median, type DayValue, type Range } from './daily'
+import { isCalendar, isMonth, lastPlaceIn, mean, median, type DayValue, type Range } from './daily'
 
-export type Layer = 'time' | 'steps' | 'screen' | 'photos'
+/** What the circles of the Map can count. */
+export const LAYERS = ['time', 'steps', 'screen', 'photos'] as const
+export type Layer = typeof LAYERS[number]
 
 /** One circle on the map: a whole area, or a single place when zoomed in. */
 export interface Bubble {
@@ -25,26 +27,31 @@ export interface Bubble {
 }
 
 /** The part of the world on screen, and whether it is close enough for single places. */
-export interface MapWindow { close: boolean; west: number; south: number; east: number; north: number }
+export interface MapWindow { close: boolean; west: number; south: number; east: number; north: number; camera?: Camera }
+
+/** From where a map is looked at, which is all it takes to come back to the very same view. */
+export interface Camera { center: [lon: number, lat: number]; zoom: number; bearing: number; pitch: number }
 
 /** The map draws the first so many. More would lie on top of each other. */
 export const MOST_CIRCLES = 40
+
+export const isOn = ({ west, south, east, north }: MapWindow, { lat, lon }: { lat: number; lon: number }) => lon >= west && lon <= east && lat >= south && lat <= north
 
 /**
  * Those that count for what is on screen. Single places do only where the map is, so a city's own places are never crowded
  * out by others. Areas count wherever they are, until there are too many of them. Then zooming in has to show the others.
  */
 export const inSight = (all: Bubble[], seen?: MapWindow) => (!seen || (all.length <= MOST_CIRCLES && all[0]?.kind === 'area') ? all
-  : all.filter(b => b.lon >= seen.west && b.lon <= seen.east && b.lat >= seen.south && b.lat <= seen.north))
+  : all.filter(b => isOn(seen, b)))
 
 /** With fewer days than this, an average says little. */
 const FEW_DAYS = 7
 
-/** When someone was last there. A year only knows its own days, and they may have been there since. */
-export const lastVisit = ({ lastDay }: Pick<Bubble, 'lastDay'>, range: Range) =>
-  typeof range === 'string' && range !== 'all'
-    ? `Last in ${range} on ${formatDay(lastDay, { day: 'numeric', month: 'short' })}`
-    : `Last on ${formatDay(lastDay, { day: 'numeric', month: 'short', year: 'numeric' })}`
+/** When someone was last there. A year or a month only knows its own days, and they may have been there since. */
+export function lastVisit({ lastDay }: Pick<Bubble, 'lastDay'>, range: Range) {
+  if (!isCalendar(range)) return `Last on ${formatDay(lastDay, { day: 'numeric', month: 'short', year: 'numeric' })}`
+  return `Last in ${isMonth(range) ? 'this month' : range} on ${formatDay(lastDay, { day: 'numeric', month: 'short' })}`
+}
 
 /**
  * Adds up screen time where it happened: each hour belongs to the last place saved before that hour ended. The hours before

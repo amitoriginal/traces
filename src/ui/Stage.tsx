@@ -2,9 +2,10 @@ import { useEffectEvent, useLayoutEffect, useRef, type ReactNode } from 'react'
 
 /**
  * A map over the full width, with glass controls floating on it. This is where glass looks like glass, because there is
- * something behind it. Without a map, the same parts simply stand below each other.
+ * something behind it. Without a map, the same parts simply stand below each other. A `short` one leaves room for what
+ * stands below it.
  */
-export function Stage({ map, top, children }: { map?: ReactNode; top: ReactNode; children?: ReactNode }) {
+export function Stage({ map, top, short = false, children }: { map?: ReactNode; top: ReactNode; short?: boolean; children?: ReactNode }) {
   const stage = useRef<HTMLElement>(null)
   const controls = useRef<HTMLDivElement>(null)
   const panel = useRef<HTMLElement>(null)
@@ -25,7 +26,7 @@ export function Stage({ map, top, children }: { map?: ReactNode; top: ReactNode;
   }, [hasMap, hasPanel])
 
   return (
-    <div ref={node => { stage.current = node }} className={hasMap ? 'stage' : 'stage plain'}>
+    <div ref={node => { stage.current = node }} className={['stage', !hasMap && 'plain', short && 'short'].filter(Boolean).join(' ')}>
       {/* Before the map, so a screen reader meets the date first, as the eye does. */}
       <div ref={controls} className="stage-top">{top}</div>
       {map}

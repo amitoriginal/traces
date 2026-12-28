@@ -3,7 +3,7 @@ import { useEffect, useEffectEvent, useRef } from 'react'
 import type { Bubble, MapWindow } from '../stats/mapData'
 import { MapFrame } from './MapFrame'
 import { placeNames, type Box } from './names'
-import { covered, useBaseMap, type Position } from './useBaseMap'
+import { cameraOf, covered, useBaseMap, type Position } from './useBaseMap'
 
 /** From this zoom on, a city no longer fits on the screen, so single places are more useful than whole areas. */
 const CLOSE_ZOOM = 8.5
@@ -26,6 +26,10 @@ interface DataMapProps {
   chosen?: string
   /** Whether the form of the chosen place is open, which makes the panel below the map taller. */
   isNaming?: boolean
+  /** Whether the map is a short one. When that changes, the same places need to fit into another height. */
+  short?: boolean
+  /** The part that was on screen when someone left this map. It stays there until the areas change. */
+  left?: MapWindow
   focus?: { lat: number; lon: number }
   /** How far the map zooms in on a single one of them. */
   closest?: number
@@ -34,12 +38,13 @@ interface DataMapProps {
 }
 
 /** Circles whose area shows the value, so twice the value looks twice as large. */
-export default function DataMap({ bubbles, areas, color, chosen, isNaming = false, focus, closest = CLOSEST, onChoose, onMove }: DataMapProps) {
-  const base = useBaseMap(areas, { closest })
+export default function DataMap({ bubbles, areas, color, chosen, isNaming = false, short = false, left, focus, closest = CLOSEST, onChoose, onMove }: DataMapProps) {
+  const base = useBaseMap(areas, { closest, left: left?.camera })
   const { view, streets, fit, flyTo, reveal } = base
   const moved = useEffectEvent(onMove)
   const choose = useEffectEvent(onChoose)
-  const fitted = useRef<string>(undefined)
+  const extent = `${short} ${areas.map(a => a.id).sort().join()}`
+  const fitted = useRef(left && extent)
   const visited = useRef<Position>(undefined)
   const revealed = useRef<string>(undefined)
 
@@ -47,7 +52,7 @@ export default function DataMap({ bubbles, areas, color, chosen, isNaming = fals
     if (!view) return
     const report = () => {
       const b = view.getBounds()
-      moved({ close: view.getZoom() >= CLOSE_ZOOM, west: b.getWest(), south: b.getSouth(), east: b.getEast(), north: b.getNorth() })
+      moved({ close: view.getZoom() >= CLOSE_ZOOM, west: b.getWest(), south: b.getSouth(), east: b.getEast(), north: b.getNorth(), camera: cameraOf(view) })
     }
     report()
     view.on('moveend', report)
@@ -55,12 +60,11 @@ export default function DataMap({ bubbles, areas, color, chosen, isNaming = fals
   }, [view])
 
   useEffect(() => {
-    const extent = areas.map(a => a.id).sort().join()
     if (!view || !areas.length || fitted.current === extent) return
     // The first time too, because the period can change while the map is still opening.
     fit(areas, fitted.current === undefined ? 0 : 400, nameHeight())
     fitted.current = extent
-  }, [view, areas, fit])
+  }, [view, areas, extent, fit])
 
   useEffect(() => {
     if (!view) return

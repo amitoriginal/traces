@@ -48,8 +48,9 @@ describe('what the question before deleting knows', () => {
   })
 })
 
-it('says when a place was last visited in a year, and never that it was the last time at all', () => {
+it('says when a place was last visited in a year or a month, and never that it was the last time at all', () => {
   const place = { lastDay: '2025-12-24' }
   expect(lastVisit(place, '2025')).toMatch(/^Last in 2025 on [^0-9]*24[^0-9]*$/)
+  expect(lastVisit(place, '2025-12')).toMatch(/^Last in this month on [^0-9]*24[^0-9]*$/)
   for (const range of [30, 90, 365, 'all'] as const) expect(lastVisit(place, range)).toMatch(/^Last on .*2025$/)
 })

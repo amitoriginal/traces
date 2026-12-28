@@ -7,7 +7,7 @@ import { daysBetween, daysFrom, toDayKey } from './data/dates'
 import type { Dataset, DayKey, DayMark, DayNote, DayRecord } from './data/types'
 import { findAreas, type Area } from './stats/areas'
 import { chosenHome, everydayAt, homeOf, isEveryday, mainCities, nightsAtHome, savesOf, tripsOf, type Trip } from './stats/cities'
-import { lastFullDay, period, photoSeries, type DayValue, type Period, type Range } from './stats/daily'
+import { isCalendar, lastFullDay, period, photoSeries, type DayValue, type Period, type Range } from './stats/daily'
 import { daysOf, diaryOf, type DiaryDay, type ToldDay } from './stats/diary'
 import { findInsights, type Insight } from './stats/insights'
 import { findSpots, type Spot } from './stats/spots'
@@ -145,8 +145,8 @@ function withNotes({ second, today, days, ...base }: NonNullable<ReturnType<type
 
 /** Without a chosen period, it starts at 90 days, or at 30 when there is not much data yet. */
 function withPeriod(base: ReturnType<typeof withNotes>, chosen?: Range): Model {
-  // A year that was chosen before other files were loaded can be gone, and then there is all time to look at.
-  const isGone = typeof chosen === 'string' && chosen !== 'all' && !base.daysWithData.some(d => d.startsWith(chosen))
+  // A year or month that was chosen before other files were loaded can be gone, and then there is all time to look at.
+  const isGone = chosen !== undefined && isCalendar(chosen) && !base.daysWithData.some(d => d.startsWith(chosen))
   const range = isGone ? 'all' : chosen ?? (daysBetween(base.firstDay, base.lastDay) < 45 ? 30 : 90)
   return { ...base, range, period: period(range, base.lastDay, base.firstDay) }
 }

@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { buildModel } from '../src/model'
+import type { Trip } from '../src/stats/cities'
+import type { DiaryDay } from '../src/stats/diary'
 import { mapBubbles } from '../src/stats/mapData'
-import { tellYear, weight } from '../src/stats/year'
-import { at, dataset, GRAZ, modelOf, MORNING_NOON_NIGHT, run, SALZBURG, saves, VIENNA } from './madeUp'
+import { shorten, tellPeriod, weight } from '../src/stats/year'
+import { at, dataset, GRAZ, modelOf, MORNING_NOON_NIGHT, run, saves, VIENNA } from './madeUp'
 
 // What an independent review found in the page of a year and in the periods of the Map, on 24 December 2026.
 
@@ -15,37 +17,33 @@ describe('on the first of January', () => {
 
   it('the year that just ended ends, on its page and on the Map', () => {
     const model = modelOf({ points: points(), days: run('2026-01-01', 365, day => ({ date: day, steps: 5000 })) })
-    const story = tellYear(model, '2026', model.diary(), '2027-01-01')
-    expect(story).toMatchObject({ length: 365, away: 0, trips: [], steps: { days: 365 } })
-    expect(story.areas.map(a => [a.area.name, a.days])).toEqual([['Vienna', 365]])
+    const story = tellPeriod(model, '2026', model.diary(), '2027-01-01')
+    expect(story).toMatchObject({ length: 365, placed: 365, away: 0, trips: [], steps: { days: 365 } })
     const shown = (range: Parameters<typeof buildModel>[1]) => mapBubbles(buildModel(dataset({ points: points() }), range)!, 'time', false).map(b => `${b.name} ${b.days}`)
     expect(shown('2026')).toEqual(['Vienna 365'])
     expect(shown('2027')).toEqual(['Graz 1'])
     expect(shown('all')).toEqual(['Vienna 365', 'Graz 1'])
-    // The new year has one day so far, which isn't over.
-    expect(tellYear(model, '2027', model.diary(), '2027-01-01')).toMatchObject({ length: 1, away: 1 })
+    // The new year has one day so far, which isn't over. The same goes for its first month, and for the last one of the old year.
+    expect(shown('2026-12')).toEqual(['Vienna 31'])
+    expect(shown('2027-01')).toEqual(['Graz 1'])
+    for (const range of ['2027', '2027-01'] as const) expect(tellPeriod(model, range, model.diary(), '2027-01-01')).toMatchObject({ length: 1, placed: 1, away: 1 })
+    expect(tellPeriod(model, '2026-12', model.diary(), '2027-01-01')).toMatchObject({ length: 31, placed: 31, away: 0, trips: [] })
   })
 })
 
 describe('the days of a year', () => {
   it('are all of them, also when the files end in June', () => {
     const model = modelOf({ points: saves(...run('2024-10-01', 244, day => at(day, MORNING_NOON_NIGHT, VIENNA)).flat()), days: run('2025-01-01', 152, day => ({ date: day, steps: 5000 })) })
-    expect(tellYear(model, '2025', model.diary(), '2026-12-24')).toMatchObject({ length: 365, steps: { days: 152 } })
-    expect(tellYear(model, '2025', model.diary(), '2025-08-01').length).toBe(212)
-    expect(tellYear(model, '2024', model.diary(), '2026-12-24').length).toBe(366)
+    expect(tellPeriod(model, '2025', model.diary(), '2026-12-24')).toMatchObject({ length: 365, steps: { days: 152 } })
+    expect(tellPeriod(model, '2025', model.diary(), '2025-08-01').length).toBe(212)
+    expect(tellPeriod(model, '2024', model.diary(), '2026-12-24').length).toBe(366)
   })
 
   it('go up to today once today has something, so a missing day is seen', () => {
     const model = modelOf({ days: run('2026-01-01', 358, day => ({ date: day, steps: 5000, ...(day === '2026-12-24' ? { inProgress: true as const } : {}) })).filter(d => d.date !== '2026-03-03') })
-    expect(tellYear(model, '2026', model.diary(), '2026-12-24')).toMatchObject({ length: 358, steps: { days: 357, unfinished: true } })
-    expect(tellYear(model, '2026', model.diary(), '2026-12-24').areas).toEqual([])
+    expect(tellPeriod(model, '2026', model.diary(), '2026-12-24')).toMatchObject({ length: 358, steps: { days: 357, unfinished: true } })
+    expect(tellPeriod(model, '2026', model.diary(), '2026-12-24').placed).toBe(0)
   })
-})
-
-it('takes the earlier of two trips of the same length for the longest', () => {
-  const away = new Set(['2025-03-03', '2025-03-04', '2025-06-06', '2025-06-07'])
-  const model = modelOf({ points: saves(...run('2025-01-01', 200, day => at(day, MORNING_NOON_NIGHT, away.has(day) ? (day < '2025-05' ? GRAZ : SALZBURG) : VIENNA)).flat()) })
-  expect(tellYear(model, '2025', model.diary(), '2026-12-24').most.find(m => m.trip)!.much).toBe('2 days, Graz')
 })
 
 it('lets a star that nothing has beaten count as much as two others', () => {
@@ -55,6 +53,21 @@ it('lets a star that nothing has beaten count as much as two others', () => {
   // More than a year ago says no more than a year.
   expect(of(3000)).toBe(of(365))
   expect(of(70, 80)).toBeGreaterThan(of(140))
+})
+
+it('shows the longest trips, the most of something, and the days on which most came together, of two alike the earlier one', () => {
+  const trip = (from: string, to: string) => ({ from, to, stays: [] }) as unknown as Trip
+  const star = (day: string, ...since: number[]) => ({ day, specials: since.map(days => ({ kind: 'steps', days, what: '', title: '' })) }) as unknown as DiaryDay
+  const most = (what: string) => ({ what, much: '', day: '2026-01-01' })
+  const trips = [trip('2026-01-05', '2026-01-06'), trip('2026-02-01', '2026-02-04'), trip('2026-03-01', '2026-03-09'), trip('2026-04-01', '2026-04-04'), trip('2026-05-01', '2026-05-04')]
+  const special = [star('2026-01-10', 70), star('2026-02-10', 200), star('2026-03-10', 100, 100), star('2026-04-10', Infinity)]
+  const starts = (list: Trip[]) => list.map(t => t.from)
+  const short = shorten({ trips, most: [most('Most steps')], special }, 3)
+  expect(starts(short.trips)).toEqual(['2026-03-01', '2026-02-01', '2026-04-01'])
+  expect(short.special.map(d => d.day)).toEqual(['2026-04-10', '2026-02-10'])
+  // When all of them fit, they stand in the order in which they happened.
+  expect(starts(shorten({ trips: trips.slice(0, 3), most: [], special: [] }, 3).trips)).toEqual(['2026-01-05', '2026-02-01', '2026-03-01'])
+  expect(shorten({ trips: [], most: ['Most steps', 'Most photos', 'Farthest from home', 'Most floors'].map(most), special }, 3)).toMatchObject({ trips: [], most: [{ what: 'Most steps' }, { what: 'Most photos' }, { what: 'Farthest from home' }], special: [] })
 })
 
 it('shows all time when a chosen year has no day any more', () => {

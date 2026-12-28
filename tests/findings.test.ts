@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { addDays, isWeekend, weekday } from '../src/data/dates'
+import { addDays, isWeekend } from '../src/data/dates'
 import { readCityNames } from '../src/data/cityNames'
 import { parseFile } from '../src/data/parse'
 import type { DayKey } from '../src/data/types'
 import { compare, type DayValue } from '../src/stats/daily'
 import { findInsights } from '../src/stats/insights'
-import { tellYear } from '../src/stats/year'
-import { at, GRAZ, modelOf, MORNING_NOON_NIGHT, run, saves, VIENNA } from './madeUp'
+import { run } from './madeUp'
 
 // 2026-05-04 is a Monday. The steps go up and down by a few hundred, so no two days are alike.
 const START = '2026-05-04'
@@ -96,13 +95,6 @@ describe('lines that cannot be read', () => {
 it('names the nearest of several cities far away', () => {
   const near = readCityNames('# a credit\n47,15;Farther|5|10|900;Nearer|30|50|20')
   expect(near(47.7, 15.5)).toEqual({ text: '40 km from Nearer', city: 'Nearer' })
-})
-
-it('lists the areas of a year with the most days first', () => {
-  // Graz comes first in the year, and Vienna has more days.
-  const model = modelOf({ points: saves(...run('2025-02-03', 40, (day, i) => at(day, MORNING_NOON_NIGHT, i < 8 ? GRAZ : VIENNA)).flat()) })
-  expect(tellYear(model, '2025', model.diary(), '2026-01-05').areas.map(a => [a.area.name, a.days])).toEqual([['Vienna', 32], ['Graz', 8]])
-  expect(weekday('2025-02-03')).toBe(0)
 })
 
 it('compares a week with at least four before it, and says when some of them are missing', () => {

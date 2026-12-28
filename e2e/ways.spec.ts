@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test'
 import { expect, test, withOldPhotos } from './app'
 
 // On the Home Screen a swipe from the left edge does what the browser's own way back does here. With maps, because they are
@@ -29,12 +30,12 @@ test('from a year to a trip to a day, and back step by step', async ({ app, page
   await app.tab('Diary')
   await app.button('Trips').tap()
   await app.button('The year 2026').tap()
-  await expect(app.title).toHaveText('Year')
+  await expect(app.title).toHaveText('Map')
   await app.card('Trips').locator('.plain-row').first().tap()
   await expect(app.title).toHaveText('Trip')
   await page.locator('.day-row').first().tap()
   await expect(app.title).toHaveText('Day')
-  for (const below of ['Trip', 'Year', 'Diary']) {
+  for (const below of ['Trip', 'Map', 'Diary']) {
     await page.goBack()
     await expect(app.title).toHaveText(below)
   }
@@ -55,9 +56,9 @@ test('the years next to each other open a year, and are as they were on the way 
   await expect(rows).toHaveCount(8)
   await expect(rows.last()).toContainText('1 area, 1 new')
   await rows.filter({ hasText: '2019' }).getByRole('button').tap()
-  await expect(app.title).toHaveText('Year')
-  // The page of the year says the same.
-  await expect(page.locator('.day-title')).toHaveText('2019')
+  await expect(app.title).toHaveText('Map')
+  // The Map says the same.
+  await expect(page.getByLabel('Period')).toHaveValue('2019')
   await expect(page.locator('.stage-panel h2')).toContainText('2 areas')
   await page.goBack()
   await expect(rows).toHaveCount(8)
@@ -96,9 +97,182 @@ test('two quick taps on Back leave only one page', async ({ app, page }) => {
     back()
     setTimeout(back, 60)
   })
-  await expect(app.title).toHaveText('Year')
+  await expect(app.title).toHaveText('Map')
   await page.waitForTimeout(700)
-  await expect(app.title).toHaveText('Year')
+  await expect(app.title).toHaveText('Map')
+})
+
+test('a month in the diary opens on the Map, and the Map keeps its own period', async ({ app, page }) => {
+  const [period, month] = [page.getByLabel('Period'), page.getByLabel('Month')]
+  const panel = page.locator('.stage-panel')
+  await app.tab('Map')
+  await period.selectOption('90')
+  // Only a year has months.
+  await expect(month).toHaveCount(0)
+  await app.tab('Diary')
+  await page.locator('.month h2 button').first().tap()
+  await expect(app.title).toHaveText('Map')
+  await expect(period).toHaveValue('2026')
+  await expect(month).toHaveValue('2026-12')
+  await expect(panel).toContainText('Places are known for')
+  // Only months with any day can be chosen, and no other period is another page.
+  const listed = month.getByRole('option')
+  expect(await listed.first().innerText()).toBe('All year')
+  await month.selectOption('2026-02')
+  await expect(panel).toContainText('Places are known for 3 of 28 days')
+  await expect(panel.getByRole('heading')).toHaveText('1 trip, 1 area')
+  await month.selectOption('2026')
+  await expect(panel.getByRole('heading')).toHaveText('2 trips, 3 areas')
+  await page.goBack()
+  await expect(app.title).toHaveText('Diary')
+  await app.tab('Map')
+  await expect(period).toHaveValue('90')
+  await expect(app.button('Back')).toHaveCount(0)
+})
+
+test('the full lists of a year lead back step by step, and a place in one opens on the Map', async ({ app, page }, info) => {
+  await app.load(withOldPhotos(info.outputPath('Traces')))
+  const [rows, heading] = [page.locator('main .list .plain-row'), page.locator('.stage-panel h2')]
+  await app.tab('Map')
+  await page.getByLabel('Period').selectOption('2023')
+  await expect(heading).toContainText('5 areas')
+  // Three stand below the map, and the title of the card opens all of them.
+  await expect(app.card('Where you spent your days All 5').getByRole('listitem')).toHaveCount(3)
+  await page.getByRole('button', { name: /^Where you spent your days/ }).tap()
+  await expect(app.title).toHaveText('Places 2023')
+  await expect(rows).toHaveCount(5)
+  const name = await rows.last().locator('span').first().innerText()
+  await rows.last().tap()
+  await expect(app.title).toHaveText('Map')
+  await expect(heading).toHaveText(name)
+  await expect(page.getByLabel('Period')).toHaveValue('2023')
+  for (const below of ['Places 2023', 'Map']) {
+    await page.goBack()
+    await expect(app.title).toHaveText(below)
+  }
+  await expect(heading).toContainText('5 areas')
+  await expect(app.button('Back')).toHaveCount(0)
+  await page.getByLabel('Period').selectOption('2026')
+  const highlights = page.getByRole('button', { name: /^Highlights All/ })
+  const all = Number((await highlights.innerText()).match(/\d+/)![0])
+  await highlights.tap()
+  await expect(app.title).toHaveText('Highlights 2026')
+  // The number on the card is what the page has.
+  await expect(rows).toHaveCount(all)
+  // A tap on the open tab closes the page.
+  await app.tab('Map')
+  await expect(page.getByLabel('Period')).toHaveValue('2026')
+})
+
+test('someone who comes back finds the same period, and the list that was open', async ({ app, page }, info) => {
+  const month = page.getByLabel('Month')
+  // Where someone is gets noted a moment after it is shown, and nobody closes the app that fast.
+  const noted = (what: string) => expect.poll(() => page.evaluate(() => localStorage.getItem('where-i-was'))).toContain(what)
+  await app.tab('Diary')
+  await page.locator('.month h2 button').first().tap()
+  await expect(app.title).toHaveText('Map')
+  await noted('"opened":"2026-12"')
+  await page.reload()
+  await expect(app.title).toHaveText('Map')
+  await expect(month).toHaveValue('2026-12')
+  await month.selectOption('2026')
+  await page.getByRole('button', { name: /^Highlights All/ }).tap()
+  await expect(app.title).toHaveText('Highlights 2026')
+  await noted('"list":"highlights"')
+  await page.reload()
+  await expect(app.title).toHaveText('Highlights 2026')
+  await app.button('Back').tap()
+  await expect(app.title).toHaveText('Map')
+  await expect(month).toHaveValue('2026')
+  // A list of places is about what the circles count.
+  await app.load(withOldPhotos(info.outputPath('Traces')))
+  await app.tab('Map')
+  await page.getByLabel('Period').selectOption('2023')
+  await app.button('Photos').tap()
+  await page.getByRole('button', { name: /^Where you took photos All/ }).tap()
+  await expect(app.title).toHaveText('Places 2023')
+  await noted('"list":"places"')
+  await page.reload()
+  await expect(app.title).toHaveText('Places 2023')
+  await expect(page.locator('main h2')).toHaveText('Where you took photos')
+})
+
+/** Where the circles of the map stand, by what they are called, once they stand still. */
+async function circles(page: Page) {
+  const read = () => page.locator('.bubble').evaluateAll(all => all.map(circle => {
+    const { x, y, width } = circle.getBoundingClientRect()
+    return [circle.getAttribute('aria-label'), Math.round(x + width / 2), Math.round(y + width / 2 + scrollY)] as const
+  }))
+  let before = ''
+  await expect.poll(async () => {
+    const [now, last] = [JSON.stringify(await read()), before]
+    before = now
+    return now !== '[]' && now === last
+  }, { intervals: [300] }).toBe(true)
+  return read()
+}
+/** Whether they are the same ones at the same places, give or take a pixel. */
+const same = (a: Awaited<ReturnType<typeof circles>>, b: typeof a) => a.length === b.length && a.every(([name, x, y], i) => name === b[i]![0] && Math.hypot(x - b[i]![1], y - b[i]![2]) <= 2)
+
+test('a map is as it was left on the way back, however far it was zoomed in', async ({ app, page }) => {
+  await app.tab('Map')
+  await page.getByLabel('Period').selectOption('2026')
+  const whole = await circles(page)
+  // Two quick taps between the circles zoom in.
+  const free = await page.locator('.maplibregl-canvas').evaluate(canvas => {
+    const { left, right, top, bottom } = canvas.getBoundingClientRect()
+    for (let y = top + 130; y < bottom; y += 20) for (let x = left + 80; x < right - 60; x += 20) if (document.elementFromPoint(x, y) === canvas) return { x, y }
+    throw new Error('No room between the circles')
+  })
+  await page.touchscreen.tap(free.x, free.y)
+  await page.touchscreen.tap(free.x, free.y)
+  await page.waitForTimeout(500)
+  const near = await circles(page)
+  expect(same(near, whole)).toBe(false)
+  for (const row of [page.getByRole('button', { name: /^Highlights All/ }), app.card('Trips').locator('.plain-row').first()]) {
+    await row.tap()
+    await expect(page.locator('.bubble')).toHaveCount(0)
+    await page.goBack()
+    await expect(app.title).toHaveText('Map')
+    expect(same(await circles(page), near)).toBe(true)
+  }
+  // Another tab starts afresh.
+  await app.tab('Day')
+  await app.tab('Map')
+  expect(same(await circles(page), whole)).toBe(true)
+})
+
+test('a year has a shorter map, and shows the same places in it', async ({ app, page }) => {
+  await app.tab('Map')
+  const all = await circles(page)
+  await page.getByLabel('Period').selectOption('2026')
+  await page.waitForTimeout(500)
+  const chosen = await circles(page)
+  expect(chosen.map(([name]) => name)).toEqual(all.map(([name]) => name))
+  await app.tab('Day')
+  await app.tab('Map')
+  // Opened with that year, the map stands no different.
+  expect(same(await circles(page), chosen)).toBe(true)
+})
+
+test('two quick taps on a list open it, and none of its rows', async ({ app, page }) => {
+  await app.tab('Map')
+  await page.getByLabel('Period').selectOption('2026')
+  const title = page.getByRole('button', { name: /^Highlights All/ })
+  // To where the page has rows of its own.
+  await title.evaluate(button => scrollTo(0, button.getBoundingClientRect().top + scrollY - 260))
+  const { x, y, width, height } = (await title.boundingBox())!
+  await page.touchscreen.tap(x + width / 2, y + height / 2)
+  await page.waitForTimeout(120)
+  await page.touchscreen.tap(x + width / 2, y + height / 2)
+  await expect(app.title).toHaveText('Highlights 2026')
+  const under = await page.evaluate(([x, y]) => document.elementFromPoint(x!, y!)?.closest('.plain-row') !== null, [x + width / 2, y + height / 2])
+  expect(under).toBe(true)
+  await page.waitForTimeout(500)
+  await expect(app.title).toHaveText('Highlights 2026')
+  // One that is meant counts.
+  await page.touchscreen.tap(x + width / 2, y + height / 2)
+  await expect(app.title).toHaveText('Day')
 })
 
 test('each page behind the Data tab has its row, and leads back to it', async ({ app, page }) => {

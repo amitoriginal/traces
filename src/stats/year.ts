@@ -3,35 +3,29 @@ import { distanceKm } from '../data/parse'
 import type { DayKey } from '../data/types'
 import type { Model } from '../model'
 import { counted, formatCount } from '../ui/format'
-import { daysPerArea, shortName, type Area } from './areas'
+import { shortName } from './areas'
 import { lengthOf, type Trip } from './cities'
-import { lastPlaceIn, period, type Range } from './daily'
-import { totalOf, tripTitle, type DiaryDay, type Total } from './diary'
-import { NEW_HERE } from './special'
+import { lastPlaceIn, period, type Calendar } from './daily'
+import { totalOf, type DiaryDay, type Total } from './diary'
 
-/** So many days that stood out are shown at first. */
-const TOP = 5
+/** The most of something in a year or a month: how much, and the day it was. */
+export interface Most { what: string; much: string; day: DayKey }
 
-/** The most of something in a year: how much, and the day or the trip it was. */
-export interface Most { what: string; much: string; day: DayKey; trip?: Trip }
-
-export interface YearStory {
+/** A calendar year or month as one story. */
+export interface PeriodStory {
   /** Its days so far, whether anything is known about them or not. */
   length: number
+  /** The days with a known place. */
+  placed: number
   steps?: Total
   km?: Total
   photos: number
-  /** Every trip with a day in this year. One over New Year belongs to both. */
+  /** Every trip with a day in this time. One over New Year belongs to both years, and one over the end of a month to both months. */
   trips: Trip[]
   away: number
   most: Most[]
-  /** All days with a star, and the few on which most came together, both oldest first. */
+  /** The days with a star, oldest first, without those that already have the most of something. */
   special: DiaryDay[]
-  top: DiaryDay[]
-  /** Places that were new in Traces, by the day of the first visit. */
-  firsts: { day: DayKey; names: string }[]
-  /** Where most of each day was spent, the area with the most days first. Empty when no place is known at all. */
-  areas: { area: Area; days: number }[]
 }
 
 /** How much came together on a day. Each star counts up to one year back, and one that nothing has beaten counts double. */
@@ -39,12 +33,24 @@ export const weight = (d: Pick<DiaryDay, 'specials'>) => d.specials.reduce((sum,
 
 export interface YearPlaces {
   year: string
-  /** Areas with anything from this year, as many as the page of the year shows. */
+  /** Areas with anything from this year, as many as the Map shows for it. */
   areas: number
   /** Those that no earlier year in Traces has. In the first one, that is every area. */
   fresh: number
   /** Days with a known place. A year with more of them has more areas, too. */
   days: number
+}
+
+/**
+ * The first few of a year or a month: the longest trips, and the days with the most of something. A month without steps or
+ * photos still has days with a star, so the ones on which most came together fill what is left. Of two alike, the earlier one.
+ */
+export function shorten({ trips, most, special }: Pick<PeriodStory, 'trips' | 'most' | 'special'>, few: number): Pick<PeriodStory, 'trips' | 'most' | 'special'> {
+  return {
+    trips: trips.length > few ? trips.toSorted((a, b) => lengthOf(b) - lengthOf(a)).slice(0, few) : trips,
+    most: most.slice(0, few),
+    special: special.toSorted((a, b) => weight(b) - weight(a)).slice(0, Math.max(0, few - most.length)),
+  }
 }
 
 /** Every year with a known place, newest first. A year without any is missing here, because nobody knows where it was spent. */
@@ -60,12 +66,12 @@ export function compareYears({ data, areaOfSave, lastPlaceDay }: Pick<Model, 'da
   }).reverse()
 }
 
-/** A calendar year as one story. `diary` comes newest first, as the model gives it. */
-export function tellYear(model: Omit<Model, 'range' | 'period' | 'diary'>, year: string, diary: DiaryDay[], today: DayKey): YearStory {
-  const { areas, areaOfDay, everydayOn, home, lastDay, lastPlaceDay } = model
-  const whole = period(year as Range, lastDay, lastDay)
+/** Tells a calendar year or month. `diary` comes newest first, as the model gives it. */
+export function tellPeriod(model: Omit<Model, 'range' | 'period' | 'diary'>, range: Calendar, diary: DiaryDay[], today: DayKey): PeriodStory {
+  const { areaOfDay, everydayOn, home, lastDay, lastPlaceDay } = model
+  const whole = period(range, lastDay, lastDay)
   const [from, end] = [whole.from, whole.end!]
-  const days = diary.filter(d => d.day.startsWith(year)).reverse()
+  const days = diary.filter(d => d.day.startsWith(range)).reverse()
   const trips = model.trips.filter(t => t.from <= end && t.to >= from)
 
   const most: Most[] = []
@@ -78,7 +84,6 @@ export function tellYear(model: Omit<Model, 'range' | 'period' | 'diary'>, year:
     if (top) most.push({ what, much: say(top.value, top.d), day: top.d.day })
   }
   best('Most steps', d => d.record?.steps, v => `${formatCount(v)} steps`)
-  best('Most floors', d => d.record?.floors, v => counted(v, 'floor'))
   best('Most photos', d => d.photos, v => counted(v, 'photo'))
   if (home) {
     const away = (d: DiaryDay) => d.areas.filter(a => !everydayOn(d.day).has(a.id)).map(area => ({ area, km: distanceKm(home.lat, home.lon, area.lat, area.lon) })).sort((a, b) => b.km - a.km)[0]
@@ -87,30 +92,23 @@ export function tellYear(model: Omit<Model, 'range' | 'period' | 'diary'>, year:
       return `${formatCount(Math.round(v / 10) * 10)} km, ${shortName(area)}`
     })
   }
-  const longest = trips.reduce<Trip | undefined>((max, t) => (max && lengthOf(max) >= lengthOf(t) ? max : t), undefined)
-  if (longest && lengthOf(longest) > 1) most.push({ what: 'Longest trip', much: `${lengthOf(longest)} days, ${tripTitle(longest, model).replace(/^Near /, 'near ')}`, day: longest.from, trip: longest })
+  // Last, because a short list has no room for it.
+  best('Most floors', d => d.record?.floors, v => counted(v, 'floor'))
 
-  const special = days.filter(d => d.specials.length)
-  const top = [...special].sort((a, b) => weight(b) - weight(a)).slice(0, TOP).sort((a, b) => a.day.localeCompare(b.day))
+  const listed = new Set(most.map(m => m.day))
   const until = lastPlaceIn(whole, lastDay, lastPlaceDay)
-  const spent = daysPerArea(areaOfDay, from, until)
-  // This year counts up to yesterday, or to a day that already has something. The files can end long before that, and
+  // This year or month counts up to yesterday, or to a day that already has something. The files can end long before that, and
   // then the days since are missing, and not over.
   const newest = [addDays(today, -1), days.at(-1)?.day ?? from].sort().at(-1)!
   return {
     length: daysBetween(from, newest < end ? newest : end) + 1,
+    placed: daysFrom(from, until).filter(day => areaOfDay.has(day)).length,
     steps: totalOf(days, 'steps'),
     km: totalOf(days, 'distanceKm'),
     photos: days.reduce((sum, d) => sum + d.photos, 0),
     trips,
     away: daysFrom(from, until).filter(day => model.tripOf(day)).length,
     most,
-    special,
-    top,
-    firsts: days.flatMap(d => d.specials.filter(s => s.kind === 'first').map(s => ({ day: d.day, names: s.what.slice(NEW_HERE.length) }))),
-    areas: [...spent].sort((a, b) => b[1] - a[1]).flatMap(([id, count]) => {
-      const area = areas.find(a => a.id === id)
-      return area ? [{ area, days: count }] : []
-    }),
+    special: days.filter(d => d.specials.length && !listed.has(d.day)),
   }
 }

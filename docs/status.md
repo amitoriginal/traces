@@ -32,8 +32,8 @@ What would hurt most if it didn't work stands at the top.
    photo places, and Open Save places.
 9. **Skipping the files that haven't changed** in a large folder. That needs Safari to give the moment of their last change. Without
    it, every file is read.
-10. **The diary with the real folder:** a trip's page, moments, the stars, On this day, a page for each year, the years next to each
-    other, naming places one after the other. The words in the real places files haven't been seen, so some may show up that nobody planned.
+10. **The diary with the real folder:** a trip's page, moments, the stars, On this day, the years next to each
+    other, a year or a month on the Map with its short and full lists, naming places one after the other. The words in the real places files haven't been seen, so some may show up that nobody planned.
 11. **A tap on a number on the map of a day or a trip,** which opens its place and the way to name it, there also with a tap on a name in use, and
     Separate for two places that share a name by mistake.
 12. **VoiceOver,** the iPhone's own larger text, and Reduce Motion.
@@ -93,7 +93,6 @@ into web apps, apps that log a life by themselves, and travel and diary apps.
 
 **Looking back:**
 
-- **A line below each month** in the diary that says what its page would say about the year: trips, most steps, days away.
 - **Last here:** when and how often before, below each stop of a day.
 - **Share a trip or a year as a picture,** without home, exact places and notes.
 
