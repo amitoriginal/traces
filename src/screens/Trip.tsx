@@ -9,6 +9,7 @@ import { aboutTotal, tellTrip, tripTitle, type DiaryDay } from '../stats/diary'
 import { DayRow } from '../ui/DayRow'
 import { counted, formatCount, formatKm, formatTimes, formatTripDays } from '../ui/format'
 import { DayMap } from '../ui/Maps'
+import { MoodSummary } from '../ui/Mood'
 import { NameForm } from '../ui/NameForm'
 import { OpenStop, useOpenStop } from '../ui/OpenStop'
 import { Arrow, Facts, Head } from '../ui/parts'
@@ -90,6 +91,7 @@ export function TripPage({ model, diary, trip, onTrip, onBack, onDay }: {
       )}
       <section className="card">
         <div className="card-head"><h2>Day by day</h2></div>
+        <MoodSummary days={story.days} />
         <ul className="list">{story.days.map(d => <DayRow key={d.day} line={d} onDay={onDay} />)}</ul>
       </section>
     </>

@@ -51,6 +51,18 @@
   --third: #7d8a12;
   --way: #6f6f76;
   --away: #2b2b2e;
+  /* How a day was, and the face drawn on each color. The same in light and dark. Color-blind eyes see them apart too. */
+  --mood-great: #fee063;
+  --mood-great-ink: #5b4404;
+  --mood-good: #94c877;
+  --mood-good-ink: #234814;
+  --mood-okay: #b2f1ed;
+  --mood-okay-ink: #0d4c4b;
+  --mood-low: #8cbbf4;
+  --mood-low-ink: #10376a;
+  --mood-bad: #b37ad6;
+  --mood-bad-ink: #280d46;
+  --no-mood: #919196;
   --heat-1: #4a95f2;
   --heat-2: #1c76d8;
   --heat-3: #015bba;
@@ -107,6 +119,7 @@
     --third: #98a32c;
     --way: #9a9aa1;
     --away: #ececf0;
+    --no-mood: #7a7a80;
     --heat-1: #2765ba;
     --heat-2: #2c83e6;
     --heat-3: #5ba4ff;
@@ -2595,9 +2608,11 @@ html:not(.native-switch) .switch input:checked::after {
   margin-top: 4px;
 }
 
+/* The date, what the day was, and its mood, which only takes room where there is one. */
 .day-row {
   display: grid;
   grid-template-columns: 2.4rem minmax(0, 1fr);
+  grid-auto-flow: column;
   gap: 12px;
   align-items: start;
 }
@@ -2978,6 +2993,185 @@ p:focus {
   line-height: 1.45;
   white-space: pre-line;
   overflow-wrap: break-word;
+}
+
+/* How a day was. A face has the color of its mood, and one that is blank or counts nothing is only a gray line. */
+.mood-great { --fill: var(--mood-great); --draw: var(--mood-great-ink); }
+.mood-good { --fill: var(--mood-good); --draw: var(--mood-good-ink); }
+.mood-okay { --fill: var(--mood-okay); --draw: var(--mood-okay-ink); }
+.mood-low { --fill: var(--mood-low); --draw: var(--mood-low-ink); }
+.mood-bad { --fill: var(--mood-bad); --draw: var(--mood-bad-ink); }
+
+/* Large text makes it larger too, but only as far as five of them fit side by side. */
+.face {
+  display: block;
+  flex: none;
+  width: clamp(28px, 1.65rem, 40px);
+  aspect-ratio: 1;
+  fill: none;
+  stroke: var(--draw, var(--no-mood));
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.face circle {
+  fill: var(--fill, none);
+  stroke: var(--fill, var(--no-mood));
+}
+
+.face .eyes {
+  stroke-width: 1.8;
+}
+
+.face .mouth.full {
+  fill: var(--draw, none);
+}
+
+.day-row > .face {
+  width: 1.2rem;
+  margin-top: 0.1rem;
+}
+
+.day-notes .mood {
+  margin-bottom: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line);
+}
+
+.day-notes p.mood {
+  min-height: 44px;
+}
+
+/* So short a word shares its row with the faces, as long as all of them fit beside it. */
+.day-notes .mood.split > span,
+.day-notes .mood .split > span {
+  flex: 1 1 3rem;
+}
+
+/* A finger needs more room than a face, so the last one ends where the menus below it end. */
+.faces {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  margin: 0 -8px 0 auto;
+}
+
+.faces button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.faces button[aria-pressed='true'] .face {
+  border-radius: 50%;
+  outline: 2px solid var(--ink-2);
+  outline-offset: 2px;
+}
+
+.mood-bar {
+  display: flex;
+  gap: 2px;
+  margin: 10px 0 12px;
+}
+
+.mood-bar i {
+  min-width: 6px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--fill);
+}
+
+/*
+ * Five side by side, also with double text. Only numbers that need more room go on below. The faces are what should be seen
+ * first, so their numbers are light and a little smaller.
+ */
+.mood-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+.mood-counts + .list {
+  margin-top: 12px;
+}
+
+.mood-counts > li {
+  flex: 1 0 1.8rem;
+  min-width: max-content;
+}
+
+.mood-counts > li,
+.mood-counts button {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 1px;
+}
+
+.mood-counts button {
+  width: 100%;
+  padding: 6px 0;
+  border: 0;
+  border-radius: 16px;
+  background: none;
+  color: inherit;
+}
+
+.mood-counts button[aria-pressed='true'] {
+  background: var(--wash);
+}
+
+.mood-counts .face {
+  width: 1.5rem;
+  margin-bottom: 3px;
+}
+
+.mood-counts .none {
+  color: var(--ink-2);
+}
+
+.calendar-grid button[class^='mood-'] {
+  background: var(--fill);
+  color: var(--draw);
+  font-weight: 600;
+}
+
+/* Each month is a row, as high as its name, and the days of all months stand below each other. */
+.mood-year {
+  display: grid;
+  gap: 2px;
+}
+
+.mood-year > div {
+  display: grid;
+  grid-template-columns: 2.1rem repeat(31, minmax(0, 1fr));
+  gap: 2px;
+  align-items: center;
+}
+
+.mood-year small {
+  font-size: 0.66rem;
+  line-height: 1;
+}
+
+.mood-year i {
+  aspect-ratio: 1;
+  border-radius: 2.5px;
+  background: var(--fill, var(--wash));
+}
+
+.mood-year .ahead {
+  background: none;
 }
 
 /* Rows divided like the rows of a list. */

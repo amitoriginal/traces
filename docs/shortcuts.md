@@ -90,6 +90,12 @@ home and work in both cities.
 Create a shortcut named "Car connected" that runs the shortcut "Save places" with the text "Car connected" as its input. Run it by itself, without asking and without a notification, when my iPhone connects to the Bluetooth device "<name of the device>". Do nothing else.
 ```
 
+**A car needs two of these,** one for connecting and one for disconnecting, each with its own word. One automation can run for
+both, but nobody has confirmed that it can tell the shortcut which of the two it was. By hand, under Automation: choose
+**Bluetooth**, the device and only **Connected**, add a **Text** with `Car connected`, then **Run Shortcut** with Save places, and as its
+**Input** choose the variable **Text**. Do the same for **Disconnected** with `Car disconnected`. Both also save the place, so the times
+of leaving and arriving are exact.
+
 The Day tab shows these words on its timeline. `sleep` and `wake up` also give the hours asleep, and a pair such as
 `Car connected` and `Car disconnected` becomes one ride ([files.md](files.md)). So keep each word short, and always the
 same.

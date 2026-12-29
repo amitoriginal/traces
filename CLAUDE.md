@@ -70,7 +70,7 @@ all of these pass there. So push only when the owner asks for it. It runs on the
   route. A value based on few days says so. A pattern is never called a cause.
 - **Plain words on screen.** Simple and professional: short sentences, no jargon and no jokes. A *save* is one entry from a shortcut, a *place* is a
   single spot, and an *area* is about the size of a city. *Names and notes* are everything the person enters in the
-  app: names and kinds of places, notes, marked days, trip names and the home city.
+  app: names and kinds of places, notes, moods, marked days, trip names and the home city.
 - **One row of tabs per screen.** Tabs choose what to look at. A setting such as the period is a menu at the top right.
 - **Loading lives in the Data tab only.** The other screens have no Load button.
 - **The Data tab stays short.** It holds what is needed every week. Everything else belongs on one of the five pages behind

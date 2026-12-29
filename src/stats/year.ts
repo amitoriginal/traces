@@ -26,6 +26,8 @@ export interface PeriodStory {
   most: Most[]
   /** The days with a star, oldest first, without those that already have the most of something. */
   special: DiaryDay[]
+  /** The days that have a mood. */
+  moods: DiaryDay[]
 }
 
 /** How much came together on a day. Each star counts up to one year back, and one that nothing has beaten counts double. */
@@ -110,5 +112,6 @@ export function tellPeriod(model: Omit<Model, 'range' | 'period' | 'diary'>, ran
     away: daysFrom(from, until).filter(day => model.tripOf(day)).length,
     most,
     special: days.filter(d => d.specials.length && !listed.has(d.day)),
+    moods: days.filter(d => d.mood),
   }
 }

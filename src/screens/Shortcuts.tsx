@@ -64,6 +64,7 @@ const GUIDES: Guide[] = [
         <pre> | event <V>Shortcut Input</V></pre>
         <p>{RECEIVE}</p>
         <p>Let your other shortcuts and automations hand it a word: add a <b>Text</b> such as “sleep”, “wake up”, “Car connected” or “Car disconnected”, then <b>Run Shortcut</b>: Save places, with that Text as its input.</p>
+        <p>A car needs two Bluetooth automations: one for <b>Connected</b> and one for <b>Disconnected</b>, each with its own Text. The Day tab makes one ride of the two.</p>
       </>
     ),
     check: <p>Run it twice. This month’s file, such as places-2026-12.txt, should have two lines, each with a date, two numbers and a city.</p>,

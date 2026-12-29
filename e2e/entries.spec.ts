@@ -1,7 +1,7 @@
 import { cpSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Page } from '@playwright/test'
-import { expect, FOLDER, test } from './app'
+import { expect, FOLDER, refuse, test } from './app'
 
 test.beforeEach(async ({ app }) => {
   await app.open()
@@ -104,18 +104,6 @@ test('a note that nobody saved is kept when the tab is left', async ({ app, page
   await app.tab('Day')
   await expect(page.locator('.day-note')).toHaveText('Half a thought')
 })
-
-/** Whether the storage takes anything new, as when the phone is full. */
-const refuse = (page: Page, full: boolean) => page.evaluate(is => {
-  const own = window as { full?: boolean; put?: typeof IDBObjectStore.prototype.put }
-  own.full = is
-  if (own.put) return
-  const put = own.put = IDBObjectStore.prototype.put
-  IDBObjectStore.prototype.put = function store(...what) {
-    if (own.full) throw new DOMException('No room', 'QuotaExceededError')
-    return put.apply(this, what)
-  }
-}, full)
 
 test('a note that could not be stored stays in its form, says so, and is stored with the next try', async ({ app, page }) => {
   await app.tab('Day')

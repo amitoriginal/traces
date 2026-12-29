@@ -68,6 +68,18 @@ async function makeWebsite() {
   }
 }
 
+/** Whether the storage takes anything new, as when the phone is full. */
+export const refuse = (page: Page, full: boolean) => page.evaluate(is => {
+  const own = window as { full?: boolean; put?: typeof IDBObjectStore.prototype.put }
+  own.full = is
+  if (own.put) return
+  const put = own.put = IDBObjectStore.prototype.put
+  IDBObjectStore.prototype.put = function store(...what) {
+    if (own.full) throw new DOMException('No room', 'QuotaExceededError')
+    return put.apply(this, what)
+  }
+}, full)
+
 type TabName = 'Day' | 'Diary' | 'Map' | 'Trends' | 'Data'
 type DataPageName = 'Shortcuts' | 'Loaded files' | 'Names and notes' | 'Settings' | 'About Traces'
 

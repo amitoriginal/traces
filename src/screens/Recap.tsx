@@ -8,7 +8,9 @@ import { aboutTotal } from '../stats/diary'
 import type { Bubble } from '../stats/mapData'
 import { shorten, type Most, type PeriodStory } from '../stats/year'
 import { DayRow } from '../ui/DayRow'
-import { formatCount, formatKm } from '../ui/format'
+import { counted, formatCount, formatKm } from '../ui/format'
+import { MoodSummary } from '../ui/Mood'
+import { MoodDays } from '../ui/MoodDays'
 import { Card, Chevron, Facts, Head, MAP_LISTS, type MapList } from '../ui/parts'
 import { PlaceRows } from '../ui/PlaceRows'
 import { TripRows } from '../ui/TripRows'
@@ -29,9 +31,13 @@ interface RecapProps {
   onTrip: (trip: Trip) => void
 }
 
+interface AllProps { title: string; all: number; note?: string; onAll: () => void; children: ReactNode }
+
 /** A card with the first few, and a title that opens all of them, if there are more. */
-function Few({ title, all, note, onAll, children }: { title: string; all: number; note?: string; onAll: () => void; children: ReactNode }) {
-  if (all <= FEW) return <Card title={title} note={note}>{children}</Card>
+const Few = (props: AllProps) => (props.all > FEW ? <OpensAll {...props} /> : <Card title={props.title} note={props.note}>{props.children}</Card>)
+
+/** A card whose title opens a page with all of what it is about. */
+function OpensAll({ title, all, note, onAll, children }: AllProps) {
   return (
     <section className="card">
       <h2><button className="plain-row split title-row" onClick={onAll}><span>{title}</span>{' '}<span className="all"><small className="small">All {formatCount(all)}</small><Chevron to="right" /></span></button></h2>
@@ -50,9 +56,9 @@ const MostRow = ({ most: { what, much, day }, onDay }: { most: Most; onDay: (day
   </li>
 )
 
-/** What a year or a month adds up to, and the first few of its places, trips and highlights. */
+/** What a year or a month adds up to, its moods, and the first few of its places, trips and highlights. */
 export function Recap({ model, range, story, places, title, note, onChoose, onDay, onTrip, onList }: RecapProps & { onList: (list: MapList) => void }) {
-  const { steps, km, photos, away, length, trips, most, special } = story
+  const { steps, km, photos, away, length, trips, most, special, moods } = story
   const facts = [
     steps && [formatCount(steps.value), aboutTotal('steps', steps, length)],
     km && [formatKm(km.value), aboutTotal('on foot', km, length)],
@@ -64,6 +70,11 @@ export function Recap({ model, range, story, places, title, note, onChoose, onDa
   return (
     <>
       {facts.length > 0 && <section className="card"><Facts facts={facts} /></section>}
+      {moods.length > 0 && (
+        <OpensAll title={MAP_LISTS.mood} all={moods.length} note={`On ${formatCount(moods.length)} of ${counted(length, 'day')}.`} onAll={() => onList('mood')}>
+          <MoodSummary days={moods} />
+        </OpensAll>
+      )}
       {places.length > 0 && (
         <Few title={title} all={places.length} note={note} onAll={() => onList('places')}>
           <PlaceRows places={places.slice(0, FEW)} range={range} onChoose={onChoose} />
@@ -86,9 +97,10 @@ export function Recap({ model, range, story, places, title, note, onChoose, onDa
   )
 }
 
-/** All places, trips or highlights of a year or a month, on a page of their own. */
-export function RecapList({ list, model, range, story, places, title, note, onChoose, onDay, onTrip, onBack }: RecapProps & { list: MapList; onBack: () => void }) {
+/** All moods, places, trips or highlights of a year or a month, on a page of their own. */
+export function RecapList({ list, model, range, story, places, title, note, today, onChoose, onDay, onTrip, onBack }: RecapProps & { list: MapList; today: DayKey; onBack: () => void }) {
   const rows: Record<MapList, () => ReactNode> = {
+    mood: () => <MoodDays range={range} days={story.moods} openDays={model.openDays} today={today} onDay={onDay} />,
     places: () => <Card title={title} note={note}><PlaceRows places={places} range={range} onChoose={onChoose} /></Card>,
     trips: () => <section className="card"><TripRows trips={story.trips} diary={model.diary()} model={model} onTrip={onTrip} /></section>,
     highlights: () => (

@@ -21,6 +21,8 @@ paths:
   own, an older copy of a day would replace the newer one. A file that couldn't be opened is tried again (it has no `reader`).
   Raise `READER` in `parse.ts` with every change to what reading or storing a file gives, as the tidy app names did,
   or unchanged files keep the old result.
+- When a backup can hold something new, raise `VERSION` in `entries.ts` and `READER` with it. An app without the update then leaves
+  it alone instead of saving it again without that, and what an older backup can't know about stays in the app (`moodsBesides`).
 - Loading a whole folder (`whole` in `loadFiles`) forgets the notes of files that are gone from it. What they added
   stays, because loading only ever adds. A folder without a single file of Traces was picked by mistake, so it changes nothing.
 - Files are read in groups, and in the order of their last change, so the newer one of two for the same day counts. A file
@@ -64,5 +66,7 @@ paths:
   in `db.ts`. Each one calls `touch()`, and the time it keeps (`entriesChangedAt`) says whether something here is in no
   backup yet. Then a backup from elsewhere is joined with it (`join`), and never takes its place. They are deleted with the
   loaded data, and so are both of their times.
+- **What someone says about a day is one entry** (`DayNote`): note, mood and mark. `SAID` in `entries.ts` lists them once, for counting,
+  the words of a backup and whether anything is left of a day. The moods, their order and their names stand there as well.
 - `backup.json` is a file format like the others: a change to it also changes `docs/files.md`, `test-data/Traces`
   and `parseBackup`, which must keep reading older backups, also the ones marked with the old name, My Dashboard.

@@ -14,6 +14,7 @@ import { formatCount, formatDuration, formatKm, formatTimes, formatTripDays } fr
 import { glideTo } from '../ui/glide'
 import { useKept } from '../ui/kept'
 import { DayMap } from '../ui/Maps'
+import { Face, MoodRow } from '../ui/Mood'
 import { NameForm, NoteForm } from '../ui/NameForm'
 import { OnThisDay } from '../ui/OnThisDay'
 import { OpenStop, useOpenStop } from '../ui/OpenStop'
@@ -81,7 +82,7 @@ function Different({ specials }: { specials: Special[] }) {
   )
 }
 
-/** What the person wrote about this day, how they marked it, and the trip it belongs to. */
+/** What the person said about this day: how it was, what they wrote and how they marked it. And the trip it belongs to. */
 function DayNotes({ model, day, onTrip }: { model: Model; day: DayKey; onTrip: (day: DayKey) => void }) {
   const own = model.notes.get(day)
   const trip = model.tripOf(day)
@@ -92,6 +93,7 @@ function DayNotes({ model, day, onTrip }: { model: Model; day: DayKey; onTrip: (
   return (
     <section className="card day-notes">
       <div className="card-head"><h2>Notes</h2></div>
+      {editable ? <MoodRow day={day} mood={own?.mood} /> : own?.mood && <p className="mood split"><span>Mood</span><Face mood={own.mood} named /></p>}
       {writing ? <NoteForm current={own?.note ?? ''} onSave={note => writeNote(day, note)} onDone={() => setWriting(false)} /> : (
         <>
           {own?.note && <p className="day-note">{own.note}</p>}
@@ -147,7 +149,7 @@ function Row({ entry, spots, later, onChoose, naming, onName, canName }: {
 export function Day({ model, day, today, onDay, onOpen, onTrip, notes }: {
   model: Model
   day: DayKey
-  /** Given when the newest day is shown, as when the app opens. Then the memories are those of today. */
+  /** Given when the newest day is shown, as when the app opens, or today itself. Then the memories are those of today. */
   today?: DayKey
   onDay: (day: DayKey) => void
   /** Opens another day on top of this one, from which someone can come back. */
@@ -155,7 +157,7 @@ export function Day({ model, day, today, onDay, onOpen, onTrip, notes }: {
   onTrip: (day: DayKey) => void
   notes?: ReactNode
 }) {
-  const { data, spots, spotOf, daysWithData } = model
+  const { data, spots, spotOf, openDays, lastLoaded } = model
   const story = useMemo(() => tellDay(data, day, spots, spotOf), [data, day, spots, spotOf])
   const replay = useReplay(DAY_MINUTES, PLAY_STEP)
   const { minute } = replay
@@ -185,12 +187,15 @@ export function Day({ model, day, today, onDay, onOpen, onTrip, notes }: {
     open.setNaming(false)
   }
 
-  const before = daysWithData.findLast(d => d < day)
-  const after = daysWithData.find(d => d > day)
+  const before = openDays.findLast(d => d < day)
+  const after = openDays.find(d => d > day)
   const [eachHour, setEachHour] = useKept('each hour on screen', false)
   const entries = eachHour ? story.entries.flatMap(e => e.hours ?? [e]) : story.entries
   const specials = useMemo(() => model.diary().find(d => d.day === day)?.specials ?? [], [model, day])
   const hasAnything = story.entries.length > 0 || story.record || story.screenSeconds !== undefined || story.allDay.length > 0
+
+  const sayNoMap = hasAnything ? 'No places were saved on this day, so there is no map.'
+    : day > lastLoaded ? 'No files are loaded for this day yet.' : 'Nothing was saved on this day.'
 
   const map = story.route.length > 0 && <DayMap story={story} minute={minute} focus={focus} open={open.stop?.spot.id} isNaming={open.isNaming} onStop={open.toggle} />
   const dates = (
@@ -203,14 +208,14 @@ export function Day({ model, day, today, onDay, onOpen, onTrip, notes }: {
         </button>
         <Arrow to="right" label="Later day" isEnd={!after} onClick={() => onDay(after!)} />
       </div>
-      {choosing && <Calendar day={day} days={daysWithData} withMap={withMap} onPick={d => { closeCalendar(true); onDay(d) }} onClose={closeCalendar} />}
+      {choosing && <Calendar day={day} days={openDays} withMap={withMap} onPick={d => { closeCalendar(true); onDay(d) }} onClose={closeCalendar} />}
     </>
   )
 
   return (
     <>
       <Stage map={map || undefined} top={dates}>
-        {!map && <p className="small">{hasAnything ? 'No places were saved on this day, so there is no map.' : 'Nothing was saved on this day.'}</p>}
+        {!map && <p className="small">{sayNoMap}</p>}
         <OpenStop open={open} spots={spots} say={formatTimes} canName={!data.isSample} onNaming={() => setNaming(undefined)} />
         {story.entries.length > 0 && <Replay replay={replay} beginning={story.entries[0]!.minute - 30} what="day" say={formatClock} />}
         {hasAnything && <Lanes story={story} minute={minute} />}

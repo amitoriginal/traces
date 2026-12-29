@@ -58,7 +58,7 @@ export function MapScreen(props: MapProps) {
   if (!view.list || !story || !isCalendar(range)) return <PlacesMap {...props} story={story} />
   const { layer, list, seen } = view
   const places = inSight(mapBubbles(model, layer, seen?.close ?? false), seen)
-  return <RecapList {...{ list, model, range, story, places, onDay, onTrip, onBack }} {...ABOUT[layer]} onChoose={({ id, kind }) => onOpen({ layer, opened: range, pick: { id, kind } })} />
+  return <RecapList {...{ list, model, range, story, places, today, onDay, onTrip, onBack }} {...ABOUT[layer]} onChoose={({ id, kind }) => onOpen({ layer, opened: range, pick: { id, kind } })} />
 }
 
 function PlacesMap({ model, view, story, onRange, onView, onOpen, onBack, onDay, onTrip, onPlace, onNaming, notes }: MapProps & { story?: PeriodStory }) {

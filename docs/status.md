@@ -1,8 +1,8 @@
 # Where the project stands
 
-Last updated on 28 December 2026. Correct this file whenever something below changes.
+Last updated on 29 December 2026. Correct this file whenever something below changes.
 
-The app is called Traces and lives at https://amitoriginal.github.io/traces/, last published on 28 December 2026.
+The app is called Traces and lives at https://amitoriginal.github.io/traces/, last published on 29 December 2026.
 
 ## Seen on the iPhone
 
@@ -36,9 +36,10 @@ What would hurt most if it didn't work stands at the top.
     other, a year or a month on the Map with its short and full lists, naming places one after the other. The words in the real places files haven't been seen, so some may show up that nobody planned.
 11. **A tap on a number on the map of a day or a trip,** which opens its place and the way to name it, there also with a tap on a name in use, and
     Separate for two places that share a name by mistake.
-12. **VoiceOver,** the iPhone's own larger text, and Reduce Motion.
-13. **Photo files from a trip to another time zone.** That Shortcuts writes a photo's time in the phone's current zone is assumed.
-14. **The step-by-step guides** in the app. All that works was built from the descriptions for Siri.
+12. **The mood of a day:** the blank face, the five faces, a tap beside them that closes them, and opening today before its files are loaded.
+13. **VoiceOver,** the iPhone's own larger text, and Reduce Motion.
+14. **Photo files from a trip to another time zone.** That Shortcuts writes a photo's time in the phone's current zone is assumed.
+15. **The step-by-step guides** in the app. All that works was built from the descriptions for Siri.
 
 ## The shortcuts
 
@@ -81,10 +82,14 @@ How to make each one is in [shortcuts.md](shortcuts.md), and what went wrong on 
 4. Run **Save steps year** for 2026, which fills this year's distance, then for 2024 and earlier, until a file comes
    out empty. Delete Save steps history and its file, `health-history-2026-12-22.txt`.
 5. Build **Show photos** and try its button on a day and on a trip.
-6. Look at a day with `sleep`, `wake up` or the car on the Day tab, and see whether every word there makes sense. From
+6. Make the two automations for the car, one for Connected and one for Disconnected ([shortcuts.md](shortcuts.md), under Save places).
+   Then look at a day with the car, `sleep` or `wake up` on the Day tab, and see whether every word there makes sense. From
    February 2027 on, read the first stars about sleep, the car and screen time, which need a month or two of saves.
 7. Take newer libraries once their releases are a week old: TypeScript 7.1 from 25 December, Oxlint 1.99 and MapLibre 6.23
    from 28 December, and Vite 8.4.6 from 31 December 2026. In a copy, every check passed with them.
+8. Two taps that are missing between the two maps, noted by the owner on 29 December 2026. On the Map, a second tap on a circle closes
+   its place, as on a number on Day (`choose` in `MapScreen.tsx`). And a place that is open on Day or on a trip gets **See all days
+   here**, as on the Map (`OpenStop.tsx`).
 
 ## Ideas for later, best first
 
@@ -109,7 +114,9 @@ into web apps, apps that log a life by themselves, and travel and diary apps.
   tab already shows for single days. Where a word is missing, hour-by-hour screen time could tell when the phone went
   quiet. Timing only, never sleep quality.
 - **How I walk:** walking speed and step length over months. Needs two more measures in the steps shortcut.
-- **Mood by place:** needs a shortcut that asks for a mood with one tap.
+- **Mood next to steps, places or screen time,** once there are a few months of moods. Never as a cause.
+- **In the car:** how many rides and hours a month or a year had, on the Map and in Trends. And where the car was left, which is the
+  place of the last `Car disconnected`.
 - **Workdays:** when they begin and end, and the way home. Needs Arrive and Leave at home and at work.
 
 **For the project itself:**

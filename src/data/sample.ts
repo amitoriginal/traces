@@ -1,7 +1,7 @@
 import { randomFrom } from '../stats/daily'
 import { addDays, DAY_MINUTES, daysBetween, isWeekend, toDayKey, weekday, weekStart } from './dates'
 import { makePoint } from './parse'
-import type { CalendarEvent, Dataset, DayKey, DayNote, DayRecord, PlaceKind, PlacePoint, ScreenRecord } from './types'
+import type { CalendarEvent, Dataset, DayKey, DayNote, DayRecord, Mood, PlaceKind, PlacePoint, ScreenRecord } from './types'
 
 /** The made-up person works in one city and spends the weekends at home in another, with a longer trip now and then. */
 const HOME = { city: 'Porto', lat: 41.1496, lon: -8.611 }
@@ -41,6 +41,9 @@ const APPS: [string, number, number][] = [
   ['Music', 12, 0.9], ['Maps', 8, 1.5], ['Mail', 17, 0.3], ['Podcasts', 14, 0.8], ['Photos', 6, 1.8],
 ]
 
+/** The better ones come first, because on weekends and trips only those are drawn from. */
+const MOODS_BY_LUCK: Mood[] = ['great', 'great', 'good', 'good', 'good', 'good', 'okay', 'okay', 'low', 'bad']
+
 /** Picked so that the newest weeks show what is worth seeing: a normal one, a long weekend, a late return and a weekend at work. */
 const SEED = 1892
 
@@ -78,11 +81,14 @@ export function makeSample(today: DayKey = toDayKey(new Date()), length = 420): 
   const random = randomFrom(7)
   // Nights have their own chance, so adding them left every other made-up number as it was.
   const nights = randomFrom(23)
+  // And so have moods.
+  const luck = randomFrom(31)
   const wobble = (spread: number) => (random() + random() + random() - 1.5) * spread
   const days: DayRecord[] = []
   const points: PlacePoint[] = []
   const screen: ScreenRecord[] = []
   const events: CalendarEvent[] = []
+  const said = new Map<DayKey, DayNote>()
 
   for (let ago = length; ago >= 0; ago--) {
     const date = addDays(today, -ago)
@@ -92,6 +98,8 @@ export function makeSample(today: DayKey = toDayKey(new Date()), length = 420): 
     const weekend = isWeekend(date)
     const season = Math.sin(((Number(date.slice(5, 7)) - 3) / 12) * 2 * Math.PI)
     const restless = wobble(1)
+    const [hasMood, luckOfDay] = [luck() < 0.7, luck()]
+    if (hasMood && !isToday) said.set(date, { day: date, mood: MOODS_BY_LUCK[Math.floor(luckOfDay * MOODS_BY_LUCK.length * (trip || weekend ? 0.6 : 1))]! })
 
     const fullDay = Math.max(700, (weekend ? 7500 : 6000) + season * 900 + (trip ? 4700 : ride ? -700 : starts === HOME ? 900 : 0) + wobble(3600) - restless * 900)
     const steps = fullDay * (isToday ? 0.55 : 1)
@@ -177,7 +185,7 @@ export function makeSample(today: DayKey = toDayKey(new Date()), length = 420): 
     const kind = KINDS[name as SpotName]
     return { id: name, lat: city.lat + dLat, lon: city.lon + dLon, name, ...(kind ? { kind } : {}) }
   })
-  // One note, one marked day and one named trip, so every screen shows what they look like.
+  // A few notes, one marked day and one named trip, so every screen shows what they look like.
   // A weekday spent at home all day is a day off, so the made-up person marked the newest one as leave.
   let dayOff = addDays(today, -2)
   for (let ago = 2; ago < 70; ago++) {
@@ -188,11 +196,11 @@ export function makeSample(today: DayKey = toDayKey(new Date()), length = 420): 
       break
     }
   }
-  const dayNotes: DayNote[] = [
-    { day: dayOff, mark: 'leave', note: 'A day off, for a long weekend at home.' },
-    // The app opens on the newest finished day, so the note is on that one.
-    { day: addDays(today, -1), note: 'Tried the new café by the market.' },
-  ]
+  said.set(dayOff, { ...said.get(dayOff), day: dayOff, mark: 'leave', note: 'A day off, for a long weekend at home.' })
+  // The app opens on the newest finished day, so there is a note and a mood on that one.
+  const newest = addDays(today, -1)
+  said.set(newest, { ...said.get(newest), day: newest, mood: 'good', note: 'Tried the new café by the market.' })
+  const dayNotes = [...said.values()]
   const tripNames = [{ day: addDays(today, -TRIPS[0]!.startsAgo + 1), name: 'Madrid, the conference' }]
   return { isSample: true, days, points, screen, events, areaNames: [], spotNames, dayNotes, tripNames, home: HOME, savedAt: `${today}T16:00:00Z` }
 }

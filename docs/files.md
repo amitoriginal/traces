@@ -107,7 +107,8 @@ fields, such as `charger` and `focus` from the Save places shortcut, stay in the
     the two is shown as sleep, if both were saved and lie at most 16 hours apart.
   - A text that ends in `connected` or `on` lasts until the same text with `disconnected` or `off`, if that comes on the
     same day. So `Car connected` and `Car disconnected` become one ride, also when it ends after midnight. If they lie more
-    than 6 hours apart, saves are missing in between, and both stand on their own. `on` and `off` have no such limit.
+    than 6 hours apart, saves are missing in between, and both stand on their own. Write a car exactly like this, because
+    the star for the longest ride looks for these words. `on` and `off` have no such limit.
   - The same event within five minutes counts once, because two triggers can save it.
   - Two saves in the same second at the same place are one, and it keeps the event that either of them has.
 
@@ -202,18 +203,18 @@ time and space are thinned out.
 
 Written by the app itself, not by a shortcut. **Save a backup**, under Names and notes in the Data tab, hands it to the share menu, and Save to
 Files puts it in the Traces folder. It holds everything the person entered: the home city, names and kinds of places
-(`home`, `work`, `family`, `friends` or `sport`), names of areas, notes and marks of days (`holiday`, `leave` or `sick`),
-and trip names, each kept with one day of its trip.
+(`home`, `work`, `family`, `friends` or `sport`), names of areas, notes, moods (`great`, `good`, `okay`, `low` or `bad`) and
+marks of days (`holiday`, `leave` or `sick`), and trip names, each kept with one day of its trip.
 
 ```json backup.json
 {
  "backup": "Traces",
- "version": 1,
+ "version": 2,
  "savedAt": "2026-12-16T21:00:00.000Z",
  "home": { "lat": 52.3672, "lon": 4.9046 },
  "places": [{ "id": "52.3672,4.9046", "lat": 52.3672, "lon": 4.9046, "name": "Canal flat", "kind": "home" }],
  "areas": [],
- "days": [{ "day": "2026-12-10", "note": "Ice skating after work." }, { "day": "2026-12-11", "mark": "sick" }],
+ "days": [{ "day": "2026-12-10", "note": "Ice skating after work.", "mood": "great" }, { "day": "2026-12-11", "mark": "sick" }],
  "trips": [{ "day": "2026-12-05", "name": "Berlin, a long weekend" }]
 }
 ```
@@ -226,5 +227,6 @@ and trip names, each kept with one day of its trip.
 - Backups from 23 and 24 December 2026 can also have `hidden`, for days and places that were hidden from On this day.
   That option is gone, so the app leaves it alone.
 - An entry that can't be read is counted and reported, and the rest is still used. A backup from a newer version of the
-  app is not used at all.
+  app is not used at all. The app asks for an update then, and reads the backup once it has it.
+- **Version 2 can have moods.** Version 1 is from before 29 December 2026 and can't, so it never takes away the moods in the app.
 - Backups saved before 21 December 2026 say `"backup": "My Dashboard"`, the app's old name. They still load.

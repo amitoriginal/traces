@@ -91,7 +91,7 @@ function NamesAndNotes({ model }: { model: Model }) {
   const { backupAt, state, count, what, changedSince, behind, note, steps, save } = useBackup(model)
   return (
     <Card title="Backup" note="When you load the Traces folder, a backup there brings your names and notes back, for example on a new phone.">
-      <p className="small">{count ? `${what.charAt(0).toUpperCase()}${what.slice(1)}.` : 'Nothing yet. Name places in the Day or Map tab, and write notes about days in the Day tab.'}</p>
+      <p className="small">{count ? `${what.charAt(0).toUpperCase()}${what.slice(1)}.` : 'Nothing yet. Name places in the Day or Map tab, and add moods and notes to days in the Day tab.'}</p>
       {count > 0 && backupAt && <p className="small">Last backup {formatMoment(backupAt)}.{changedSince && ' There are changes since then.'}</p>}
       <div className="stack"><button className="button" onClick={save} disabled={!count || state === 'saving'}>Save a backup</button></div>
       <p className="small" role="status">{note ?? (behind ? steps : count > 0 && 'Your last backup holds all of them.')}</p>

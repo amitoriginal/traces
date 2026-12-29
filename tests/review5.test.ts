@@ -137,7 +137,7 @@ describe('On this day', () => {
     const model = modelOf(part)
     expect(model.diary().find(d => d.day === '2025-03-15')!.specials.map(s => s.kind)).toContain('home')
     expect(memories(part, '2026-03-15').map(m => m.plain)).toEqual([false])
-    expect(memories({ ...part, dayNotes: [{ day: '2025-03-15', mark: 'sick' }] }, '2026-03-15').map(m => m.plain)).toEqual([true])
+    expect(memories({ ...part, dayNotes: [{ day: '2025-03-15', mark: 'sick' }] }, '2026-03-15')).toEqual([])
     expect(memories({ ...part, dayNotes: [{ day: '2025-03-15', mark: 'sick', note: 'Soup from Lena' }] }, '2026-03-15').map(m => m.plain)).toEqual([false])
   })
 

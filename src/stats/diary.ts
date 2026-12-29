@@ -1,6 +1,6 @@
 import { addDays, DAY_MINUTES, daysBetween, daysFrom, formatDay } from '../data/dates'
-import { KIND_NAMES, MARK_NAMES } from '../data/entries'
-import type { DayKey, DayMark, DayNote, DayRecord } from '../data/types'
+import { KIND_NAMES, MARK_NAMES, MOOD_NAMES, MOODS } from '../data/entries'
+import type { DayKey, DayNote, DayRecord, Mood } from '../data/types'
 import type { Model } from '../model'
 import { formatCount } from '../ui/format'
 import { areaList, type Area } from './areas'
@@ -9,16 +9,13 @@ import { lastDayOf, tellDay, type RoutePoint, type Stop } from './day'
 import { specialsOf, type Special } from './special'
 import type { Spot } from './spots'
 
-/** One day as a line in the diary. */
-export interface DiaryDay {
-  day: DayKey
+/** One day as a line in the diary, with what the person said about it. */
+export interface DiaryDay extends DayNote {
   record?: DayRecord
   /** The areas of the day and its named single places, each once, in the order they were reached. */
   areas: Area[]
   places: Spot[]
   photos: number
-  note?: string
-  mark?: DayMark
   /** Titles from the calendar. */
   events: string[]
   trip?: Trip
@@ -28,8 +25,8 @@ export interface DiaryDay {
   search: string
 }
 
-/** A day as far as files and names tell, without what the person wrote about it. */
-export type ToldDay = Omit<DiaryDay, 'note' | 'mark'>
+/** A day as far as files and names tell, without what the person said about it. */
+export type ToldDay = Omit<DiaryDay, Exclude<keyof DayNote, 'day'>>
 
 /** Letters that are no other letter with an accent, though people who don't have them type one. */
 const LETTERS: Record<string, string> = { ø: 'o', ł: 'l', đ: 'd', ð: 'd', ı: 'i', ß: 'ss', æ: 'ae', œ: 'oe', þ: 'th' }
@@ -54,7 +51,7 @@ const dateWords = (day: DayKey) => [
 ]
 
 /** Every day that something from a file belongs to, oldest first. */
-export function daysOf(model: Omit<Model, 'diary' | 'insights' | 'notes' | 'marked' | 'range' | 'period'>): ToldDay[] {
+export function daysOf(model: Omit<Model, 'diary' | 'insights' | 'notes' | 'marked' | 'openDays' | 'range' | 'period'>): ToldDay[] {
   const { data, areaOfSave, spotOf, spots, tripOf } = model
   const areas = new Map(model.areas.map(a => [a.id, a]))
   const records = new Map(data.days.map(d => [d.date, d]))
@@ -93,15 +90,20 @@ export function daysOf(model: Omit<Model, 'diary' | 'insights' | 'notes' | 'mark
   return lines.map(line => ({ ...line, specials: specials.get(line.day) ?? [] }))
 }
 
-/** The diary: all days with what the person wrote about them, newest first. Screens take it from the model, which keeps it. */
+/** The diary: all days with what the person said about them, newest first. Screens take it from the model, which keeps it. */
 export function diaryOf(days: ToldDay[], daysWithData: DayKey[], notes: Map<DayKey, DayNote>): DiaryDay[] {
   const told = new Map(days.map(line => [line.day, line]))
   return daysWithData.map((day): DiaryDay => {
     const line = told.get(day) ?? { day, areas: [], places: [], photos: 0, events: [], specials: [], search: '' }
-    const { note, mark } = notes.get(day) ?? {}
-    return note || mark ? { ...line, note, mark, search: `${line.search}\n${plain([note, mark && MARK_NAMES[mark]].filter(Boolean).join('\n'))}` } : line
+    const said = notes.get(day)
+    if (!said) return line
+    const { note, mood, mark } = said
+    return { ...line, ...said, search: `${line.search}\n${plain([note, mood && MOOD_NAMES[mood], mark && MARK_NAMES[mark]].filter(Boolean).join('\n'))}` }
   }).reverse()
 }
+
+/** How many of the days had each mood, from the best to the worst. */
+export const countMoods = (days: Pick<DayNote, 'mood'>[]): { mood: Mood; count: number }[] => MOODS.map(mood => ({ mood, count: days.filter(d => d.mood === mood).length }))
 
 /** Every year with any data, newest first. */
 export const yearsOf = (daysWithData: DayKey[]): string[] => [...new Set(daysWithData.map(d => d.slice(0, 4)))].reverse()

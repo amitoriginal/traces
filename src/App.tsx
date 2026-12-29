@@ -180,6 +180,21 @@ export function App() {
     },
   })
 
+  /** Closes every day, trip and place that is open somewhere, also on the way back. */
+  const forgetPlaces = () => {
+    way.forget()
+    diaryScroll.current = 0
+    change({ day: undefined, diary: { part: 'days', text: '' }, row: undefined, map: FIRST_VIEW })
+  }
+  // What someone opened of the made-up person says nothing about their own days.
+  const isMadeUp = dataset.data?.isSample
+  const wasMadeUp = useRef(false)
+  const leaveSample = useEffectEvent(forgetPlaces)
+  useLayoutEffect(() => {
+    if (wasMadeUp.current && isMadeUp === false) leaveSample()
+    wasMadeUp.current = isMadeUp === true
+  }, [isMadeUp])
+
   if (dataset.failed || stored?.failed) {
     return (
       <Message title="Traces could not open its storage">
@@ -237,11 +252,9 @@ export function App() {
   /** Everything was deleted. No tab may lead back to a day or a trip of it. The page that says so stays. */
   const forgetAll = () => {
     if (loader.state.status === 'done') loader.dismiss()
-    way.forget()
-    diaryScroll.current = 0
     setRange(undefined)
     setMapRange('all')
-    change({ day: undefined, diary: { part: 'days', text: '' }, row: undefined, map: FIRST_VIEW })
+    forgetPlaces()
   }
   const welcomed = (next?: Tab) => {
     rememberWelcomed()
@@ -249,11 +262,11 @@ export function App() {
     if (next) go(next)
   }
 
-  // Opens on the newest finished day. A chosen day is dropped when newly loaded files do not cover it.
-  const days = model.daysWithData
-  const latest = days.at(-1)
-  const newest = days.findLast(d => d <= model.lastDay) ?? latest ?? model.lastDay
-  const shownDay = page.day && days.length && page.day >= days[0]! && page.day <= latest! ? page.day : newest
+  // Opens on the newest finished day. A chosen day is dropped when newly loaded files do not cover it. Today is there
+  // before its files are, for how it was and a note.
+  const { daysWithData, openDays } = model
+  const newest = daysWithData.findLast(d => d <= model.lastDay) ?? daysWithData.at(-1) ?? model.lastDay
+  const shownDay = page.day && page.day >= openDays[0]! && page.day <= today ? page.day : newest
 
   const { isSample } = model.data
   const notes = (
@@ -284,10 +297,10 @@ export function App() {
             {page.tab !== 'diary' && page.tab !== 'map' && (
               <Head title={TAB_NAMES[page.tab]} sample={isSample}>
                 {page.tab === 'trends' && <RangePicker value={model.range} onChange={setRange} />}
-                {page.tab === 'day' && latest && shownDay !== latest && <button className="button glass" onClick={() => { change({ day: latest }); glideTo(0) }}>{latest === today ? 'Today' : 'Latest day'}</button>}
+                {page.tab === 'day' && shownDay !== today && <button className="button glass" onClick={() => { change({ day: today }); glideTo(0) }}>Today</button>}
               </Head>
             )}
-            {page.tab === 'day' && <Day key={isSample ? 'sample' : 'own'} model={model} day={shownDay} today={shownDay >= newest ? today : undefined} onDay={day => change({ day })} onOpen={replay} onTrip={showTrip} notes={notes} />}
+            {page.tab === 'day' && <Day key={isSample ? 'sample' : 'own'} model={model} day={shownDay} today={shownDay === newest || shownDay === today ? today : undefined} onDay={day => change({ day })} onOpen={replay} onTrip={showTrip} notes={notes} />}
             {page.tab === 'diary' && <Diary model={model} view={page.diary} onView={next => change({ diary: next })} onOpen={next => open({ diary: next })} onBack={back} onPeriod={showPeriod} onDay={replay} scrollRef={diaryScroll} notes={notes} />}
             {page.tab === 'map' && <MapScreen model={model} view={page.map} today={today} onRange={next => (isOpened(map) ? change({ map: { ...map, opened: next } }) : setMapRange(next))} onView={next => change({ map: next })} onOpen={next => open({ map: next })} onBack={back} onDay={replay} onTrip={t => showTrip(t.from)} onPlace={showPlace} onNaming={() => open({ row: { places: unnamedPlaces(model, stored.skipped), at: 0 }, naming: true })} notes={notes} />}
             {page.tab === 'trends' && <>{notes}<Trends model={model} part={page.part} onPart={part => change({ part })} onDay={replay} /></>}

@@ -11,6 +11,7 @@ import { compareYears } from '../stats/year'
 import { DayRow } from '../ui/DayRow'
 import { formatCount, formatTripDays } from '../ui/format'
 import { KeptHere } from '../ui/kept'
+import { MoodSummary } from '../ui/Mood'
 import { Chevron, Choice, DIARY_PARTS, Facts, Head, Select } from '../ui/parts'
 import type { DiaryView } from '../ui/place'
 import { TripRows } from '../ui/TripRows'
@@ -233,6 +234,7 @@ function DiaryList({ model, diary, view, onView, onOpen, onPeriod, onDay, scroll
           {facts ? <Facts facts={facts} /> : (
             <p>Nothing found{text && <> for “{text}”</>}. <span className="small">A single place can be found once you have named it in the Day or Map tab.</span></p>
           )}
+          {place !== undefined && !text && <MoodSummary days={days} />}
         </section>
       )}
       {showsDays

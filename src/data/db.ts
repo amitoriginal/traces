@@ -5,8 +5,8 @@ import { counted } from '../ui/format'
 import { addDays, formatDay } from './dates'
 import { mergeDays, mergeEvents, mergePhotos } from './merge'
 import { distanceKm, fileKind, parseFile, READER } from './parse'
-import { countEntries, describeEntries } from './entries'
-import type { AreaName, Backup, CalendarEvent, Dataset, DayKey, DayMark, DayNote, DayRecord, Entries, FileNote, PlaceKind, PlacePoint, ScreenRecord, TripName } from './types'
+import { countEntries, dayWith, describeEntries, moodsBesides } from './entries'
+import type { AreaName, Backup, CalendarEvent, Dataset, DayKey, DayMark, DayNote, DayRecord, Entries, FileNote, Mood, PlaceKind, PlacePoint, ScreenRecord, TripName } from './types'
 
 const MAX_FILE_BYTES = 40_000_000
 /** So many files are read at the same time. One after the other, a large folder takes about four times as long. */
@@ -238,9 +238,12 @@ export async function loadFiles(files: ReadableFile[], { again = false, whole = 
         // It has something that was never here, as on a new phone or after using the app in two places. What was entered here
         // since the last backup is in none, so it stays. Where both have something, the later one counts.
         const here = await readEntries()
-        const joined = countEntries(here) > 0 && (!known || isLater(changedAt, known))
+        const isNewHere = countEntries(here) > 0 && (!known || isLater(changedAt, known))
         const isHereLater = changedAt !== '' && isLater(changedAt, backup.savedAt)
-        await restore(joined ? { ...(isHereLater ? join(backup, here) : join(here, backup)), savedAt: backup.savedAt } : backup)
+        const moods = moodsBesides(backup, here)
+        const joined = isNewHere || countEntries(moods) > 0
+        const all = join(moods, backup)
+        await restore(isNewHere ? isHereLater ? join(all, here) : join(here, all) : all, backup.savedAt)
         // No backup has both yet, so the app has to ask for one.
         if (joined) await touch()
         result.backup = { used: true, joined, savedAt: backup.savedAt, entries: describeEntries(backup) }
@@ -297,19 +300,18 @@ export async function readHome() {
   return lat !== undefined && lon !== undefined && Number.isFinite(lat) && Number.isFinite(lon) ? { lat, lon } : undefined
 }
 
-/** Changes the note or the mark of a day. A day left with neither is removed. */
+/** Changes one thing that was said about a day, and keeps the others. A day that nothing is left of is removed. */
 async function changeDay(day: string, change: Partial<Omit<DayNote, 'day'>>) {
   await db.transaction('rw', db.dayNotes, db.meta, async () => {
-    const next: DayNote = { ...(await db.dayNotes.get(day)), ...change, day }
-    if (!next.note) delete next.note
-    if (!next.mark) delete next.mark
-    if (next.note || next.mark) await db.dayNotes.put(next)
+    const next = dayWith(day, { ...(await db.dayNotes.get(day)), ...change })
+    if (next) await db.dayNotes.put(next)
     else await db.dayNotes.delete(day)
     await touch()
   })
 }
 
-export const writeNote = (day: string, note: string) => changeDay(day, { note: note.trim() || undefined })
+export const writeNote = (day: string, note: string) => changeDay(day, { note: note.trim() })
+export const setMood = (day: string, mood?: Mood) => changeDay(day, { mood })
 export const markDay = (day: string, mark?: DayMark) => changeDay(day, { mark })
 
 /** Names the trip from one day to another. A name kept with another day of the same trip is replaced. */
@@ -396,12 +398,12 @@ function join(first: Entries, second: Entries): Entries {
 }
 
 /** Puts the entries of a backup in place of the ones on this device. It counts as a backup that is already saved. */
-async function restore(backup: Backup) {
+async function restore({ areaNames, spotNames, dayNotes, tripNames, home }: Entries, savedAt: string) {
   await Promise.all(ENTRY_TABLES().map(t => t.clear()))
-  await Promise.all([db.areaNames.bulkPut(backup.areaNames), db.spotNames.bulkPut(backup.spotNames), db.dayNotes.bulkPut(backup.dayNotes), db.tripNames.bulkPut(backup.tripNames)])
-  if (backup.home) await db.meta.put({ key: 'home', value: `${backup.home.lat},${backup.home.lon}` })
+  await Promise.all([db.areaNames.bulkPut(areaNames), db.spotNames.bulkPut(spotNames), db.dayNotes.bulkPut(dayNotes), db.tripNames.bulkPut(tripNames)])
+  if (home) await db.meta.put({ key: 'home', value: `${home.lat},${home.lon}` })
   else await db.meta.delete('home')
-  await db.meta.bulkPut([{ key: 'entriesChangedAt', value: backup.savedAt }, { key: 'backupSavedAt', value: backup.savedAt }])
+  await db.meta.bulkPut([{ key: 'entriesChangedAt', value: savedAt }, { key: 'backupSavedAt', value: savedAt }])
 }
 
 /** Remembers when a backup was handed over, to say later whether anything changed since. */

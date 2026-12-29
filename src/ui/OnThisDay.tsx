@@ -24,11 +24,11 @@ export function OnThisDay({ model, date, withOrdinary = false, onDay }: { model:
     <section className="card">
       <div className="card-head"><h2 ref={title} tabIndex={-1}>On this day</h2><span className="small">{formatDay(date, { day: 'numeric', month: 'long' })}</span></div>
       <ul className="list">
-        {memories.slice(0, all ? undefined : MOST_YEARS).map(({ line, exact }) => (
+        {memories.slice(0, all ? undefined : MOST_YEARS).map(({ line, exact, special }) => (
           <li key={line.day}>
             <button className="plain-row day-row year-row" onClick={() => onDay(line.day)}>
               <span className="day-date"><b>{line.day.slice(0, 4)}</b>{!exact && <small> {formatDay(line.day, { day: 'numeric', month: 'short' })}</small>}</span>
-              <DayWhat line={line} special={line.specials[0]} />
+              <DayWhat line={line} special={special} />
             </button>
           </li>
         ))}

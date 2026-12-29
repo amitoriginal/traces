@@ -70,9 +70,13 @@ export interface Model {
   joined: Map<string, string>
   /** Every day with any data, or with own words when its files are gone, oldest first. */
   daysWithData: DayKey[]
+  /** The newest day that a file knows. */
+  lastLoaded: DayKey
+  /** Every day that can be opened, oldest first. Today and the days since the last load are among them, before their files are here. */
+  openDays: DayKey[]
   /** What stands out. Drawing weeks again and again takes a while, so it is worked out when the Overview first asks for it. */
   insights: () => Insight[]
-  /** What the person wrote about days, and how they marked them. */
+  /** What the person said about days: notes, moods and marks. */
   notes: Map<DayKey, DayNote>
   marked: Map<DayKey, DayMark>
   /** Days in a row away from both main cities. */
@@ -114,7 +118,7 @@ function analyze(data: Dataset, nameNear?: NameNear, today = toDayKey(new Date()
   const daysWithData = [...new Set([...data.days.map(d => d.date), ...data.points.map(p => p.day), ...data.screen.map(r => r.date), ...data.events.map(e => e.day)])].filter(d => d <= today).sort()
   const newest = data.days.at(-1)
   const base = {
-    data, lastDay, lastPlaceDay, steps, screen, areas, areaOfDay, areaOfSave, home, city, third, everydayOn, homeChosen: Boolean(chosenHome(areas, data.home)), spots, spotOf, joined, daysWithData,
+    data, lastDay, lastPlaceDay, steps, screen, areas, areaOfDay, areaOfSave, home, city, third, everydayOn, homeChosen: Boolean(chosenHome(areas, data.home)), spots, spotOf, joined, daysWithData, lastLoaded: daysWithData.at(-1) ?? lastDay,
     trips, tripOf: (day: DayKey) => tripByDay.get(day),
     distance: series(data.days, 'distanceKm', lastDay),
     floors: series(data.days, 'floors', lastDay),
@@ -127,17 +131,19 @@ function analyze(data: Dataset, nameNear?: NameNear, today = toDayKey(new Date()
   return { ...base, second, today, days: () => (told ??= daysOf(base)) }
 }
 
-/** With what was written about days. That changes often, and nothing else has to be worked out again for it. */
+/** With what was said about days. That changes often, and nothing else has to be worked out again for it. */
 function withNotes({ second, today, days, ...base }: NonNullable<ReturnType<typeof analyze>>, dayNotes: DayNote[]): Omit<Model, 'range' | 'period'> & { firstDay: DayKey } {
   const notes = new Map(dayNotes.map(n => [n.day, n]))
   const marked = new Map(dayNotes.flatMap(n => (n.mark ? [[n.day, n.mark] as const] : [])))
   // A day whose files are gone still has the words about it.
   const daysWithData = [...new Set([...base.daysWithData, ...[...notes.keys()].filter(day => day <= today)])].sort()
+  // How a day was is best said on its evening, and its files often come later.
+  const openDays = [...new Set([...daysWithData, ...daysFrom(base.lastLoaded, today)])].sort()
   const { steps, screen, lastDay, home, areaOfDay } = base
   let lines: DiaryDay[] | undefined
   let found: Insight[] | undefined
   return {
-    ...base, data: { ...base.data, dayNotes }, notes, marked, daysWithData,
+    ...base, data: { ...base.data, dayNotes }, notes, marked, daysWithData, openDays,
     diary: () => (lines ??= diaryOf(days(), daysWithData, notes)),
     insights: () => (found ??= findInsights({ steps, screen, lastDay, home, second, areaOfDay, marked: new Set(marked.keys()) })),
   }

@@ -46,7 +46,13 @@ const ROUNDS: Record<string, (app: App, page: Page, looksRight: Look) => Promise
     await page.locator('.stop-marker').first().tap()
     await page.locator('.stage-panel').getByRole('button', { name: 'Rename' }).tap()
     await app.button('Add a note').tap()
+    await app.button('Add a mood').tap()
     await looksRight('Day')
+    await app.button('Good').tap()
+    // At the same spot, a tap this soon after the last one would still count as its second one.
+    await page.waitForTimeout(400)
+    await app.button('Mood: Good. Change').tap()
+    await looksRight('Day, another mood')
     await app.button('Cancel').tap()
     await app.tab('Diary')
     await looksRight('Diary')
@@ -57,6 +63,17 @@ const ROUNDS: Record<string, (app: App, page: Page, looksRight: Look) => Promise
     await expect(app.title).toHaveText('Map')
     await expect(page.locator('.stage-panel h2')).toBeVisible()
     await looksRight('A year on the Map')
+    for (const [period, title] of [['2026', 'Mood 2026'], ['2026-12', 'Mood Dec 2026']] as const) {
+      await page.getByLabel('Month').selectOption(period)
+      // While the next period is worked out, the last one stays on the screen, and a tap there doesn't count.
+      await expect(app.card('Mood All 1')).toContainText(period === '2026' ? /of \d{3} days/ : /of \d\d days/)
+      await page.getByRole('button', { name: /^Mood All/ }).tap()
+      await expect(app.title).toHaveText(title)
+      await looksRight(title)
+      await page.goBack()
+      await expect(app.title).toHaveText('Map')
+    }
+    await page.getByLabel('Month').selectOption('2026')
     await page.getByRole('button', { name: /^Highlights All/ }).tap()
     await expect(app.title).toHaveText('Highlights 2026')
     await looksRight('All highlights of a year')

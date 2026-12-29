@@ -5,6 +5,7 @@ paths:
   - "src/ui/place.ts"
   - "src/ui/kept.ts"
   - "src/ui/drafts.ts"
+  - "src/ui/closeOutside.ts"
   - "src/screens/NamePlaces.tsx"
   - "src/screens/DataPages.tsx"
 ---
@@ -41,6 +42,9 @@ Why it works this way is in [docs/decisions.md](../../docs/decisions.md), under 
 - **Whatever must not be cut off by the Update button registers with `keepDraft`,** and that includes a load of files. Its function
   returns once everything is stored.
 - **What could not be stored stays in its form,** which says so. A phone that is full must not cost a note that someone just wrote.
+- **What opens for a moment closes with `useCloseOutside`,** as the calendar and the five faces do. It listens
+  for the tap and not for the finger coming down, or the page moves before the tap lands. When buttons make room for others at the
+  same spot, call `ignoreSecondTap`, and give one of the new ones the focus.
 - **The list of the diary scrolls by itself** (`diaryScroll`), and every other page through `arrive`. It comes back to the row that
   was tapped (`data-day`) and not to a height, because a new name can make the rows above it taller.
 - **Two answers in a row need a third of a second between them** when the next page has the same buttons in the same spots, as when

@@ -5,6 +5,7 @@ paths:
   - "src/stats/mapData.ts"
   - "src/screens/MapScreen.tsx"
   - "src/screens/Recap.tsx"
+  - "src/ui/MoodDays.tsx"
   - "src/stats/year.ts"
   - "src/data/settings.ts"
   - "vite.config.ts"
@@ -96,6 +97,8 @@ Why it looks this way is in [docs/decisions.md](../../docs/decisions.md), under 
 - **The number on a card is what its page has.** The full list of places goes by the part of the map that was in sight (`seen`),
   as the card does.
 - **What a number means stands below it,** also below three rows. "11,905 steps a day" said nothing about being a middle value.
+- **The page of a card can show more than its rows.** Mood has a calendar for a month and small squares for a year (`MoodDays.tsx`). The squares
+  are too small for a finger, so the list below them leads to the days.
 - **Which three are shown is a rule** (`shorten` in `stats/year.ts`), so it has a test.
 - **Three rows and no link** when that is all there is (`Few` in `Recap.tsx`). A new list goes into `MAP_LISTS`, with the title of its page.
 

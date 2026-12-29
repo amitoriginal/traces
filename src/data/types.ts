@@ -92,10 +92,14 @@ export interface AreaName {
 /** Why a day was unusual. Marked days are left out of comparisons, because they would blur them. */
 export type DayMark = 'holiday' | 'leave' | 'sick'
 
-/** What the person wrote about a day, and how they marked it. */
+/** How a day was. Nobody has to say it. */
+export type Mood = 'great' | 'good' | 'okay' | 'low' | 'bad'
+
+/** What the person said about a day: what they wrote, how it was, and how they marked it. */
 export interface DayNote {
   day: DayKey
   note?: string
+  mood?: Mood
   mark?: DayMark
 }
 
@@ -117,6 +121,8 @@ export interface Entries {
 /** The entries as saved in a backup file, and when that was. */
 export interface Backup extends Entries {
   savedAt: string
+  /** Which kind of backup it is. Older ones can't have everything that a newer one can. */
+  version: number
 }
 
 export interface Dataset extends Entries {

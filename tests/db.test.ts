@@ -1,10 +1,10 @@
 import 'fake-indexeddb/auto'
 import Dexie from 'dexie'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { backupSaved, chooseHome, db, deleteEverything, loadFiles, markDay, nameSpot, nameTrip, readEntries, readHome, readLoaded, readSkipped, skipPlace, writeNote } from '../src/data/db'
+import { backupSaved, chooseHome, db, deleteEverything, loadFiles, markDay, nameSpot, nameTrip, readEntries, readHome, readLoaded, readNotes, readSkipped, setMood, skipPlace, writeNote } from '../src/data/db'
 import { READER } from '../src/data/parse'
 import { formatDay } from '../src/data/dates'
-import { countEntries } from '../src/data/entries'
+import { countEntries, noEntries, toBackupText } from '../src/data/entries'
 import { readSetting, setSetting } from '../src/data/settings'
 
 const file = (name: string, text: string) => new File([text], name)
@@ -191,6 +191,23 @@ describe('names and notes', () => {
     expect((await db.dayNotes.get('2026-12-16'))?.note).toBe('Moved in. Boxes everywhere.')
   })
 
+  it('keep their moods beside a backup from before there were any, and ask for a new one', async () => {
+    await loadFiles([backup('backup.json', '2026-12-16T21:00:00Z', 'Moved in.')])
+    await setMood('2026-12-16', 'great')
+    await setMood('2026-12-17', 'low')
+    await backupSaved(new Date().toISOString())
+    const later = (hours: number) => new Date(Date.now() + hours * 3_600_000).toISOString()
+    // A window that still shows the version before the moods saves its own.
+    const { backup: used } = await loadFiles([backup('backup.json', later(1), 'Moved in at last.')])
+    expect(used).toMatchObject({ used: true, joined: true })
+    expect(await readNotes()).toEqual([{ day: '2026-12-16', note: 'Moved in at last.', mood: 'great' }, { day: '2026-12-17', mood: 'low' }])
+    expect((await db.meta.get('entriesChangedAt'))!.value > (await db.meta.get('backupSavedAt'))!.value).toBe(true)
+    await backupSaved(later(2))
+    // In a backup that can have moods, none means that they were taken back.
+    await loadFiles([file('backup.json', toBackupText({ ...noEntries(), dayNotes: [{ day: '2026-12-16', note: 'Moved in.' }] }, later(3)))])
+    expect(await readNotes()).toEqual([{ day: '2026-12-16', note: 'Moved in.' }])
+  })
+
   it('say nothing about a backup that is already in place', async () => {
     expect((await loadFiles([backup('backup.json', '2026-12-16T21:00:00Z', 'Moved in.')])).backup?.used).toBe(true)
     expect((await loadFiles([backup('backup.json', '2026-12-16T21:00:00Z', 'Moved in.')])).backup).toBeUndefined()
@@ -215,12 +232,16 @@ describe('names and notes', () => {
     expect((await loadFiles([backup('backup.json', '2026-12-16T21:00:00Z', 'Moved in.')])).backup?.used).toBe(true)
   })
 
-  it('remove a day once it has neither a note nor a mark', async () => {
+  it('remove a day once nothing is said about it any more', async () => {
     await writeNote('2026-12-10', 'Ice skating.')
     await markDay('2026-12-10', 'holiday')
+    await setMood('2026-12-10', 'great')
     await writeNote('2026-12-10', '   ')
-    expect(await db.dayNotes.get('2026-12-10')).toEqual({ day: '2026-12-10', mark: 'holiday' })
+    expect(await db.dayNotes.get('2026-12-10')).toEqual({ day: '2026-12-10', mood: 'great', mark: 'holiday' })
     await markDay('2026-12-10', undefined)
+    await setMood('2026-12-10', 'good')
+    expect(await db.dayNotes.get('2026-12-10')).toEqual({ day: '2026-12-10', mood: 'good' })
+    await setMood('2026-12-10', undefined)
     expect(await db.dayNotes.get('2026-12-10')).toBeUndefined()
     expect((await db.meta.get('entriesChangedAt'))?.value).toBeTruthy()
   })

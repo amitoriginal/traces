@@ -234,7 +234,7 @@ const UNIT_SECONDS: [RegExp, number][] = [
  * names, the year files of steps and the events of places did, so the next load reads every file again instead of
  * skipping the ones that haven't changed.
  */
-export const READER = 7
+export const READER = 8
 
 /** Marks that set the direction of text. They can't be seen, and Apple puts one before some app names. */
 const INVISIBLE = /[\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g

@@ -31,6 +31,21 @@ test('every tab shows the made-up person until files are loaded', async ({ app, 
   }
 })
 
+test('what was opened in the made-up data is closed once own files are there', async ({ app, page }) => {
+  await app.open()
+  await app.button('Today').tap()
+  await expect(page.locator('.day-title')).toContainText('17')
+  await app.tab('Diary')
+  await app.button('Trips').tap()
+  await page.locator('main .card .list .plain-row').first().tap()
+  await expect(app.title).toHaveText('Trip')
+  await app.load()
+  await app.tab('Diary')
+  await app.tab('Day')
+  // The newest finished day of these files, and not the one from before.
+  await expect(page.locator('.day-title')).toContainText('15')
+})
+
 test('on a first visit, every tab opens although the connection is gone by then', async ({ app, page, website }) => {
   await app.open()
   // Nothing is asked of the copy for offline use yet. The page that made it still loads its parts from the website.

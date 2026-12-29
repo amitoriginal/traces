@@ -426,7 +426,7 @@ starting with `location` are read too, so earlier saves still count.
 
 ## Names and notes stay in the app, with a backup file
 
-Everything the person enters is stored only in this browser: names and kinds of places, notes, marked days, trip names
+Everything the person enters is stored only in this browser: names and kinds of places, notes, moods, marked days, trip names
 and the home city. A web page can't write into iCloud Drive, so **Save a backup** hands `backup.json` to the share menu,
 and Save to Files puts it in the Traces folder. Loading the folder reads it like any other file.
 
@@ -452,6 +452,30 @@ and Save to Files puts it in the Traces folder. Loading the folder reads it like
 - **A place without a name is called by its kind.** That name follows to another kind, and None takes it away while the
   form is open. A name the person gave always stays (`nameWithKind` in `src/data/entries.ts`).
 
+## A mood is one face
+
+The owner asked on 29 December 2026 for a mood next to the note, with five levels and just as optional.
+
+- **Only a day has a mood.** A trip, a month, a year and the days at a place show how many of their days had which one. A mood of
+  a trip next to those of its days could say something else.
+- **One blank face, not five.** Five faces on every day without a mood asked for an answer every day. Now there is a gray outline, and
+  only a tap on it shows the five. The next tap saves, as with a kind or a mark.
+- **No face has its name beside it,** neither the chosen one nor those with a number, because face and color say it. The owner asked
+  for that twice. Each mood has a mouth of its own, and VoiceOver reads the name. The search still finds a day by it, such as "great". The numbers
+  below the faces are light and a little smaller, and gray for a zero, so the color is what stands out.
+- **A splash of color** in an app that has little. Days without a mood stay gray or empty, and nothing asks for one or counts them as
+  missing. "On 9 of 17 days" stands on the same card, so nobody takes a few days for a month.
+- **The five colors differ for color-blind eyes too,** which the first, softer ones didn't: their Low and Bad looked the same. They are
+  light, so a face or a number always stands with them. The same ones serve light and dark.
+- **It is no average.** "3.8 out of 5" says less than five numbers, and nothing here is a grade.
+- **A great day is a memory** for On this day. A low or a bad one only comes back with the person's own words.
+- **A backup with moods is of a new kind** (version 2). A window that still showed the app from before would have read the old kind
+  without a word and saved it again without the moods. Now it asks for an update, and a backup of the old kind takes no mood away.
+- **Today opens before its files are there,** because the evening is when someone knows how it was. Before, a day could only be
+  opened once a file knew it, so a note about today had to wait as well. The app still opens on the newest finished day, and
+  **Today** leads on. Days up to today can be opened, and gaps further back stay closed.
+- **Not taken from Apple Health.** Shortcuts can't read State of Mind.
+
 ## A diary that writes itself
 
 Any past day could be opened from the start, but only by its date and one at a time. The owner asked on 23 December 2026
@@ -467,7 +491,7 @@ trip, moments such as sleep on the timeline, and the way to a day's photos.
   ten years open as fast as one.
 - **Home is left out** of a day's line next to other named places, because it is part of nearly every day.
 - **A search needs every word,** so "lisbon march 2025" works. A word is looked for in names of places and areas, trips,
-  notes, marks and the calendar, without accents and capitals. Dates count as whole words, or "mar" on the way to
+  notes, moods, marks and the calendar, without accents and capitals. Dates count as whole words, or "mar" on the way to
   "market" would show every March. A month together with a number is a date and looked for nowhere else, or "6 march"
   would find a note about 6 friends. The result says how many days there are, and when the first and the last one was.
 - **It understands what the app writes, and dates as people write them:** "Fri, 12 Dec 2025", 12.12.2025, 12/12 in the order
@@ -524,14 +548,15 @@ Turned down by the owner: the weather, which anyone can look up, and the calenda
 ## On this day
 
 What happened on this date in earlier years stands right below the map while the newest day is shown, as it is when the
-app opens. It is always about today's date, also when the files are older. Below any other day it is about that day's date,
-and there it took the place of the button "See a year earlier".
+app opens, or today itself. There it is about today's date, also when the files are older. Below any other day it is about
+that day's date, and there it took the place of the button "See a year earlier".
 
-- **A date with nothing to tell** gives way to the day of that week that has most: own words first, then what was special,
+- **A date with nothing to tell** gives way to the day of that week that has most: own words first, then a great mood, what was special,
   a trip, and photos. The date below the year says so.
 - **An ordinary day** only shows below a day that someone chose to look at, as the way a year back. A day at a place of
   every week is an ordinary one. Otherwise the gym would fill nearly every date.
-- **Being sick is no memory.** On a day marked as sick only someone's own words count, and not the long night.
+- **Being sick is no memory.** On a day marked as sick only someone's own words count, and not the long night, its star or its
+  photos. The same goes for a low or a bad mood. Without words of their own, such a day isn't even there as an ordinary one.
 - **Nothing can be hidden.** For a day, three dots next to each year offered to hide the day, its trip or every day at a
   place, as other apps with memories do for days that nobody wants to be reminded of. The owner asked on 24 December 2026
   why, and dropped it. The app has one person, who had no use for it, and the card is simpler without the dots.
@@ -786,4 +811,5 @@ the running copy was built, in the phone's own time. A first visit opens with a 
 the sample data is shown, the way Apple's own apps greet: the icon, the name, *Where the days go*, one line on what
 the app does, its three privacy promises, and two buttons, *Look around* and *Use my own data*. A small welcome above
 the sample data came first, but on a phone it sat below the map, against the tab bar, and wasn't seen. It stays as a
-reminder that the data is a sample. Screen headers keep the name of the screen, as in Apple's own apps.
+reminder that the data is a sample. Screen headers keep the name of the screen, as in Apple's own apps. Once own files are
+there, every day, trip and place that was open in the sample is closed.
