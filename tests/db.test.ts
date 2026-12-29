@@ -1,13 +1,16 @@
 import 'fake-indexeddb/auto'
 import Dexie from 'dexie'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { backupSaved, chooseHome, db, deleteEverything, loadFiles, markDay, nameSpot, nameTrip, readEntries, readHome, readLoaded, readNotes, readSkipped, setMood, skipPlace, writeNote } from '../src/data/db'
+import { backupSaved, chooseHome, db, deleteEverything, loadFiles, nameSpot, nameTrip, readEntries, readHome, readLoaded, readNotes, readSkipped, setMood, setTripDays, skipPlace, writeNote } from '../src/data/db'
 import { READER } from '../src/data/parse'
 import { formatDay } from '../src/data/dates'
 import { countEntries, noEntries, toBackupText } from '../src/data/entries'
 import { readSetting, setSetting } from '../src/data/settings'
+import type { TripDay } from '../src/data/types'
 
-const file = (name: string, text: string) => new File([text], name)
+// Each was changed later than the one before. Two from the same millisecond would count as one that was read already.
+let changed = Date.now()
+const file = (name: string, text: string) => new File([text], name, { lastModified: ++changed })
 
 const storedScreen = async () => (await readLoaded()).screen
 
@@ -208,6 +211,25 @@ describe('names and notes', () => {
     expect(await readNotes()).toEqual([{ day: '2026-12-16', note: 'Moved in.' }])
   })
 
+  it('keep the chosen days of trips beside a backup from before there were any', async () => {
+    const later = (hours: number) => new Date(Date.now() + hours * 3_600_000).toISOString()
+    const chosen = new Map<string, Partial<TripDay>>([['2026-11-11', { part: 'first' }], ['2026-11-12', { part: 'later' }], ['2026-11-13', { part: 'none' }]])
+    await setTripDays(chosen)
+    await backupSaved(new Date().toISOString())
+    const old = (savedAt: string) => file('backup.json', JSON.stringify({ backup: 'Traces', version: 2, savedAt, trips: [{ day: '2026-11-11', name: 'Vienna' }] }))
+    expect((await loadFiles([old(later(1))])).backup).toMatchObject({ used: true, joined: true })
+    expect((await readEntries()).tripDays).toEqual([{ day: '2026-11-11', name: 'Vienna', part: 'first' }, { day: '2026-11-12', part: 'later' }, { day: '2026-11-13', part: 'none' }])
+    await backupSaved(later(2))
+    // In a backup that can have them, none means that they were taken back.
+    await loadFiles([file('backup.json', toBackupText({ ...noEntries(), tripDays: [{ day: '2026-11-11', name: 'Vienna' }] }, later(3)))])
+    expect((await readEntries()).tripDays).toEqual([{ day: '2026-11-11', name: 'Vienna' }])
+    // Without its first day, the trip has its name with the second one. The old backup can't know that.
+    await setTripDays(new Map<string, Partial<TripDay>>([['2026-11-11', { part: 'none', name: undefined }], ['2026-11-12', { part: 'first', name: 'Vienna' }]]))
+    await backupSaved(later(4))
+    await loadFiles([old(later(5))])
+    expect((await readEntries()).tripDays.find(d => d.part === 'first')).toEqual({ day: '2026-11-12', name: 'Vienna', part: 'first' })
+  })
+
   it('say nothing about a backup that is already in place', async () => {
     expect((await loadFiles([backup('backup.json', '2026-12-16T21:00:00Z', 'Moved in.')])).backup?.used).toBe(true)
     expect((await loadFiles([backup('backup.json', '2026-12-16T21:00:00Z', 'Moved in.')])).backup).toBeUndefined()
@@ -234,11 +256,9 @@ describe('names and notes', () => {
 
   it('remove a day once nothing is said about it any more', async () => {
     await writeNote('2026-12-10', 'Ice skating.')
-    await markDay('2026-12-10', 'holiday')
     await setMood('2026-12-10', 'great')
     await writeNote('2026-12-10', '   ')
-    expect(await db.dayNotes.get('2026-12-10')).toEqual({ day: '2026-12-10', mood: 'great', mark: 'holiday' })
-    await markDay('2026-12-10', undefined)
+    expect(await db.dayNotes.get('2026-12-10')).toEqual({ day: '2026-12-10', mood: 'great' })
     await setMood('2026-12-10', 'good')
     expect(await db.dayNotes.get('2026-12-10')).toEqual({ day: '2026-12-10', mood: 'good' })
     await setMood('2026-12-10', undefined)
@@ -250,6 +270,10 @@ describe('names and notes', () => {
     await nameTrip({ from: '2026-11-13', to: '2026-11-16' }, 'Vienna')
     await nameTrip({ from: '2026-11-12', to: '2026-11-16' }, 'Vienna, the conference')
     expect(await db.tripNames.toArray()).toEqual([{ day: '2026-11-12', name: 'Vienna, the conference' }])
+    // Its chosen days stay when it gets another name.
+    await setTripDays(new Map([['2026-11-12', { part: 'first' }], ['2026-11-13', { part: 'later' }], ['2026-11-14', { part: 'none' }]]))
+    await nameTrip({ from: '2026-11-12', to: '2026-11-13' }, 'Vienna')
+    expect(await db.tripNames.toArray()).toEqual([{ day: '2026-11-12', name: 'Vienna', part: 'first' }, { day: '2026-11-13', part: 'later' }, { day: '2026-11-14', part: 'none' }])
     await nameSpot({ id: 'office', lat: 38.72, lon: -9.14 }, 'Office', 'work')
     expect(await db.spotNames.toArray()).toEqual([{ id: 'office', lat: 38.72, lon: -9.14, name: 'Office', kind: 'work' }])
   })
@@ -260,6 +284,36 @@ describe('names and notes', () => {
     await nameSpot({ id: 'office', lat: 38.72, lon: -9.14 }, '')
     expect((await db.spotNames.toArray()).map(n => n.name)).toEqual(['Gym'])
   })
+})
+
+it('keeps the word of a day that was marked in its note, which the version of 29 December could still do', async () => {
+  db.close()
+  await Dexie.delete('traces')
+  const before = new Dexie('traces')
+  before.version(7).stores({ days: 'date', points: 'key, day', screenDays: 'date', files: 'name', areaNames: 'id', meta: 'key', events: 'key, day', spotNames: 'id', dayNotes: 'day', tripNames: 'day' })
+  await before.open()
+  await before.table('tripNames').put({ day: '2026-12-05', name: 'With Lena' })
+  const long = 'z'.repeat(498)
+  await before.table('dayNotes').bulkPut([
+    { day: '2026-12-01', mark: 'sick' },
+    { day: '2026-12-02', note: 'Soup from Lena', mark: 'sick' },
+    { day: '2026-12-03', note: 'A day off sick, at home', mark: 'sick' },
+    { day: '2026-12-04', mood: 'great', mark: 'holiday' },
+    { day: '2026-12-05', note: long, mark: 'leave' },
+    { day: '2026-12-06', note: 'A walk', mood: 'good' },
+  ])
+  before.close()
+  await db.open()
+  expect(await db.dayNotes.toArray()).toEqual([
+    { day: '2026-12-01', note: 'Sick' },
+    { day: '2026-12-02', note: 'Sick. Soup from Lena' },
+    { day: '2026-12-03', note: 'Sick. A day off sick, at home' },
+    { day: '2026-12-04', note: 'Holiday', mood: 'great' },
+    // A longer note than anyone can write would not come back from a backup.
+    { day: '2026-12-05', note: long },
+    { day: '2026-12-06', note: 'A walk', mood: 'good' },
+  ])
+  expect((await readEntries()).tripDays).toEqual([{ day: '2026-12-05', name: 'With Lena' }])
 })
 
 it('keeps everything else when the table of hidden days goes, which the version of 23 December had', async () => {
@@ -277,6 +331,7 @@ it('keeps everything else when the table of hidden days goes, which the version 
   await before.table('files').put({ name: 'location.txt', kind: 'location', found: '1 save', problems: [], loadedAt: 1 })
   await before.table('spotNames').put({ id: 'office', lat: 38.72, lon: -9.14, name: 'Office', kind: 'work' })
   await before.table('dayNotes').put({ day: '2026-12-16', note: 'A walk' })
+  await before.table('tripNames').put({ day: '2026-12-16', name: 'With Lena' })
   await before.table('hidden').put({ id: '38.7,-9.1', kind: 'area', lat: 38.72, lon: -9.14 })
   before.close()
   await db.open()
@@ -284,5 +339,5 @@ it('keeps everything else when the table of hidden days goes, which the version 
   expect(await storedScreen()).toEqual(hours)
   expect(await db.days.toArray()).toEqual([{ date: '2026-12-16', steps: 5321 }])
   expect(await Promise.all([db.points.count(), db.files.count()])).toEqual([1, 1])
-  expect(await readEntries()).toEqual({ areaNames: [], spotNames: [{ id: 'office', lat: 38.72, lon: -9.14, name: 'Office', kind: 'work' }], dayNotes: [{ day: '2026-12-16', note: 'A walk' }], tripNames: [] })
+  expect(await readEntries()).toEqual({ areaNames: [], spotNames: [{ id: 'office', lat: 38.72, lon: -9.14, name: 'Office', kind: 'work' }], dayNotes: [{ day: '2026-12-16', note: 'A walk' }], tripDays: [{ day: '2026-12-16', name: 'With Lena' }] })
 })

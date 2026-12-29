@@ -4,10 +4,11 @@ import type { DayKey } from '../data/types'
 import type { Model } from '../model'
 import { formatCount, formatDuration, formatSpan, listed } from '../ui/format'
 import { shortName } from './areas'
-import { lengthOf, startOf, type Save, type Trip } from './cities'
+import { startOf, type Save } from './cities'
 import { median, PHOTO_GAP } from './daily'
 import type { DiaryDay } from './diary'
 import { momentsOf, type Night } from './moments'
+import { lengthOf, type Trip } from './trips'
 
 /**
  * What made a day different. There is one rule for every kind of data: when was it last like this? The app goes back day

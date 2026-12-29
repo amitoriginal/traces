@@ -1,17 +1,17 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { chooseHome, db, deleteEverything, loadFiles, markDay, nameArea, nameSpot, nameTrip, readEntries, readHome, readLoaded, readStored, writeNote } from '../src/data/db'
+import { chooseHome, db, deleteEverything, loadFiles, nameArea, nameSpot, nameTrip, readEntries, readHome, readLoaded, readStored, setMood, writeNote } from '../src/data/db'
 import { toBackupText } from '../src/data/entries'
 import type { Entries } from '../src/data/types'
 
 const file = (name: string, text: string, lastModified = 1000) => new File([text], name, { lastModified })
-const NONE: Entries = { areaNames: [], spotNames: [], dayNotes: [], tripNames: [] }
+const NONE: Entries = { areaNames: [], spotNames: [], dayNotes: [], tripDays: [] }
 const ALL: Entries = {
   home: { lat: 48.2, lon: 16.37 },
   areaNames: [{ id: '47.1,15.4', lat: 47.07, lon: 15.44, name: 'Grandma' }],
   spotNames: [{ id: 'a', lat: 48.2, lon: 16.37, name: 'Flat', kind: 'home' }],
-  dayNotes: [{ day: '2026-12-10', note: 'Ice skating', mark: 'holiday' }],
-  tripNames: [{ day: '2026-11-13', name: 'Graz' }],
+  dayNotes: [{ day: '2026-12-10', note: 'Ice skating', mood: 'great' }],
+  tripDays: [{ day: '2026-11-13', name: 'Graz' }],
 }
 
 beforeEach(deleteEverything)
@@ -26,15 +26,15 @@ describe('a backup in the folder', () => {
     expect(await readEntries()).toEqual(ALL)
     expect(await readStored()).toMatchObject({ changedAt: '2026-12-17T08:00:00Z', backupAt: '2026-12-17T08:00:00Z' })
     // The next one is newer and has no home city any more.
-    await loadFiles([file('backup.json', toBackupText({ ...NONE, tripNames: ALL.tripNames }, '2026-12-18T08:00:00Z'), 2000)])
-    expect(await readEntries()).toEqual({ ...NONE, tripNames: ALL.tripNames })
+    await loadFiles([file('backup.json', toBackupText({ ...NONE, tripDays: ALL.tripDays }, '2026-12-18T08:00:00Z'), 2000)])
+    expect(await readEntries()).toEqual({ ...NONE, tripDays: ALL.tripDays })
     expect(await readHome()).toBeUndefined()
   })
 
   it('never takes the place of anything that was entered since, whatever it was', async () => {
     const enter: Record<string, () => Promise<unknown>> = {
       note: () => writeNote('2026-12-16', 'New'),
-      mark: () => markDay('2026-12-16', 'sick'),
+      mood: () => setMood('2026-12-16', 'low'),
       place: () => nameSpot({ id: 'x', lat: 48.23, lon: 16.41 }, 'Office', 'work'),
       area: () => nameArea({ id: 'y', lat: 47.07, lon: 15.44 }, 'New town'),
       trip: () => nameTrip({ from: '2026-11-13', to: '2026-11-14' }, 'New trip'),
@@ -80,14 +80,32 @@ describe('storing', () => {
   })
 })
 
-it('joins a note with the mark that the other side has for the same day', async () => {
+it('joins a note with the mood that the other side has for the same day', async () => {
   const from = (...dayNotes: Entries['dayNotes']) => [file('backup.json', toBackupText({ ...NONE, dayNotes }, '2026-12-17T08:00:00Z'))]
-  await markDay('2026-12-16', 'sick')
+  await setMood('2026-12-16', 'low')
   await writeNote('2026-12-15', 'Written here')
-  await loadFiles(from({ day: '2026-12-16', note: 'Fever, stayed in bed' }, { day: '2026-12-15', note: 'Written there', mark: 'leave' }))
+  await loadFiles(from({ day: '2026-12-16', note: 'Fever, stayed in bed' }, { day: '2026-12-15', note: 'Written there', mood: 'good' }))
   const { dayNotes } = await readEntries()
   // Of two notes for one day the later one counts.
-  expect(dayNotes).toEqual([{ day: '2026-12-15', note: 'Written here', mark: 'leave' }, { day: '2026-12-16', note: 'Fever, stayed in bed', mark: 'sick' }])
+  expect(dayNotes).toEqual([{ day: '2026-12-15', note: 'Written here', mood: 'good' }, { day: '2026-12-16', note: 'Fever, stayed in bed', mood: 'low' }])
+})
+
+it('keeps both when one side has a note and the other only the mark that a day could have', async () => {
+  const from = (savedAt: string, ...days: object[]) => [file('backup.json', JSON.stringify({ backup: 'Traces', version: 2, savedAt, days }))]
+  const noteOf = async () => (await readEntries()).dayNotes.map(d => d.note)
+  // The mark is the later one, and then the earlier one.
+  for (const savedAt of ['2099-01-01T08:00:00Z', '2020-01-01T08:00:00Z']) {
+    await deleteEverything()
+    await writeNote('2026-12-16', 'Fever, stayed in bed')
+    await loadFiles(from(savedAt, { day: '2026-12-16', mark: 'sick' }))
+    expect(await noteOf()).toEqual(['Sick. Fever, stayed in bed'])
+    await deleteEverything()
+    await writeNote('2026-12-16', 'Sick')
+    await loadFiles(from(savedAt, { day: '2026-12-16', note: 'Fever, stayed in bed' }))
+    expect(await noteOf()).toEqual(['Sick. Fever, stayed in bed'])
+  }
+  await loadFiles(from('2099-01-02T08:00:00Z', { day: '2026-12-16', note: 'Fever, stayed in bed', mark: 'sick' }), { again: true })
+  expect(await noteOf()).toEqual(['Sick. Fever, stayed in bed'])
 })
 
 it('keeps the kind of a place that the other side only knows by its name', async () => {

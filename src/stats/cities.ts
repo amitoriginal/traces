@@ -1,6 +1,6 @@
 import { addDays, DAY_MINUTES, daysBetween, isWeekend, weekStart } from '../data/dates'
 import { distanceKm } from '../data/parse'
-import type { DayKey, PlaceKind, PlacePoint, TripName } from '../data/types'
+import type { DayKey, PlaceKind, PlacePoint } from '../data/types'
 import { AREA_KM, type Area } from './areas'
 import { minuteOf } from './day'
 import { median, photoSeries, type DayValue, type Period } from './daily'
@@ -303,37 +303,4 @@ export function everydayAt(areaOfDay: Map<DayKey, string>, today: string[]): (da
     }
     return found.get(month)!
   }
-}
-
-/** The days after which the night was spent in a city of everyday life: the last save of a day and the first of the next say so. */
-export const nightsAtHome = (saves: Save[], everydayOn: (day: DayKey) => Set<string>) =>
-  new Set(saves.flatMap((save, i) => {
-    const next = saves[i + 1]
-    return next && next.day !== save.day && everydayOn(save.day).has(save.area) && everydayOn(next.day).has(next.area) ? [save.day] : []
-  }))
-
-/** Days in a row spent away from both main cities, and the name the person gave them. */
-export interface Trip { from: DayKey; to: DayKey; name?: string }
-
-/** How many days a trip has. */
-export const lengthOf = ({ from, to }: Trip) => daysBetween(from, to) + 1
-
-/**
- * Every trip: days in a row whose place lies outside home and the other main city. A day without any save ends a trip,
- * because nobody knows where it was spent, and so does a night at home between two outings. A name belongs to the trip
- * that contains its day, and the oldest one counts when two trips have grown into one.
- */
-export function tripsOf(areaOfDay: Map<DayKey, string>, everydayOn: (day: DayKey) => Set<string>, names: TripName[], atHome = new Set<DayKey>()): Trip[] {
-  const trips: Trip[] = []
-  const away = [...areaOfDay].filter(([day, area]) => !everydayOn(day).has(area)).map(([day]) => day).sort()
-  for (const day of away) {
-    const last = trips.at(-1)
-    if (last && addDays(last.to, 1) === day && !atHome.has(last.to)) last.to = day
-    else trips.push({ from: day, to: day })
-  }
-  const oldestFirst = [...names].sort((a, b) => a.day.localeCompare(b.day))
-  return trips.map(t => {
-    const name = oldestFirst.find(n => n.day >= t.from && n.day <= t.to)?.name
-    return name ? { ...t, name } : t
-  })
 }

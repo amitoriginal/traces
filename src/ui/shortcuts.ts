@@ -1,4 +1,4 @@
-import { isIsoDate } from '../data/dates'
+import { isIsoDate, startOfDay } from '../data/dates'
 import type { DayKey } from '../data/types'
 
 /**
@@ -38,7 +38,7 @@ export const RUNS: { who: string; shortcuts: { name: string; when: string }[] }[
       { name: 'Save calendar', when: 'Every evening, if you use the calendar' },
     ],
   },
-  { who: 'Traces runs this one', shortcuts: [{ name: SHOW_PHOTOS, when: 'When you tap its button on a day or a trip' }] },
+  { who: 'Traces runs this one', shortcuts: [{ name: SHOW_PHOTOS, when: 'When you tap the number of photos on a day or a trip' }] },
 ]
 
 /**
@@ -50,6 +50,9 @@ export function runShortcut(name: string, day?: string) {
   const input = day ? `&input=text&text=${encodeURIComponent(day)}` : ''
   return `shortcuts://run-shortcut?name=${encodeURIComponent(name)}${input}`
 }
+
+/** What the number of photos on a day or a trip opens: the Photos app, at the first photo from that day on. */
+export const showPhotos = (from: DayKey, what: 'day' | 'trip') => ({ href: runShortcut(SHOW_PHOTOS, startOfDay(from)), says: `Open Photos at this ${what}` })
 
 /**
  * A link that opens a shortcut without running it, to see whether it still runs by itself

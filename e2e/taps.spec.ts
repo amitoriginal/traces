@@ -36,9 +36,7 @@ test('the diary is searched and goes to a month', async ({ app, page }) => {
   for (const row of await page.locator('.day-row').all()) await expect(row).toContainText(/project/i)
 })
 
-test('a mark, the name of a trip and names of places are kept', async ({ app, page }) => {
-  await app.tab('Day')
-  await page.getByLabel('Mark the day').selectOption('sick')
+test('the name of a trip and names of places are kept', async ({ app, page }) => {
   await app.tab('Diary')
   await app.button('Trips').tap()
   await page.locator('main .card .list .plain-row').first().tap()
@@ -48,7 +46,7 @@ test('a mark, the name of a trip and names of places are kept', async ({ app, pa
   await app.button('Save').tap()
   await expect(page.locator('.trip-title h2')).toHaveText('With Lena')
   await app.tab('Map')
-  await page.getByRole('button', { name: /^Name (it|them)$/ }).tap()
+  await app.row('Places without a name').tap()
   const place = page.locator('.day-picker .day-title')
   await expect(place).toContainText('1 of')
   // Nobody types a name in a third of a second. A tap so soon would still count as one on the page before.
@@ -57,14 +55,94 @@ test('a mark, the name of a trip and names of places are kept', async ({ app, pa
   await app.button('Save').tap()
   await expect(place).toContainText('2 of')
   await page.reload()
-  await app.tab('Day')
-  await expect(page.getByLabel('Mark the day')).toHaveValue('sick')
   // The diary was left with the trip open.
   await app.tab('Diary', 'Trip')
   await expect(page.locator('.trip-title h2')).toHaveText('With Lena')
   await app.dataPage('Names and notes')
-  // One of the marked days, the note and a place come from the backup in the folder.
-  await expect(page.locator('main')).toContainText('2 place names, your home city, 1 note, 2 marked days and 1 trip name')
+  // A place and both notes come from the backup in the folder. One of them was the mark of a day once.
+  await expect(page.locator('main')).toContainText('2 place names, your home city, 2 notes and 1 trip name')
+})
+
+test('a trip gets another first and last day, and its page stays with it', async ({ app, page }) => {
+  await app.tab('Diary')
+  await app.button('Trips').tap()
+  await page.locator('main .card .list .plain-row').first().tap()
+  const [days, name] = [page.locator('.day-picker .day-title'), page.locator('.trip-title h2')]
+  const [first, last] = [page.getByLabel('First day'), page.getByLabel('Last day')]
+  const [daysBefore, nameBefore] = [await days.textContent(), await name.textContent()]
+  await app.button('Change days').tap()
+  const [from, to] = [await first.inputValue(), await last.inputValue()]
+  const rows = await page.locator('.day-row').count()
+  // Neighbors in a menu are days in a row, so the one before and the one after are asked for by their place in it.
+  const beside = (menu: typeof first, by: number) => menu.evaluate((select, by) => (select as HTMLSelectElement).options[(select as HTMLSelectElement).selectedIndex + by]!.value, by)
+  const earlier = await beside(first, -1)
+  await first.selectOption(earlier)
+  await expect(days).not.toHaveText(daysBefore!)
+  await expect(first).toHaveValue(earlier)
+  // The trip still says where it went, and not that it was at home on its first day.
+  await expect(name).toHaveText(nameBefore!)
+  await expect(page.locator('.day-row')).toHaveCount(rows + 1)
+  // Now the day that the page was opened with is no longer part of it.
+  await first.selectOption(to)
+  await expect(page.locator('.day-row')).toHaveCount(1)
+  await expect(app.title).toHaveText('Trip')
+  await expect(last).toHaveValue(to)
+  await page.waitForTimeout(400)
+  await app.button('Done').tap()
+  await expect(first).toBeHidden()
+  await page.reload()
+  await expect(app.title).toHaveText('Trip')
+  await expect(page.locator('.day-row')).toHaveCount(1)
+  await app.button('Change days').tap()
+  await first.selectOption(from)
+  await expect(days).toHaveText(daysBefore!)
+  await expect(page.locator('.day-row')).toHaveCount(rows)
+  await app.dataPage('Names and notes')
+  await expect(page.locator('main')).toContainText(/\d+ chosen trip days/)
+})
+
+test('a key that is held down leaves no other trip behind', async ({ app, page, browserName }) => {
+  test.skip(browserName !== 'chromium', "In Safari's engine, the keys open the menu.")
+  const trips = page.locator('main .card .list .plain-row')
+  await app.tab('Diary')
+  await app.button('Trips').tap()
+  await expect(trips.first()).toBeVisible()
+  const count = await trips.count()
+  await trips.first().tap()
+  await app.button('Change days').tap()
+  const first = page.getByLabel('First day')
+  const before = await first.inputValue()
+  await first.focus()
+  for (const key of ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown']) await page.keyboard.press(key)
+  await page.waitForTimeout(600)
+  // The menu goes on working, and takes back whatever came out of that.
+  await first.selectOption(before)
+  await expect(first).toHaveValue(before)
+  await page.waitForTimeout(600)
+  await app.button('Back').tap()
+  await expect(trips).toHaveCount(count)
+})
+
+test('the number of photos opens Photos, on a trip and on a day that has some', async ({ app, page }) => {
+  const link = (what: string) => page.getByRole('link', { name: `Open Photos at this ${what}` })
+  const runs = (day: string) => `shortcuts://run-shortcut?name=Show%20photos&input=text&text=${day}T00%3A00%3A00%2B01%3A00`
+  // A day without photos has nothing to open.
+  await app.tab('Day')
+  await expect(page.locator('.facts')).toBeVisible()
+  await expect(link('day')).toHaveCount(0)
+  await app.tab('Diary')
+  await app.button('Trips').tap()
+  await page.locator('main .card .list .plain-row').filter({ hasText: 'Vienna' }).tap()
+  await expect(link('trip')).toHaveAttribute('href', runs('2026-02-19'))
+  // The number above the words belongs to it.
+  const isOnNumber = () => page.locator('.facts > div').filter({ hasText: 'photos' }).locator('dd').evaluate(number => {
+    const { left, top, height } = number.getBoundingClientRect()
+    return document.elementFromPoint(left + 4, top + height / 2)?.closest('a')?.getAttribute('aria-label')
+  })
+  await link('trip').scrollIntoViewIfNeeded()
+  expect(await isOnNumber()).toBe('Open Photos at this trip')
+  await page.locator('.day-row').first().tap()
+  await expect(link('day')).toHaveAttribute('href', runs('2026-02-19'))
 })
 
 test('another city can be home, and glass can be solid', async ({ app, page }) => {

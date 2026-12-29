@@ -38,7 +38,7 @@ test('a place that is only called by its kind has no name any more once the kind
 
 test('in the row of places, a name that was tapped wins over one that was only typed', async ({ app, page }) => {
   await app.tab('Map')
-  await page.getByRole('button', { name: /^Name (them|it)$/ }).tap()
+  await app.row('Places without a name').tap()
   const form = page.locator('.name-form')
   const picked = form.getByRole('group', { name: 'Used for other places' }).getByRole('button').first()
   const name = await picked.innerText()
@@ -73,7 +73,7 @@ test('of two tapped names that could not be stored, the last one is what counts 
   await page.locator('.name-form').getByLabel('Name', { exact: true }).fill('Rowing club')
   await page.locator('.name-form').getByRole('button', { name: 'Save' }).tap()
   await app.tab('Map')
-  await page.getByRole('button', { name: /^Name (them|it)$/ }).tap()
+  await app.row('Places without a name').tap()
   const form = page.locator('.name-form'), field = form.getByLabel('Name', { exact: true })
   const known = form.getByRole('group', { name: 'Used for other places' }).getByRole('button')
   const [first, last] = [await known.nth(0).innerText(), await known.nth(1).innerText()]
@@ -131,7 +131,7 @@ const putAway = (page: Page) => page.evaluate(() => {
 
 test('a name that is typed in the row of places is kept when the app is put away', async ({ app, page }) => {
   await app.tab('Map')
-  await page.getByRole('button', { name: /^Name (them|it)$/ }).tap()
+  await app.row('Places without a name').tap()
   await page.locator('.name-form').getByLabel('Name').fill('Rowing club')
   await putAway(page)
   await expect(page.locator('.stage-panel h2')).toHaveText('Rowing club')
@@ -139,7 +139,7 @@ test('a name that is typed in the row of places is kept when the app is put away
 
 test('a name that could not be stored says so, and is stored on the way to the next place', async ({ app, page }) => {
   await app.tab('Map')
-  await page.getByRole('button', { name: /^Name (them|it)$/ }).tap()
+  await app.row('Places without a name').tap()
   const form = page.locator('.name-form')
   await form.getByLabel('Name').fill('Rowing club')
   await refuse(page, true)

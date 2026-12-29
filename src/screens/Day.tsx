@@ -1,8 +1,8 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react'
-import { DAY_MINUTES, formatClock, formatDay, startOfDay } from '../data/dates'
-import { markDay, nameTrip, writeNote } from '../data/db'
-import { kindBeside, MARK_NAMES, MARKS } from '../data/entries'
-import type { DayKey, DayMark } from '../data/types'
+import { DAY_MINUTES, formatClock, formatDay } from '../data/dates'
+import { nameTrip, writeNote } from '../data/db'
+import { kindBeside } from '../data/entries'
+import type { DayKey } from '../data/types'
 import type { Model } from '../model'
 import { lastSeen, tellDay, type DayStory, type Entry, type EntryKind } from '../stats/day'
 import { tripTitle } from '../stats/diary'
@@ -10,17 +10,17 @@ import type { Special } from '../stats/special'
 import type { Spot } from '../stats/spots'
 import { Calendar } from '../ui/Calendar'
 import { Star } from '../ui/DayRow'
-import { formatCount, formatDuration, formatKm, formatTimes, formatTripDays } from '../ui/format'
+import { factsOf, formatCount, formatDuration, formatKm, formatTimes, formatTripDays } from '../ui/format'
 import { glideTo } from '../ui/glide'
 import { useKept } from '../ui/kept'
 import { DayMap } from '../ui/Maps'
-import { Face, MoodRow } from '../ui/Mood'
-import { NameForm, NoteForm } from '../ui/NameForm'
+import { Face, MoodPicker } from '../ui/Mood'
+import { NameButton, NameForm, NoteForm } from '../ui/NameForm'
 import { OnThisDay } from '../ui/OnThisDay'
 import { OpenStop, useOpenStop } from '../ui/OpenStop'
-import { Arrow, Chevron, Facts, Hours, Select } from '../ui/parts'
+import { Arrow, Chevron, Facts, Hours } from '../ui/parts'
 import { Replay, useReplay } from '../ui/Replay'
-import { runShortcut, SHOW_PHOTOS } from '../ui/shortcuts'
+import { showPhotos } from '../ui/shortcuts'
 import { SpotForm } from '../ui/SpotForm'
 import { Stage } from '../ui/Stage'
 
@@ -29,7 +29,6 @@ const PLAY_STEP = 10
 /** Of more things that made a day different, only the most special ones are named. */
 const MOST_SPECIAL = 3
 const percent = (minutes: number) => `${(minutes / DAY_MINUTES) * 100}%`
-const MARK_OPTIONS: [string, string][] = [['', 'None'], ...MARKS.map((m): [string, string] => [m, MARK_NAMES[m]])]
 
 /** The whole day at a glance: one row each for sleep, places, meetings and screen time. */
 function Lanes({ story, minute }: { story: DayStory; minute: number }) {
@@ -50,21 +49,20 @@ function Lanes({ story, minute }: { story: DayStory; minute: number }) {
 }
 
 /** The day in numbers, and the way to its photos. Nothing at all for a day without either. */
-function DayFacts({ story, withPhotos }: { story: DayStory; withPhotos: boolean }) {
+function DayFacts({ story, isSample }: { story: DayStory; isSample: boolean }) {
   const { record, screenSeconds, weather, photos } = story
-  const facts = [
+  const facts = factsOf([
     record?.steps !== undefined && [formatCount(record.steps), record.inProgress ? 'steps so far' : 'steps'],
     record?.distanceKm !== undefined && [formatKm(record.distanceKm), 'on foot'],
     screenSeconds !== undefined && [formatDuration(screenSeconds), 'on screen'],
-    photos > 0 && [formatCount(photos), photos === 1 ? 'photo' : 'photos'],
+    photos > 0 && [formatCount(photos), photos === 1 ? 'photo' : 'photos', isSample ? undefined : showPhotos(story.day, 'day')],
     weather !== undefined && [weather, 'weather'],
-  ].filter(f => f !== false)
-  if (!facts.length && !story.allDay.length && !withPhotos) return null
+  ])
+  if (!facts.length && !story.allDay.length) return null
   return (
     <section className="card">
       {facts.length > 0 && <Facts facts={facts} />}
       {story.allDay.length > 0 && <p className="card-note">All day: {story.allDay.join(', ')}</p>}
-      {withPhotos && <a className="button wide" href={runShortcut(SHOW_PHOTOS, startOfDay(story.day))}>Open Photos at this day</a>}
     </section>
   )
 }
@@ -82,7 +80,7 @@ function Different({ specials }: { specials: Special[] }) {
   )
 }
 
-/** What the person said about this day: how it was, what they wrote and how they marked it. And the trip it belongs to. */
+/** What the person said about this day: how it was and what they wrote. And the trip it belongs to. */
 function DayNotes({ model, day, onTrip }: { model: Model; day: DayKey; onTrip: (day: DayKey) => void }) {
   const own = model.notes.get(day)
   const trip = model.tripOf(day)
@@ -92,25 +90,21 @@ function DayNotes({ model, day, onTrip }: { model: Model; day: DayKey; onTrip: (
   if (!editable && !own && !trip) return null
   return (
     <section className="card day-notes">
-      <div className="card-head"><h2>Notes</h2></div>
-      {editable ? <MoodRow day={day} mood={own?.mood} /> : own?.mood && <p className="mood split"><span>Mood</span><Face mood={own.mood} named /></p>}
+      <div className="card-head">
+        <h2>Notes</h2>
+        {editable ? <MoodPicker day={day} mood={own?.mood} /> : own?.mood && <Face mood={own.mood} named />}
+      </div>
       {writing ? <NoteForm current={own?.note ?? ''} onSave={note => writeNote(day, note)} onDone={() => setWriting(false)} /> : (
         <>
           {own?.note && <p className="day-note">{own.note}</p>}
           {editable && <button className="text-button" onClick={() => setWriting(true)}>{own?.note ? 'Edit the note' : 'Add a note'}</button>}
         </>
       )}
-      {editable ? (
-        <div className="split mark">
-          <span>Mark the day</span>
-          <Select label="Mark the day" options={MARK_OPTIONS} value={own?.mark ?? ''} onChange={v => markDay(day, (v || undefined) as DayMark | undefined)} />
-        </div>
-      ) : own?.mark && <p className="split mark"><span>Marked as</span><b>{MARK_NAMES[own.mark]}</b></p>}
       {trip && (
         <div className="trip">
           <div className="split">
             <span><b>{tripTitle(trip, model)}</b><small className="small">{trip.from === trip.to ? 'A trip of one day' : `Trip, ${formatTripDays(trip)}`}</small></span>
-            {editable && !naming && <button className="text-button" onClick={() => setNaming(true)}>{trip.name ? 'Rename' : 'Name this trip'}</button>}
+            {editable && !naming && <NameButton what="trip" named={Boolean(trip.name)} onClick={() => setNaming(true)} />}
           </div>
           {naming && <NameForm current={trip.name ?? ''} placeholder="Paris, March" label="Name of the trip" onSave={name => nameTrip(trip, name)} onDone={() => setNaming(false)} />}
           {trip.from !== trip.to && <button className="text-button" onClick={() => onTrip(day)}>See the whole trip</button>}
@@ -135,11 +129,14 @@ function Row({ entry, spots, later, onChoose, naming, onName, canName }: {
       <time>{formatClock(entry.minute)}</time>
       <i style={{ background: KIND_COLORS[entry.kind] }} />
       <div>
-        <button className="plain-row" onClick={onChoose}>
-          <h3>{entry.title}</h3>
-          <span className="small">{[entry.until !== undefined && `until ${formatClock(entry.until)}`, entry.kind === 'stop' && entry.spot && kindBeside(entry.spot), entry.detail].filter(Boolean).join(' · ')}</span>
-        </button>
-        {canName && entry.spot && !naming && <button className="text-button" onClick={() => onName(true)}>{entry.spot.named ? 'Rename' : 'Name this place'}</button>}
+        {/* The pencil stands beside a name, and the words below a place that has none. */}
+        <div className={entry.spot?.named ? 'split' : undefined}>
+          <button className="plain-row" onClick={onChoose}>
+            <h3>{entry.title}</h3>
+            <span className="small">{[entry.until !== undefined && `until ${formatClock(entry.until)}`, entry.kind === 'stop' && entry.spot && kindBeside(entry.spot), entry.detail].filter(Boolean).join(' · ')}</span>
+          </button>
+          {canName && entry.spot && !naming && <NameButton what="place" named={entry.spot.named} onClick={() => onName(true)} />}
+        </div>
         {naming && entry.spot && <SpotForm spot={entry.spot} spots={spots} onDone={() => onName(false)} />}
       </div>
     </li>
@@ -227,7 +224,7 @@ export function Day({ model, day, today, onDay, onOpen, onTrip, notes }: {
       {!hasAnything && <DayNotes key={`notes of ${day}`} model={model} day={day} onTrip={onTrip} />}
       {hasAnything && (
         <>
-          <DayFacts story={story} withPhotos={!data.isSample} />
+          <DayFacts story={story} isSample={data.isSample} />
           <Different specials={specials} />
           <DayNotes key={`notes of ${day}`} model={model} day={day} onTrip={onTrip} />
 

@@ -1,6 +1,6 @@
 import { counted, listed } from '../ui/format'
 import { isIsoDate } from './dates'
-import type { AreaName, Backup, DayKey, DayMark, DayNote, Entries, Mood, PlaceKind, TripName } from './types'
+import type { AreaName, Backup, DayKey, DayNote, Entries, Mood, PlaceKind, TripDay, TripPart } from './types'
 
 /** Written into every backup, so a file from another app is never taken for one. */
 const MARKER = 'Traces'
@@ -10,9 +10,10 @@ const OLD_MARKERS = ['My Dashboard']
  * Raise it when a backup can hold something new. An older version of the app then asks for an update, because it would save its
  * next backup without that. `READER` in `parse.ts` goes up too, so the app reads the refused backup once it is updated.
  */
-const VERSION = 2
-/** Backups can hold moods since this version. */
+const VERSION = 3
+/** Backups can hold moods since the first of these versions, and the chosen days of trips since the second. */
 const MOODS_SINCE = 2
+const TRIP_DAYS_SINCE = 3
 export const NAME_LENGTH = 60
 export const NOTE_LENGTH = 500
 
@@ -34,30 +35,51 @@ export function nameWithKind(name: string, before: PlaceKind | undefined, after:
 export const kindBeside = ({ name, kind }: { name: string; kind?: PlaceKind }) =>
   kind && KIND_NAMES[kind].toLowerCase() !== name.toLowerCase() ? KIND_NAMES[kind] : undefined
 
-export const MARK_NAMES: Record<DayMark, string> = { holiday: 'Holiday', leave: 'Leave', sick: 'Sick' }
-export const MARKS = Object.keys(MARK_NAMES) as DayMark[]
-
 /** The moods from the best to the worst, as every screen shows them. Their names are for the search and for screen readers. */
 export const MOOD_NAMES: Record<Mood, string> = { great: 'Great', good: 'Good', okay: 'Okay', low: 'Low', bad: 'Bad' }
 export const MOODS = Object.keys(MOOD_NAMES) as Mood[]
+const TRIP_PARTS: TripPart[] = ['first', 'later', 'none']
 
 /** What someone can say about a day, and how one of each is called. Whatever else is added here also counts in a backup. */
-const SAID: Record<keyof Omit<DayNote, 'day'>, string> = { note: 'note', mood: 'mood', mark: 'marked day' }
-const SAYINGS = Object.keys(SAID) as (keyof typeof SAID)[]
+const SAID: Record<keyof Omit<DayNote, 'day'>, string> = { note: 'note', mood: 'mood' }
+/** The same for the days of trips. */
+const SAID_OF_TRIPS: Record<keyof Omit<TripDay, 'day'>, string> = { name: 'trip name', part: 'chosen trip day' }
 /** How many days have each of them. */
-const countSaid = (e: Entries) => SAYINGS.map(key => ({ what: SAID[key], count: e.dayNotes.filter(d => d[key]).length }))
+const countSaid = <T extends object>(days: T[], said: Partial<Record<keyof T, string>>) =>
+  Object.entries(said).map(([key, what]) => ({ what: what as string, count: days.filter(d => d[key as keyof T]).length }))
+const countDays = (e: Entries) => [...countSaid(e.dayNotes, SAID), ...countSaid(e.tripDays, SAID_OF_TRIPS)]
 
 /** A day with what was really said about it, or nothing at all when nothing was, or everything was taken back. */
-export function dayWith(day: DayKey, said: Partial<DayNote>): DayNote | undefined {
-  const left = SAYINGS.filter(key => said[key]).map(key => [key, said[key]])
-  return left.length ? { day, ...Object.fromEntries(left) } : undefined
+export function dayWith<T extends { day: DayKey }>(day: DayKey, said: Partial<T>): T | undefined {
+  const left = Object.entries(said).filter(([key, value]) => key !== 'day' && value)
+  return left.length ? { day, ...Object.fromEntries(left) } as T : undefined
 }
 
-export const noEntries = (): Entries => ({ areaNames: [], spotNames: [], dayNotes: [], tripNames: [] })
+/** Until 29 December 2026 a day could also be marked as one of these. */
+export const SICK = 'Sick'
+const OLD_MARKS = ['Holiday', 'Leave', SICK]
+/** Whether a note is nothing but the word of a mark. */
+export const isMark = (note: string | undefined) => note !== undefined && OLD_MARKS.includes(note)
+/** The note of a day that was marked. It begins with that word, so the search still finds the day. Only a full note stays as it is. */
+export function noteWithMark(note: string | undefined, mark: unknown) {
+  const word = OLD_MARKS.find(w => w.toLowerCase() === mark)
+  if (!word || (note && new RegExp(`^${word}\\b`, 'i').test(note))) return note
+  const both = note ? `${word}. ${note}` : word
+  return both.length > NOTE_LENGTH ? note : both
+}
 
-/** Each name, note, mood and mark counts once, and so does the home city. */
+/** Of two notes for one day the second one counts. The word of a mark takes no note's place, but goes in front of it. */
+export function joinNotes(first: string | undefined, second: string | undefined) {
+  if (first && isMark(second)) return isMark(first) ? second : noteWithMark(first, second!.toLowerCase())
+  if (second && isMark(first)) return noteWithMark(second, first!.toLowerCase())
+  return second ?? first
+}
+
+export const noEntries = (): Entries => ({ areaNames: [], spotNames: [], dayNotes: [], tripDays: [] })
+
+/** Each name, note and mood counts once, and so do the home city and each chosen day of a trip. */
 export const countEntries = (e: Entries) =>
-  e.spotNames.length + e.areaNames.length + (e.home ? 1 : 0) + e.tripNames.length + countSaid(e).reduce((sum, { count }) => sum + count, 0)
+  e.spotNames.length + e.areaNames.length + (e.home ? 1 : 0) + countDays(e).reduce((sum, { count }) => sum + count, 0)
 
 /** The entries in words, such as "4 place names, your home city and 2 notes". */
 export function describeEntries(e: Entries) {
@@ -65,14 +87,17 @@ export function describeEntries(e: Entries) {
     e.spotNames.length > 0 && counted(e.spotNames.length, 'place name'),
     e.areaNames.length > 0 && counted(e.areaNames.length, 'area name'),
     e.home && 'your home city',
-    ...countSaid(e).map(({ what, count }) => count > 0 && counted(count, what)),
-    e.tripNames.length > 0 && counted(e.tripNames.length, 'trip name'),
+    ...countDays(e).map(({ what, count }) => count > 0 && counted(count, what)),
   ].filter(t => typeof t === 'string'))
 }
 
-/** The moods that a backup knows nothing about, because it is older than they are. That it has none doesn't take them away. */
-export const moodsBesides = (backup: Backup, here: Entries): Entries =>
-  ({ ...noEntries(), dayNotes: backup.version < MOODS_SINCE ? here.dayNotes.filter(d => d.mood).map(({ day, mood }) => ({ day, mood })) : [] })
+/** What a backup knows nothing about, because it is older than moods or chosen trip days are. That it has none takes none away. */
+export const unknownTo = ({ version }: Backup, here: Entries): Entries => ({
+  ...noEntries(),
+  dayNotes: version < MOODS_SINCE ? here.dayNotes.filter(d => d.mood).map(({ day, mood }) => ({ day, mood })) : [],
+  // The name of a trip moves when its first day is taken out, so it stays with the day that it moved to.
+  tripDays: version < TRIP_DAYS_SINCE ? here.tripDays.filter(d => d.part).map(({ day, part, name }) => ({ day, part, ...(name && part !== 'none' ? { name } : {}) })) : [],
+})
 
 /** The backup as a file. Plain JSON, so it can be read and checked in any text app. */
 export function toBackupText(e: Entries, savedAt: string) {
@@ -84,7 +109,7 @@ export function toBackupText(e: Entries, savedAt: string) {
     places: e.spotNames,
     areas: e.areaNames,
     days: e.dayNotes,
-    trips: e.tripNames,
+    trips: e.tripDays,
   }
   return `${JSON.stringify(backup, null, 1)}\n`
 }
@@ -105,11 +130,11 @@ function readName(v: unknown, withKind: boolean): AreaName | undefined {
 
 function readDay(v: unknown): DayNote | undefined {
   if (!isObject(v) || !isDay(v.day)) return undefined
-  return dayWith(v.day, { note: isText(v.note, NOTE_LENGTH) ? v.note.trim() : undefined, mood: oneOf(MOODS, v.mood), mark: oneOf(MARKS, v.mark) })
+  return dayWith<DayNote>(v.day, { note: noteWithMark(isText(v.note, NOTE_LENGTH) ? v.note.trim() : undefined, v.mark), mood: oneOf(MOODS, v.mood) })
 }
 
-const readTrip = (v: unknown): TripName | undefined =>
-  isObject(v) && isDay(v.day) && isText(v.name, NAME_LENGTH) ? { day: v.day, name: v.name.trim() } : undefined
+const readTrip = (v: unknown): TripDay | undefined =>
+  isObject(v) && isDay(v.day) ? dayWith<TripDay>(v.day, { name: isText(v.name, NAME_LENGTH) ? v.name.trim() : undefined, part: oneOf(TRIP_PARTS, v.part) }) : undefined
 
 /** Reads a backup. What cannot be read is counted and reported, never dropped without a word. */
 export function parseBackup(text: string): { backup?: Backup; problems: string[] } {
@@ -140,7 +165,7 @@ export function parseBackup(text: string): { backup?: Backup; problems: string[]
     spotNames: all(raw.places, v => readName(v, true)),
     areaNames: all(raw.areas, v => readName(v, false)),
     dayNotes: all(raw.days, readDay),
-    tripNames: all(raw.trips, readTrip),
+    tripDays: all(raw.trips, readTrip),
     // Backups from 23 and 24 December 2026 can also have `hidden`, for an option that is gone. It is left alone.
   }
   return { backup, problems: skipped ? [`${counted(skipped, 'entry', 'entries')} could not be read and ${skipped === 1 ? 'was' : 'were'} skipped.`] : [] }

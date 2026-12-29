@@ -2,16 +2,16 @@ import type { ReactNode } from 'react'
 import { formatDay } from '../data/dates'
 import type { DayKey } from '../data/types'
 import type { Model } from '../model'
-import type { Trip } from '../stats/cities'
 import { isMonth, type Calendar } from '../stats/daily'
 import { aboutTotal } from '../stats/diary'
 import type { Bubble } from '../stats/mapData'
+import type { Trip } from '../stats/trips'
 import { shorten, type Most, type PeriodStory } from '../stats/year'
 import { DayRow } from '../ui/DayRow'
-import { counted, formatCount, formatKm } from '../ui/format'
+import { counted, factsOf, formatCount, formatKm } from '../ui/format'
 import { MoodSummary } from '../ui/Mood'
 import { MoodDays } from '../ui/MoodDays'
-import { Card, Chevron, Facts, Head, MAP_LISTS, type MapList } from '../ui/parts'
+import { Card, Chevron, Facts, Head, MAP_LISTS, TitleRow, type MapList } from '../ui/parts'
 import { PlaceRows } from '../ui/PlaceRows'
 import { TripRows } from '../ui/TripRows'
 
@@ -40,7 +40,7 @@ const Few = (props: AllProps) => (props.all > FEW ? <OpensAll {...props} /> : <C
 function OpensAll({ title, all, note, onAll, children }: AllProps) {
   return (
     <section className="card">
-      <h2><button className="plain-row split title-row" onClick={onAll}><span>{title}</span>{' '}<span className="all"><small className="small">All {formatCount(all)}</small><Chevron to="right" /></span></button></h2>
+      <TitleRow says={`All ${formatCount(all)}`} onClick={onAll}>{title}</TitleRow>
       {children}
       {note && <p className="card-note">{note}</p>}
     </section>
@@ -59,12 +59,12 @@ const MostRow = ({ most: { what, much, day }, onDay }: { most: Most; onDay: (day
 /** What a year or a month adds up to, its moods, and the first few of its places, trips and highlights. */
 export function Recap({ model, range, story, places, title, note, onChoose, onDay, onTrip, onList }: RecapProps & { onList: (list: MapList) => void }) {
   const { steps, km, photos, away, length, trips, most, special, moods } = story
-  const facts = [
+  const facts = factsOf([
     steps && [formatCount(steps.value), aboutTotal('steps', steps, length)],
     km && [formatKm(km.value), aboutTotal('on foot', km, length)],
     photos > 0 && [formatCount(photos), photos === 1 ? 'photo' : 'photos'],
     away > 0 && [formatCount(away), away === 1 ? 'day away' : 'days away'],
-  ].filter(f => f !== undefined && f !== false)
+  ])
   const first = shorten(story, FEW)
 
   return (

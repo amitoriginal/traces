@@ -6,6 +6,7 @@ paths:
   - "src/ui/DayRow.tsx"
   - "src/ui/YearBars.tsx"
   - "src/stats/diary.ts"
+  - "src/stats/trips.ts"
   - "src/stats/moments.ts"
   - "src/stats/special.ts"
   - "src/stats/onThisDay.ts"
@@ -30,6 +31,9 @@ day different* and *On this day*.
   only speaks up when the end comes near, not while it stays near.
 - **Nothing dated after today counts.** A camera with a wrong clock dates photos years ahead. Such a trip had no days, and
   its page took the whole app away. Trips end today (`model.ts`), and so do the days at a place (`daysAt`).
+- **Trips are made in one place** (`src/stats/trips.ts`), and `model.ts` hands them on. Whoever needs a trip asks `model.trips` or
+  `tripOf`. A trip has no id: what is kept about it belongs to its days (`TripDay`), so a page finds its trip by any day of it.
+  Changing its days goes through `changeTrip`, which says what every day becomes, and `setTripDays`, which stores it.
 - **Hours come from real moments, places on the timeline from the clock on the phone** (`moment` and `minute` in
   `moments.ts`). They differ after a flight and when the clocks change.
 - **Names of months and weekdays are made once.** Asking the browser for each of thousands of days is slow.
@@ -57,15 +61,16 @@ day different* and *On this day*.
 - Everything that leads into the diary goes through `showTrip`, `showPlace` or `onOpen` in `src/App.tsx`, so a swipe leads
   back. A tap on the open Diary tab leaves a trip or a place first, and goes to the top after that.
 - The heading of a year or a month opens it on the Map (`onPeriod`). The rules for that are in [map.md](map.md).
-- **Moods are drawn in one place** (`src/ui/Mood.tsx`): the face, the row to choose one, and the bar with its numbers. Diary, trips, the days at a
-  place and the Map all use them. The colors stand in `:root` as `--mood-…`, and `tests/rules.test.ts` watches their contrast.
-  No screen writes a mood's name, so a `Face` that nothing around it names gets `named`, for screen readers.
+- **Moods are drawn in one place** (`src/ui/Mood.tsx`): the face, the one in the head of the Notes card that opens the others, and the
+  bar with its numbers. Diary, trips, the days at a place and the Map all use them. The colors stand in `:root` as `--mood-…`, and
+  `tests/rules.test.ts` watches their contrast. No screen writes a mood's name, and the Notes card not even the word Mood, so a `Face`
+  that nothing around it names gets `named`, for screen readers.
 - **`daysWithData` are the days that a file or the person knows, and `openDays` the ones that can be opened,** which go on up to today.
   `lastLoaded` is the newest day of the files, so a day after it can say that its files are missing.
-- A day's line stays short: areas, named places, numbers, and the note cut to a few lines. Of many names only four are
+- A day stays short: a line with its areas, one with its named places and numbers, and the note cut to a few lines. Of many names only four are
   listed, and the rest is counted.
 
 ## Check after a change
 
 Use the built app in Edge and in Safari's engine: open a day from deep in the list and come back, jump to an old month,
-go through the trips with the arrows, and open a place from the Map.
+go through the trips with the arrows, give one another first day and take that back, and open a place from the Map.

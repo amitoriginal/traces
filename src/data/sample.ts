@@ -185,8 +185,8 @@ export function makeSample(today: DayKey = toDayKey(new Date()), length = 420): 
     const kind = KINDS[name as SpotName]
     return { id: name, lat: city.lat + dLat, lon: city.lon + dLon, name, ...(kind ? { kind } : {}) }
   })
-  // A few notes, one marked day and one named trip, so every screen shows what they look like.
-  // A weekday spent at home all day is a day off, so the made-up person marked the newest one as leave.
+  // A few notes and one named trip, so every screen shows what they look like.
+  // A weekday spent at home all day is a day off, so the made-up person wrote that about the newest one.
   let dayOff = addDays(today, -2)
   for (let ago = 2; ago < 70; ago++) {
     const day = addDays(today, -ago)
@@ -196,11 +196,11 @@ export function makeSample(today: DayKey = toDayKey(new Date()), length = 420): 
       break
     }
   }
-  said.set(dayOff, { ...said.get(dayOff), day: dayOff, mark: 'leave', note: 'A day off, for a long weekend at home.' })
+  said.set(dayOff, { ...said.get(dayOff), day: dayOff, note: 'A day off, for a long weekend at home.' })
   // The app opens on the newest finished day, so there is a note and a mood on that one.
   const newest = addDays(today, -1)
   said.set(newest, { ...said.get(newest), day: newest, mood: 'good', note: 'Tried the new café by the market.' })
   const dayNotes = [...said.values()]
-  const tripNames = [{ day: addDays(today, -TRIPS[0]!.startsAgo + 1), name: 'Madrid, the conference' }]
-  return { isSample: true, days, points, screen, events, areaNames: [], spotNames, dayNotes, tripNames, home: HOME, savedAt: `${today}T16:00:00Z` }
+  const tripDays = [{ day: addDays(today, -TRIPS[0]!.startsAgo + 1), name: 'Madrid, the conference' }]
+  return { isSample: true, days, points, screen, events, areaNames: [], spotNames, dayNotes, tripDays, home: HOME, savedAt: `${today}T16:00:00Z` }
 }

@@ -56,6 +56,39 @@ const answerStreets = (page: Page, { style, piece = 0 }: { style?: Promise<void>
   return route.fulfill({ headers, contentType: 'application/x-protobuf', body: '' })
 })
 
+test('the streets are dark in dark mode, and the map service is asked for the same as in light mode', async ({ app, page }) => {
+  await answerStreets(page)
+  const asked = new Set<string>()
+  page.on('request', request => { if (request.url().includes('/styles/')) asked.add(request.url()) })
+  await app.open()
+  await app.load()
+  /** How light the middle of the map is, from 0 to 255. */
+  const light = async () => {
+    const { x, y, width, height } = (await page.locator('.map-canvas').boundingBox())!
+    const picture = await page.screenshot({ clip: { x: x + width * 0.1, y: y + height * 0.32, width: 4, height: 4 } })
+    return page.evaluate(async source => {
+      const image = Object.assign(new Image(), { src: source })
+      await image.decode()
+      const pen = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d')!
+      pen.drawImage(image, 0, 0, 1, 1)
+      return Math.max(...pen.getImageData(0, 0, 1, 1).data.slice(0, 3))
+    }, `data:image/png;base64,${picture.toString('base64')}`)
+  }
+  for (const [colorScheme, least, most] of [['light', 200, 255], ['dark', 5, 60], ['light', 200, 255]] as const) {
+    await page.emulateMedia({ colorScheme })
+    await app.tab('Map')
+    await expect(page.locator('.map.streets')).toBeVisible()
+    await expect.poll(light, colorScheme).toBeGreaterThanOrEqual(least)
+    await expect.poll(light, colorScheme).toBeLessThanOrEqual(most)
+  }
+  // On a light phone, the map is dark once Dark was chosen.
+  await app.dataPage('Settings')
+  await page.getByLabel('Light or dark', { exact: true }).selectOption('Dark')
+  await app.tab('Map')
+  await expect.poll(light).toBeLessThanOrEqual(60)
+  expect([...asked]).toEqual([`${STREETS}/styles/liberty`])
+})
+
 for (const where of ['while someone looks', 'in the background']) {
   test(`the map opens again when the phone took its graphics away ${where} and didn’t give them back`, async ({ app, page }) => {
     await app.open()
@@ -275,7 +308,8 @@ for (const size of [17, 34]) {
     await expect(panel.locator('h2')).toHaveText('Bakery')
     await expect(number(2)).toContainText('Bakery')
     await expect(page.locator('.story')).toContainText('Bakery')
-    // A second tap closes it, and so does another day.
+    // A second tap closes it, and so does another day. The map still moves when the form is gone.
+    await atRest(page, number(2))
     await number(2).tap()
     await expect(panel.locator('h2')).toHaveCount(0)
     await number(1).tap()
@@ -303,10 +337,12 @@ for (const size of [17, 34]) {
     const before = await app.scrolledAtTap()
     await page.goBack()
     await expect(place.locator('h2')).toHaveText('Place in Berlin')
-    await expect.poll(app.scrolled).toBe(before)
+    // At the very end of a page, whose height is no whole number, a browser rounds up at one time and down at another.
+    const moved = async () => Math.abs(await app.scrolled() - before)
+    await expect.poll(moved).toBeLessThanOrEqual(1)
     // Nothing moves the page a moment later either.
     await page.waitForTimeout(700)
-    expect(await app.scrolled()).toBe(before)
+    expect(await moved()).toBeLessThanOrEqual(1)
   })
 }
 
@@ -470,8 +506,13 @@ test('one tap gives a place a name that another one has already, with its kind',
   await expect(form).toHaveCount(0)
   await expect(rows.nth(1)).toContainText('Rowing club')
   await expect(rows.nth(1)).toContainText('Sport')
+  // Now a pencil beside the name is enough. It says what it does only to a screen reader.
+  const pencil = rows.nth(1).getByRole('button', { name: 'Rename' })
+  await expect(pencil).toHaveText('')
+  const [name, button] = [await rows.nth(1).locator('.plain-row').boundingBox(), await pencil.boundingBox()]
+  expect(button!.x).toBeGreaterThanOrEqual(name!.x + name!.width)
   // Its own name isn't offered again.
-  await rows.nth(1).getByRole('button', { name: 'Rename' }).tap()
+  await pencil.tap()
   await expect(form.getByLabel('Name', { exact: true })).toHaveValue('Rowing club')
   await expect(known.getByRole('button', { name: 'Rowing club' })).toHaveCount(0)
   await page.reload()

@@ -203,19 +203,20 @@ time and space are thinned out.
 
 Written by the app itself, not by a shortcut. **Save a backup**, under Names and notes in the Data tab, hands it to the share menu, and Save to
 Files puts it in the Traces folder. It holds everything the person entered: the home city, names and kinds of places
-(`home`, `work`, `family`, `friends` or `sport`), names of areas, notes, moods (`great`, `good`, `okay`, `low` or `bad`) and
-marks of days (`holiday`, `leave` or `sick`), and trip names, each kept with one day of its trip.
+(`home`, `work`, `family`, `friends` or `sport`), names of areas, notes, moods (`great`, `good`, `okay`, `low` or `bad`)
+and trip names, each kept with one day of its trip. For a trip whose first or last day was chosen, each day says what it is
+(`part`): the `first` one, a `later` one, or `none` for a day that was taken out.
 
 ```json backup.json
 {
  "backup": "Traces",
- "version": 2,
+ "version": 3,
  "savedAt": "2026-12-16T21:00:00.000Z",
  "home": { "lat": 52.3672, "lon": 4.9046 },
  "places": [{ "id": "52.3672,4.9046", "lat": 52.3672, "lon": 4.9046, "name": "Canal flat", "kind": "home" }],
  "areas": [],
- "days": [{ "day": "2026-12-10", "note": "Ice skating after work.", "mood": "great" }, { "day": "2026-12-11", "mark": "sick" }],
- "trips": [{ "day": "2026-12-05", "name": "Berlin, a long weekend" }]
+ "days": [{ "day": "2026-12-10", "note": "Ice skating after work.", "mood": "great" }, { "day": "2026-12-11", "mood": "low" }],
+ "trips": [{ "day": "2026-12-05", "name": "Berlin, a long weekend", "part": "first" }, { "day": "2026-12-06", "part": "later" }]
 }
 ```
 
@@ -226,7 +227,10 @@ marks of days (`holiday`, `leave` or `sick`), and trip names, each kept with one
 - Keep Both instead of Replace does no harm, such as `backup 2.json`: the newest one counts.
 - Backups from 23 and 24 December 2026 can also have `hidden`, for days and places that were hidden from On this day.
   That option is gone, so the app leaves it alone.
+- Backups from before 30 December 2026 can have a `mark` for a day: `holiday`, `leave` or `sick`. The app puts that word in front
+  of the day's note, unless the note begins with it or would become longer than 500 letters.
 - An entry that can't be read is counted and reported, and the rest is still used. A backup from a newer version of the
   app is not used at all. The app asks for an update then, and reads the backup once it has it.
-- **Version 2 can have moods.** Version 1 is from before 29 December 2026 and can't, so it never takes away the moods in the app.
+- **Version 3 can have chosen days of trips, and version 2 moods.** An older one can't have them, so it never takes away the
+  ones in the app. Version 1 is from before 29 December 2026.
 - Backups saved before 21 December 2026 say `"backup": "My Dashboard"`, the app's old name. They still load.

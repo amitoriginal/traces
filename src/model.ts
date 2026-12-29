@@ -4,13 +4,14 @@ import { loadCityNames, type NameNear } from './data/cityNames'
 import { readLoaded, readNames, readNotes } from './data/db'
 import { makeSample } from './data/sample'
 import { daysBetween, daysFrom, toDayKey } from './data/dates'
-import type { Dataset, DayKey, DayMark, DayNote, DayRecord } from './data/types'
+import type { Dataset, DayKey, DayNote, DayRecord, TripDay } from './data/types'
 import { findAreas, type Area } from './stats/areas'
-import { chosenHome, everydayAt, homeOf, isEveryday, mainCities, nightsAtHome, savesOf, tripsOf, type Trip } from './stats/cities'
+import { chosenHome, everydayAt, homeOf, isEveryday, mainCities, savesOf } from './stats/cities'
 import { isCalendar, lastFullDay, period, photoSeries, type DayValue, type Period, type Range } from './stats/daily'
 import { daysOf, diaryOf, type DiaryDay, type ToldDay } from './stats/diary'
 import { findInsights, type Insight } from './stats/insights'
 import { findSpots, type Spot } from './stats/spots'
+import { nightsAtHome, tripsOf, type Trip } from './stats/trips'
 
 const FAILED = 'failed'
 const notOpened = (error: unknown) => {
@@ -76,11 +77,12 @@ export interface Model {
   openDays: DayKey[]
   /** What stands out. Drawing weeks again and again takes a while, so it is worked out when the Overview first asks for it. */
   insights: () => Insight[]
-  /** What the person said about days: notes, moods and marks. */
+  /** What the person said about days: notes and moods. */
   notes: Map<DayKey, DayNote>
-  marked: Map<DayKey, DayMark>
-  /** Days in a row away from both main cities. */
+  /** Days in a row away from both main cities, with the first and last days that were chosen. */
   trips: Trip[]
+  /** The same as the saves alone show them, before anything was chosen. */
+  tripsFound: Trip[]
   tripOf: (day: DayKey) => Trip | undefined
   /** Every day as a line of the diary, newest first. It is worked out when a screen first asks for it, and then kept. */
   diary: () => DiaryDay[]
@@ -113,13 +115,15 @@ function analyze(data: Dataset, nameNear?: NameNear, today = toDayKey(new Date()
   const everydayOn = everydayAt(areaOfDay, [home, second].flatMap(a => a?.id ?? []))
   // A camera with a wrong clock can date a photo years ahead, and nobody has been on that trip yet.
   const sofar = new Map([...areaOfDay].filter(([day]) => day <= today))
-  const trips = home ? tripsOf(sofar, everydayOn, data.tripNames, nightsAtHome(savesOf(data.points, areaOfSave, spotOf), everydayOn)) : []
+  const atHome = nightsAtHome(savesOf(data.points, areaOfSave, spotOf), everydayOn)
+  const tripsWith = (kept: TripDay[]) => (home ? tripsOf(sofar, everydayOn, kept.filter(d => d.day <= today), atHome) : [])
+  const trips = tripsWith(data.tripDays)
   const tripByDay = new Map(trips.flatMap(t => daysFrom(t.from, t.to).map(day => [day, t] as const)))
   const daysWithData = [...new Set([...data.days.map(d => d.date), ...data.points.map(p => p.day), ...data.screen.map(r => r.date), ...data.events.map(e => e.day)])].filter(d => d <= today).sort()
   const newest = data.days.at(-1)
   const base = {
     data, lastDay, lastPlaceDay, steps, screen, areas, areaOfDay, areaOfSave, home, city, third, everydayOn, homeChosen: Boolean(chosenHome(areas, data.home)), spots, spotOf, joined, daysWithData, lastLoaded: daysWithData.at(-1) ?? lastDay,
-    trips, tripOf: (day: DayKey) => tripByDay.get(day),
+    trips, tripsFound: tripsWith([]), tripOf: (day: DayKey) => tripByDay.get(day),
     distance: series(data.days, 'distanceKm', lastDay),
     floors: series(data.days, 'floors', lastDay),
     photos: photoSeries(data.points, lastDay),
@@ -134,7 +138,6 @@ function analyze(data: Dataset, nameNear?: NameNear, today = toDayKey(new Date()
 /** With what was said about days. That changes often, and nothing else has to be worked out again for it. */
 function withNotes({ second, today, days, ...base }: NonNullable<ReturnType<typeof analyze>>, dayNotes: DayNote[]): Omit<Model, 'range' | 'period'> & { firstDay: DayKey } {
   const notes = new Map(dayNotes.map(n => [n.day, n]))
-  const marked = new Map(dayNotes.flatMap(n => (n.mark ? [[n.day, n.mark] as const] : [])))
   // A day whose files are gone still has the words about it.
   const daysWithData = [...new Set([...base.daysWithData, ...[...notes.keys()].filter(day => day <= today)])].sort()
   // How a day was is best said on its evening, and its files often come later.
@@ -143,9 +146,9 @@ function withNotes({ second, today, days, ...base }: NonNullable<ReturnType<type
   let lines: DiaryDay[] | undefined
   let found: Insight[] | undefined
   return {
-    ...base, data: { ...base.data, dayNotes }, notes, marked, daysWithData, openDays,
+    ...base, data: { ...base.data, dayNotes }, notes, daysWithData, openDays,
     diary: () => (lines ??= diaryOf(days(), daysWithData, notes)),
-    insights: () => (found ??= findInsights({ steps, screen, lastDay, home, second, areaOfDay, marked: new Set(marked.keys()) })),
+    insights: () => (found ??= findInsights({ steps, screen, lastDay, home, second, areaOfDay })),
   }
 }
 

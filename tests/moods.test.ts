@@ -45,12 +45,21 @@ describe('on this day', () => {
 
   it('a hard day comes back only with own words', () => {
     for (const mood of ['low', 'bad'] as const) {
-      expect(years([{ day: '2025-03-20', mood, mark: 'leave' }])).toEqual([])
+      expect(years([{ day: '2025-03-20', mood }])).toEqual([])
       expect(years([{ day: '2025-03-20', mood, note: 'Missed the last train' }])).toEqual(['2025-03-20'])
       // Below a day that someone looks at, ordinary days lead a year back. A hard one doesn't.
       expect(all([]).map(m => m.line.day)).toEqual(['2025-03-20', '2024-03-20'])
       expect(all([{ day: '2025-03-20', mood }]).map(m => m.line.day)).toEqual(['2024-03-20'])
     }
+  })
+
+  it('a day that is only known as sick, from when days could be marked, is a hard one too', () => {
+    expect(years([{ day: '2025-03-20', note: 'Sick' }])).toEqual([])
+    expect(all([{ day: '2025-03-20', note: 'Sick' }]).map(m => m.line.day)).toEqual(['2024-03-20'])
+    expect(years([{ day: '2025-03-20', note: 'Sick', mood: 'low' }])).toEqual([])
+    expect(years([{ day: '2025-03-20', note: 'Sick. Soup from Lena' }])).toEqual(['2025-03-20'])
+    // Holidays and days of leave were no hard days.
+    expect(years([{ day: '2025-03-20', note: 'Holiday' }])).toEqual(['2025-03-20'])
   })
 
   it('of a hard day only the words count, and not its star', () => {

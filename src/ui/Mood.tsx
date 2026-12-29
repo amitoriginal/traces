@@ -45,8 +45,9 @@ function Faces({ mood, onPick, onClose }: { mood?: Mood; onPick: (mood?: Mood) =
   )
 }
 
-/** How a day was, as one face, which is blank until someone says it. A tap on it shows all of them, and one more saves. */
-export function MoodRow({ day, mood }: { day: DayKey; mood?: Mood }) {
+/** How a day was, as one face, which is blank until someone says it. A tap on it shows all of them, and one more saves.
+ * It stands at the end of a card's head. Its look says what it is for, so no word stands next to it. */
+export function MoodPicker({ day, mood }: { day: DayKey; mood?: Mood }) {
   // The pressed button makes room for others each time, so one of those takes the focus. Not after a tap somewhere else.
   const [is, setIs] = useState<'closed' | 'open' | 'closed again'>('closed')
   const [failed, setFailed] = useState(false)
@@ -63,9 +64,9 @@ export function MoodRow({ day, mood }: { day: DayKey; mood?: Mood }) {
     }
   }
   return (
-    <div className="mood">
-      <div className="split">
-        <span>Mood</span>
+    <>
+      {/* A box of its own, because a tap on what shares it with the open faces wouldn't close them. */}
+      <div className="mood">
         {is === 'open' ? <Faces mood={mood} onPick={picked => void pick(picked)} onClose={byKey => setIs(byKey ? 'closed again' : 'closed')} /> : (
           <div className="faces">
             <button autoFocus={is === 'closed again'} aria-expanded={false} aria-label={mood ? `Mood: ${MOOD_NAMES[mood]}. Change` : 'Add a mood'} onClick={() => { ignoreSecondTap(); setIs('open') }}><Face mood={mood} /></button>
@@ -73,7 +74,7 @@ export function MoodRow({ day, mood }: { day: DayKey; mood?: Mood }) {
         )}
       </div>
       {failed && <NotStored />}
-    </div>
+    </>
   )
 }
 

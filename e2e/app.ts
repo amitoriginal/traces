@@ -127,6 +127,8 @@ function makeApp(page: Page, website: Website) {
       await app.card('Notes').getByRole('button', { name: 'Save' }).tap()
       await expect(page.locator('.day-note')).toHaveText(text)
     },
+    /** Waits until the app has written down where someone is. It does so right after a page is drawn, and a check can reload before that. */
+    noted: (what: string) => expect.poll(() => page.evaluate(() => localStorage.getItem('where-i-was'))).toContain(what),
     /** How far the page is scrolled. */
     scrolled: () => page.evaluate(() => Math.round(scrollY)),
     /** How far it was when something was tapped last. The browser may scroll a little to reach it. */

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { buildModel } from '../src/model'
-import type { Trip } from '../src/stats/cities'
+import type { Trip } from '../src/stats/trips'
 import type { DiaryDay } from '../src/stats/diary'
 import { mapBubbles } from '../src/stats/mapData'
 import { shorten, tellPeriod, weight } from '../src/stats/year'

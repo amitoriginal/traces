@@ -32,6 +32,8 @@ Why they exist is in [docs/decisions.md](../../docs/decisions.md), under *What g
 - The browser looks for a new version by itself, a moment after a page was loaded. A check of an update waits for that first
   (`website.looks`), or it fails by chance. Three checks did.
 - The security rule forbids styles as text here too, so a check that changes the look adds a style sheet as an object.
+- Before a check reloads the page and expects to be back in the same place, it waits for `app.noted`. The app writes the place down right
+  after drawing it, and a check is faster than that now and then.
 - Contrast, sizes and what fits are looked at in one engine only (`e2e/looks.spec.ts`), because it makes no difference there.
 - Safari's engine is slow on Windows, above all next to other work. Use `--workers=2` there before blaming the app.
 - A check that passes says little until it fails with the app broken on purpose. Break it and look. Seven of the first ones still

@@ -29,6 +29,25 @@ function localOnly(): Plugin {
   }
 }
 
+/**
+ * Shows nothing until the app has started. The page is empty until then anyway, and with dark chosen on a light phone it would
+ * be bright for a moment. Vite writes this script tag itself and drops the attribute from index.html.
+ */
+function noFlash(): Plugin {
+  return {
+    name: 'no-flash',
+    apply: 'build',
+    transformIndexHtml: {
+      order: 'post',
+      handler: html => {
+        const waiting = html.replace('<script type="module"', '<script type="module" blocking="render"')
+        if (waiting === html) throw new Error('The page has no script that it could wait for.')
+        return waiting
+      },
+    },
+  }
+}
+
 /** The moment of building, which is the version of the app. */
 const BUILT = new Date().toISOString()
 
@@ -50,6 +69,7 @@ export default defineConfig({
   plugins: [
     react(),
     localOnly(),
+    noFlash(),
     versionFile(),
     VitePWA({
       // A new version waits until the app says so (src/ui/update.ts).

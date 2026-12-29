@@ -14,7 +14,16 @@ it('raises READER when a file is read differently, or phones keep what the old r
   const found = JSON.stringify([...examples, ...files].map(([name, text]) => parseFile(name, text)))
   // Another value here means that READER in src/data/parse.ts has to go up, and then both numbers change. After a change to an
   // example alone, only the second one does. To be sure of that, run this with the old example first.
-  expect([READER, createHash('sha256').update(found).digest('hex').slice(0, 12)]).toEqual([8, 'e12dd7df6ad9'])
+  expect([READER, createHash('sha256').update(found).digest('hex').slice(0, 12)]).toEqual([9, 'ff540f1c7fe2'])
+})
+
+it('asks for light or dark only where a choice in the settings can answer', () => {
+  // src/ui/look.ts finds such a rule by exactly these words, at the start of a line in styles.css.
+  const lines = read('src/styles.css').split('\n').filter(line => line.includes('prefers-color-scheme'))
+  expect(lines.length).toBeGreaterThan(0)
+  expect([...new Set(lines)]).toEqual(['@media (prefers-color-scheme: dark) {'])
+  const code = readdirSync(new URL('src', root), { recursive: true, encoding: 'utf8' }).filter(name => /\.tsx?$/.test(name)).map(name => name.replaceAll('\\', '/'))
+  expect(code.filter(name => read(`src/${name}`).includes('prefers-color-scheme'))).toEqual(['ui/look.ts'])
 })
 
 it('gives everything that is drawn 3:1 contrast with the card behind it, and text 4.5:1, light and dark', () => {

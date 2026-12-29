@@ -5,6 +5,7 @@ import type { Spot } from '../stats/spots'
 import { listed } from './format'
 import { glideTo } from './glide'
 import { useKept } from './kept'
+import { NameButton } from './NameForm'
 import { SpotForm } from './SpotForm'
 
 /** Of many visits to one place, only the first ones are told. */
@@ -64,7 +65,7 @@ export function OpenStop({ open: { stop, visits, isNaming, setNaming }, spots, s
           <h2>{spot.name}</h2>
           <p className="small">{[kindBeside(spot), listed(visits.map(v => say(v.from, v.to)), MOST_VISITS)].filter(Boolean).join(' · ')}</p>
         </div>
-        {canName && !isNaming && <button className="text-button" onClick={name}>{spot.named ? 'Rename' : 'Name this place'}</button>}
+        {canName && !isNaming && <NameButton what="place" named={spot.named} onClick={name} />}
       </div>
       {isNaming && <SpotForm spot={spot} spots={spots} onDone={() => setNaming(false)} />}
     </>

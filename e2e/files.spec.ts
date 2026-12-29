@@ -83,6 +83,7 @@ test('Safari is told that only the Home Screen keeps everything', async ({ app, 
   await app.tab('Data')
   await expect(app.button('Load Traces folder')).toBeVisible()
   await expect(hint).toHaveCount(0)
+  await app.noted('"tab":"data"')
   for (const [standalone, count] of [[false, 1], [true, 0]] as const) {
     await page.addInitScript(is => { Object.defineProperty(navigator, 'standalone', { configurable: true, value: is }) }, standalone)
     await page.reload()

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { formatClock, formatDay } from '../data/dates'
 import type { DayKey } from '../data/types'
 import { isCalendar, type Calendar, type Change, type Range } from '../stats/daily'
-import { formatPercent } from './format'
+import { formatPercent, type Fact } from './format'
 import { useKept } from './kept'
 import { LensRow } from './LensRow'
 import { update, useUpdate } from './update'
@@ -69,6 +69,21 @@ export function Choice<T extends string>({ label, options, value, onChange }: { 
 export const Chevron = ({ to }: { to?: 'left' | 'right' }) => (
   <svg width={to ? 20 : 12} height={to ? 20 : 12} viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth={to ? 1.5 : 2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={to === 'left' ? 'M7.500 2.500 4 6l3.500 3.500' : to === 'right' ? 'M4.500 2.500 8 6l-3.500 3.500' : 'M2.500 4.500 6 8l3.500-3.500'} /></svg>
 )
+
+/**
+ * The title of a card that is a button. It opens a page with all of what the card is about, or, with `isOpen`, shows more or
+ * less of it right here. `says` stands before the arrow, such as how many there are.
+ */
+export function TitleRow({ children, says, label, isOpen, onClick }: { children: string; says?: string; label?: string; isOpen?: boolean; onClick: () => void }) {
+  const arrow = <Chevron to={isOpen === undefined ? 'right' : undefined} />
+  return (
+    <h2>
+      <button className="plain-row split title-row" aria-label={label} aria-expanded={isOpen} onClick={onClick}>
+        <span>{children}</span>{' '}{says ? <span className="all"><small className="small">{says}</small>{arrow}</span> : arrow}
+      </button>
+    </h2>
+  )
+}
 
 /**
  * A step to the one before or after. At the end of the row it is gray and does nothing, but it stays a button that can
@@ -139,8 +154,20 @@ export function Tile({ label, value, note }: { label: string; value: string; not
 }
 
 /** Numbers side by side, each with what it means below it. */
-export const Facts = ({ facts }: { facts: string[][] }) => (
-  <dl className="facts">{facts.map(([value, label]) => <div key={label}><dd>{value}</dd><dt>{label}</dt></div>)}</dl>
+export const Facts = ({ facts }: { facts: Fact[] }) => (
+  <dl className="facts">
+    {facts.map(([value, label, link]) => (
+      <div key={label}>
+        <dd>{value}</dd>
+        <dt>{link ? <a href={link.href} aria-label={link.says}>{label} <Leaves /></a> : label}</dt>
+      </div>
+    ))}
+  </dl>
+)
+
+/** Stands behind words that open another app, as an arrow does on other pages of the web. */
+const Leaves = () => (
+  <svg className="leaves" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 9l6-6M4.200 3H9v4.800" /></svg>
 )
 
 /** The hours below a day. */

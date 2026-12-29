@@ -14,7 +14,10 @@ const misfits = (page: Page) => page.evaluate(() => {
   const small = [...document.querySelectorAll('button, a, input, select, summary')].filter(e => {
     const { width, height } = e.getBoundingClientRect()
     if (!width || !height || getComputedStyle(e).visibility === 'hidden' || e.closest('.maplibregl-map, .switch, .heat')) return false
-    return Math.round(Math.min(width, height)) < least(e)
+    // What lies over a link can make it larger for a finger, as with the number of photos.
+    const over = getComputedStyle(e, '::after')
+    const larger = (own: number, its: string) => (over.position === 'absolute' && over.pointerEvents !== 'none' ? Math.max(own, parseFloat(its) || 0) : own)
+    return Math.round(Math.min(larger(width, over.width), larger(height, over.height))) < least(e)
   })
   // Letters that the edge of their own box hides. What scrolls sideways, such as a table, can be reached.
   const cut = [...document.querySelectorAll('main *, nav *')].filter(e => {
@@ -24,7 +27,14 @@ const misfits = (page: Page) => page.evaluate(() => {
     if (visibility === 'hidden' || (position === 'absolute' && parseFloat(width) <= 1)) return false
     return (/hidden|clip/.test(overflowX) && e.scrollWidth > e.clientWidth + 1) || (/hidden|clip/.test(overflowY) && e.scrollHeight > e.clientHeight + 1)
   })
-  return [...cut.map(e => `cut off: ${name(e)}`), ...small.map(e => `too small: ${name(e)}`), ...(document.documentElement.scrollWidth > document.documentElement.clientWidth ? ['the page is wider than the screen'] : [])]
+  // The chosen entry of a menu, which ends in dots where it doesn't fit. Letters are measured with the font that the menu has.
+  const pen = document.createElement('canvas').getContext('2d')!
+  const dotted = [...document.querySelectorAll('select')].filter(e => {
+    const { font, paddingLeft, paddingRight } = getComputedStyle(e)
+    pen.font = font
+    return e.clientWidth > 0 && pen.measureText(e.selectedOptions[0]?.text ?? '').width > e.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight) + 1
+  })
+  return [...cut.map(e => `cut off: ${name(e)}`), ...dotted.map(e => `ends in dots: ${e.selectedOptions[0]?.text}`), ...small.map(e => `too small: ${name(e)}`), ...(document.documentElement.scrollWidth > document.documentElement.clientWidth ? ['the page is wider than the screen'] : [])]
 })
 
 // The buttons on the maps belong to it.
@@ -57,7 +67,7 @@ const ROUNDS: Record<string, (app: App, page: Page, looksRight: Look) => Promise
     await app.tab('Diary')
     await looksRight('Diary')
     await app.button('Trips').tap()
-    await app.button('Show all 8 years').tap()
+    await app.row('Your years').tap()
     await looksRight('Trips')
     await app.button('The year 2026').tap()
     await expect(app.title).toHaveText('Map')
@@ -81,11 +91,12 @@ const ROUNDS: Record<string, (app: App, page: Page, looksRight: Look) => Promise
     await expect(app.title).toHaveText('Map')
     await app.card('Trips').locator('.plain-row').first().tap()
     await expect(app.title).toHaveText('Trip')
+    await app.button('Change days').tap()
     await looksRight('Trip')
     await app.tab('Map')
     await expect(page.locator('.card').first()).toBeVisible()
     await looksRight('Map')
-    await page.getByRole('button', { name: /^Name (them|it)$/ }).tap()
+    await app.row('Places without a name').tap()
     // The next place offers the name of this one, however long it is.
     await page.locator('.name-form').getByLabel('Name', { exact: true }).fill('Canoe club of Kirchheimbolanden and its neighbors')
     // A tap this soon after a place came up counts for the one before, and is ignored.

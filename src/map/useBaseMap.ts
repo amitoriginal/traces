@@ -10,6 +10,7 @@ import { useTheme, type Theme } from '../charts/theme'
 import { useSetting } from '../data/settings'
 import type { Camera } from '../stats/mapData'
 import { BEND, bendUnderGlass } from './bend'
+import { atNight } from './night'
 import { forFlatMap } from './world'
 
 setWorkerUrl(workerUrl)
@@ -199,7 +200,7 @@ export function useBaseMap(places: Position[], { closest, scrollable = false, le
       const answer = await Promise.race([asked, new Promise<'late'>(tell => { setTimeout(tell, PATIENCE, 'late') })])
       const isLate = answer === 'late'
       const streets = isLate ? undefined : answer
-      const style = streets ?? outlineStyle(theme, await loadWorld())
+      const style = streets ? (theme.dark ? atNight(streets) : streets) : outlineStyle(theme, await loadWorld())
       if (closed || !box.current) return
       map = new MapView({
         container: box.current,

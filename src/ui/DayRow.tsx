@@ -1,5 +1,4 @@
 import { formatDay, weekday, weekdayNames } from '../data/dates'
-import { MARK_NAMES } from '../data/entries'
 import type { DayKey } from '../data/types'
 import { areaList } from '../stats/areas'
 import type { DiaryDay } from '../stats/diary'
@@ -17,9 +16,12 @@ export const Star = () => (
   <svg width="16" height="16" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M10 1.800l2.500 5.150 5.650.800-4.100 3.980.98 5.630L10 14.700l-5.030 2.660.98-5.630-4.100-3.980 5.650-.800z" /></svg>
 )
 
-/** What a day was, in a few short lines: where it was spent, its named places, its numbers, and what the person wrote. At the right its mood. */
+/**
+ * What a day was, in two short lines: where it was spent, and then its named places and its numbers. Below them what made it
+ * different and what the person wrote, and at the right its mood.
+ */
 export function DayWhat({ line, special, also = [] }: { line: DiaryDay; special?: Special; also?: string[] }) {
-  const { areas, places, record, photos, note, mood, mark } = line
+  const { areas, places, record, photos, note, mood } = line
   const where = areaList(areas, MOST_NAMED)
   const named = listed(places.map(p => p.name), MOST_NAMED)
   const facts = [
@@ -30,12 +32,11 @@ export function DayWhat({ line, special, also = [] }: { line: DiaryDay; special?
   return (
     <>
       <span className="day-what">
-        {(where || mark) && <span className="day-where">{where && <b>{where}</b>}{mark && <> <i>{MARK_NAMES[mark]}</i></>}</span>}
-        {named && <span> {named}</span>}
-        {facts && <span className={where || named ? 'small' : undefined}> {facts}</span>}
+        {where && <span className="day-where"><b>{where}</b></span>}
+        {(named || facts) && <span className="day-facts"> {named && <b>{named}</b>}{named && facts && ' · '}{facts}</span>}
         {special && <span className="day-special"> <Star /><span>{special.title}</span></span>}
         {note && <span className="day-quote"> {note}</span>}
-        {!where && !mark && !named && !facts && !note && !mood && <span className="small">No places or steps</span>}
+        {!where && !named && !facts && !note && !mood && <span className="small">No places or steps</span>}
       </span>
       {mood && <> <Face mood={mood} named /></>}
     </>

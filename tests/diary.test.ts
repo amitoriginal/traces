@@ -10,7 +10,7 @@ import { mapBubbles } from '../src/stats/mapData'
 import { listed } from '../src/ui/format'
 import { plain } from './madeUp'
 
-const dataset = (part: Partial<Dataset>): Dataset => ({ isSample: false, days: [], points: [], screen: [], events: [], areaNames: [], spotNames: [], dayNotes: [], tripNames: [], ...part })
+const dataset = (part: Partial<Dataset>): Dataset => ({ isSample: false, days: [], points: [], screen: [], events: [], areaNames: [], spotNames: [], dayNotes: [], tripDays: [], ...part })
 const VIENNA = '48.2082 | 16.3738 | Vienna'
 const OFFICE = '48.2300 | 16.4100 | Vienna'
 const GRAZ = '47.0707 | 15.4395 | Graz'
@@ -34,8 +34,8 @@ const data = dataset({
     { id: 'o', lat: 48.23, lon: 16.41, name: 'Office', kind: 'work' },
     { id: 'c', lat: 47.076, lon: 15.421, name: 'Café Süd', kind: 'friends' },
   ],
-  dayNotes: [{ day: '2026-03-12', note: 'First warm evening of the year' }, { day: '2026-03-05', mark: 'sick' }],
-  tripNames: [{ day: '2026-03-06', name: 'Weekend with Lena' }],
+  dayNotes: [{ day: '2026-03-12', note: 'First warm evening of the year' }, { day: '2026-03-05', note: 'Sick' }],
+  tripDays: [{ day: '2026-03-06', name: 'Weekend with Lena' }],
 })
 const model = buildModel(data)!
 const diary = model.diary()
@@ -68,7 +68,7 @@ describe('the diary', () => {
 })
 
 describe('searching the diary', () => {
-  it('finds places, trips, notes, marks, kinds and events, whatever the accents and capitals', () => {
+  it('finds places, trips, notes, kinds and events, whatever the accents and capitals', () => {
     expect(found('cafe sud')).toEqual(['2026-03-07', '2026-03-06'])
     expect(found('LENA')).toEqual(['2026-03-07', '2026-03-06'])
     expect(found('warm evening')).toEqual(['2026-03-12'])

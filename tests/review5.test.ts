@@ -127,7 +127,7 @@ describe('a whole day at home', () => {
 describe('On this day', () => {
   const calm = (from: DayKey, count: number) => run(from, count, day => at(day, MORNING_NOON_NIGHT, VIENNA)).flat()
 
-  it('never brings back a day marked as sick, whatever its star says', () => {
+  it('never brings back a bad day without a word about it, whatever its star says', () => {
     const atWork = (day: DayKey) => [...at(day, ['08', '20'], VIENNA), ...at(day, ['11', '15'], OFFICE)]
     const part = {
       points: saves(...run('2025-01-01', 80, day => (day === '2025-03-15' ? at(day, MORNING_NOON_NIGHT, VIENNA) : atWork(day))).flat()),
@@ -137,8 +137,8 @@ describe('On this day', () => {
     const model = modelOf(part)
     expect(model.diary().find(d => d.day === '2025-03-15')!.specials.map(s => s.kind)).toContain('home')
     expect(memories(part, '2026-03-15').map(m => m.plain)).toEqual([false])
-    expect(memories({ ...part, dayNotes: [{ day: '2025-03-15', mark: 'sick' }] }, '2026-03-15')).toEqual([])
-    expect(memories({ ...part, dayNotes: [{ day: '2025-03-15', mark: 'sick', note: 'Soup from Lena' }] }, '2026-03-15').map(m => m.plain)).toEqual([false])
+    expect(memories({ ...part, dayNotes: [{ day: '2025-03-15', mood: 'bad' }] }, '2026-03-15')).toEqual([])
+    expect(memories({ ...part, dayNotes: [{ day: '2025-03-15', mood: 'bad', note: 'Soup from Lena' }] }, '2026-03-15').map(m => m.plain)).toEqual([false])
   })
 
   it('takes a place of every week for an ordinary day, so it hides nothing better', () => {

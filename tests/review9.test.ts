@@ -17,7 +17,7 @@ import { formatKm } from '../src/ui/format'
 import { at, dataset, GRAZ, HOME, modelOf, MORNING_NOON_NIGHT, OFFICE, photos, plain, run, said, SALZBURG, saves, shot, stars, VIENNA, WORK } from './madeUp'
 
 // Charts ask the browser for light or dark as soon as they are loaded, and here is none.
-vi.hoisted(() => { Object.assign(globalThis, { document: { addEventListener: () => {} }, matchMedia: () => ({ matches: false, addEventListener: () => {} }) }) })
+vi.hoisted(() => { Object.assign(globalThis, { addEventListener: () => {}, document: { addEventListener: () => {} }, matchMedia: () => ({ matches: false, addEventListener: () => {} }) }) })
 // The bars are drawn on a canvas. Their table and the words around them don't need it.
 vi.mock('../src/charts/DailyBars', async original => ({ ...await original<object>(), DailyBars: () => null }))
 
@@ -293,8 +293,6 @@ describe('a life between two cities', () => {
     expect(withSteps).toContain('Side by side')
     expect(withSteps).not.toContain('Both cities side by side need')
     expect(withSteps).toContain('Days with a journey belong to both cities and are left out.')
-    const marked = read(Cities, modelOf({ points, days, dayNotes: [{ day: '2026-09-15', mark: 'sick' }] }))
-    expect(marked).toContain('are left out, and so are the days you marked.')
     const alone = read(Cities, modelOf({ points: saves(...home('2026-09-07', 28)) }))
     // From Monday at midnight until the last save on Sunday at nine.
     expect(alone).toContain('Vienna 6d 21h')
@@ -430,12 +428,6 @@ describe('screen time on the Map', () => {
 describe('what stands out', () => {
   const week = (part: Partial<Parameters<typeof modelOf>[0]>) => modelOf(part).insights().find(i => i.id === 'week')
   const steady = (count: number, steps: (i: number) => number) => run('2026-08-03', count, (date, i) => ({ date, steps: steps(i) }))
-
-  it('calls no week in bed the least active one', () => {
-    const days = steady(63, i => (i >= 56 ? 900 : 7000 + (i % 7) * 10))
-    expect(week({ days })!.title).toBe('Your least active week of the last 9')
-    expect(week({ days, dayNotes: days.slice(56).map(d => ({ day: d.date, mark: 'sick' as const })) })).toBeUndefined()
-  })
 
   it('counts only the weeks that are known, and needs a usual week to compare with', () => {
     const gap = steady(63, i => (i >= 56 ? 9000 : 7000 + Math.floor(i / 7) * 10)).filter((_, i) => i < 14 || i >= 28)

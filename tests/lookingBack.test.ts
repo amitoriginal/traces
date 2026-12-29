@@ -6,7 +6,7 @@ import { buildModel } from '../src/model'
 import { change, changeOf, period, photoSeries, yearBefore, yearOfWeeksBefore, type DayValue } from '../src/stats/daily'
 import { onThisDay, sameDateIn } from '../src/stats/onThisDay'
 
-const dataset = (part: Partial<Dataset>): Dataset => ({ isSample: false, days: [], points: [], screen: [], events: [], areaNames: [], spotNames: [], dayNotes: [], tripNames: [], ...part })
+const dataset = (part: Partial<Dataset>): Dataset => ({ isSample: false, days: [], points: [], screen: [], events: [], areaNames: [], spotNames: [], dayNotes: [], tripDays: [], ...part })
 const run = <T>(from: DayKey, count: number, make: (day: DayKey, i: number) => T): T[] => Array.from({ length: count }, (_, i) => make(addDays(from, i), i))
 
 const VIENNA = '48.2082 | 16.3738 | Vienna'
@@ -43,10 +43,8 @@ describe('on this day', () => {
   it('prefers own words, and of two days the nearer one', () => {
     const dayNotes = [{ day: '2023-12-26', note: 'Snow at last' }, { day: '2025-12-24', note: 'Ice skating' }]
     expect(told('2026-12-23', { dayNotes })[0]).toBe('2025-12-24, near the date')
-    const marked = [{ day: '2023-06-28', mark: 'leave' as const }, { day: '2023-07-03', mark: 'leave' as const }]
-    expect(told('2024-07-01', { dayNotes: marked })).toEqual(['2023-07-03, near the date'])
-    // Being sick is no memory to bring back.
-    expect(told('2024-07-01', { dayNotes: marked.map(d => ({ ...d, mark: 'sick' as const })) })).toEqual(['2023-07-01, an ordinary day'])
+    const both = [{ day: '2023-06-28', note: 'A long lunch' }, { day: '2023-07-03', note: 'The first swim' }]
+    expect(told('2024-07-01', { dayNotes: both })).toEqual(['2023-07-03, near the date'])
   })
 
   it('keeps the days around New Year in their own year', () => {

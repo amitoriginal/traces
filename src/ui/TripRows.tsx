@@ -1,12 +1,11 @@
 import type { DayKey } from '../data/types'
-import type { Model } from '../model'
-import { lengthOf, type Trip } from '../stats/cities'
-import { tripTitle, type DiaryDay } from '../stats/diary'
+import { tripTitle, type DiaryDay, type TitleSource } from '../stats/diary'
+import { lengthOf, type Trip } from '../stats/trips'
 import { counted, formatTripDays } from './format'
 import { Chevron } from './parts'
 
 /** Trips as a list, each with its days and photos. */
-export function TripRows({ trips, diary, model, onTrip }: { trips: Trip[]; diary: DiaryDay[]; model: Pick<Model, 'areas' | 'areaOfDay'>; onTrip: (trip: Trip) => void }) {
+export function TripRows({ trips, diary, model, onTrip }: { trips: Trip[]; diary: DiaryDay[]; model: TitleSource; onTrip: (trip: Trip) => void }) {
   const photos = new Map<DayKey, number>()
   for (const { trip, photos: count } of diary) if (trip) photos.set(trip.from, (photos.get(trip.from) ?? 0) + count)
   return (

@@ -99,7 +99,7 @@ function Direction({ to, journeys }: { to: Area; journeys: Journey[] }) {
 /** A life between two cities: every week in colors, both cities side by side, and the way between them. */
 export function Cities({ model, onDay }: { model: Model; onDay: (day: DayKey) => void }) {
   const [picked, setPicked] = useKept<DayKey | undefined>('week', undefined)
-  const { data, period: p, areas, areaOfDay, areaOfSave, spots, spotOf, home, city, third, homeChosen, lastPlaceDay, steps, screen, daysWithData, marked, trips } = model
+  const { data, period: p, areas, areaOfDay, areaOfSave, spots, spotOf, home, city, third, homeChosen, lastPlaceDay, steps, screen, daysWithData, trips } = model
   const saves = useMemo(() => savesOf(data.points, areaOfSave, spotOf), [data, areaOfSave, spotOf])
   const journeys = useMemo(() => (home && city ? journeysBetween(saves, home.id, city.id) : []), [saves, home, city])
   const ids = useMemo(() => ({ home: home?.id ?? '', city: city?.id, third: third?.id }), [home, city, third])
@@ -134,8 +134,7 @@ export function Cities({ model, onDay }: { model: Model; onDay: (day: DayKey) =>
   // Places without a color of their own are at least named in the week they belong to.
   const elsewhere = areaList(inWeek(week).filter(part => part.where === 'elsewhere').flatMap(part => areas.find(a => a.id === part.place) ?? []))
 
-  // Marked days, such as a sick day, would blur what a city is usually like, so they are left out too.
-  const cityOf = (area: Area, color: string): City => ({ area, color, days: wholeDays(areaOfDay, saves, journeys, ids, area.id, p.from, model.lastDay).filter(day => !marked.has(day)) })
+  const cityOf = (area: Area, color: string): City => ({ area, color, days: wholeDays(areaOfDay, saves, journeys, ids, area.id, p.from, model.lastDay) })
   const both = [cityOf(home, 'var(--home)'), ...(city ? [cityOf(city, 'var(--city)')] : [])]
   // An average of a few days would say more about one trip than about a city, so the third one waits for enough of them.
   const visited = third && cityOf(third, 'var(--third)')
@@ -184,7 +183,6 @@ export function Cities({ model, onDay }: { model: Model; onDay: (day: DayKey) =>
   const kindsThisWeek = byKind(week)
   const tripSpan = (from: DayKey, to: DayKey) => (from === to ? `on ${shortDay(from)}` : `from ${shortDay(from)} to ${shortDay(to)}`)
   const namedTrips = trips.filter(t => t.name && t.from <= addDays(week, 6) && t.to >= week)
-  const markedHere = [...marked.keys()].some(day => day >= p.from && day <= model.lastDay)
 
   return (
     <>
@@ -223,7 +221,7 @@ export function Cities({ model, onDay }: { model: Model; onDay: (day: DayKey) =>
       {city && measures.length > 0 && (
         <Card title="Side by side">
           <p className="small">
-            Averages of whole days: {daysIn(cities)}. Days with a journey belong to both cities and are left out{markedHere && ', and so are the days you marked'}.
+            Averages of whole days: {daysIn(cities)}. Days with a journey belong to both cities and are left out.
             {cities === both && !!visited?.days.length && ` With only ${counted(visited.days.length, 'whole day')} in this period, ${inSentence(visited.area)} is not compared.`}
           </p>
           {measures.map(m => <Versus key={m.title} {...m} />)}

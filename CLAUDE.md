@@ -46,8 +46,8 @@ surroundings. A *stretch* is the time between two saves, and a *part* the same, 
 | `npm run lint`, `npm test`, `npm run build` | Run all three before a commit. `build` also checks types, and a warning counts as an error |
 | `npm run test:browser` | Taps through the built app in the engines of Safari and Chrome, so `build` comes first. The first time, `npx playwright install webkit` gets the one of Safari |
 | `node scripts/city-names.mjs <file>` | Renew the list of cities from GeoNames. The script says where the file comes from |
-
 | `scripts/photos-from-iphone.cs` | Read when and where old photos were taken, from an iPhone on a cable. How to build and start it is in [docs/shortcuts.md](docs/shortcuts.md) |
+
 A push to `main` publishes the app to https://amitoriginal.github.io/traces/ (`.github/workflows/publish.yml`), but only when
 all of these pass there. So push only when the owner asks for it. It runs on the version of Node in `.node-version`.
 
@@ -70,7 +70,7 @@ all of these pass there. So push only when the owner asks for it. It runs on the
   route. A value based on few days says so. A pattern is never called a cause.
 - **Plain words on screen.** Simple and professional: short sentences, no jargon and no jokes. A *save* is one entry from a shortcut, a *place* is a
   single spot, and an *area* is about the size of a city. *Names and notes* are everything the person enters in the
-  app: names and kinds of places, notes, moods, marked days, trip names and the home city.
+  app: names and kinds of places, notes, moods, trip names, chosen days of trips and the home city.
 - **One row of tabs per screen.** Tabs choose what to look at. A setting such as the period is a menu at the top right.
 - **Loading lives in the Data tab only.** The other screens have no Load button.
 - **The Data tab stays short.** It holds what is needed every week. Everything else belongs on one of the five pages behind
@@ -84,12 +84,17 @@ all of these pass there. So push only when the owner asks for it. It runs on the
   No lines inside it, no colored rims, and nothing that swings past its place. All of that was tried and looked like
   plastic. Cards, lists and charts stay solid. Only the one main button of a screen is blue (`.button.main`). The look
   comes from the `--glass-*` values in `src/styles.css`, so change it there and not on single buttons.
+- **Words on buttons, a symbol only where everyone knows it.** A pencil beside a name is Rename, as in Apple's list (`NameButton`). The owner
+  chose that on 29 December 2026. A button without words needs an `aria-label`.
+- **The title of a card opens what is behind it** (`TitleRow`), with how many there are beside the arrow. No wide button below a card for that.
 - **Maps run behind the controls.** Day, Map, the page of a trip, and naming places show their map over the
   full width (`src/ui/Stage.tsx`), because glass only looks like glass with something behind it.
 - **Easy to touch and read.** Touch areas are 44 px, and never under 28. Text has 4.5:1 contrast, and bars, dots and
   circles have 3:1. Nothing is cut off with text at double size (`font-size: 34px` on `html`).
 - **Light and dark.** Check both at 402 × 874, the size of an iPhone 17. Colors are defined once, in
-  `src/styles.css`. Charts and maps get them through `src/charts/theme.ts`.
+  `src/styles.css`. Charts and maps get them through `src/charts/theme.ts`. A look chosen in the settings answers for the phone
+  (`src/ui/look.ts`), so ask `isDark` there, and never `matchMedia` for the color scheme. In `styles.css`, each
+  `@media (prefers-color-scheme: dark)` stands alone, not inside another rule and with nothing added, or a choice misses it.
 
 ## Style
 

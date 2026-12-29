@@ -43,6 +43,10 @@ It uses [OpenFreeMap](https://openfreemap.org) with the colorful Liberty style, 
   ([privacy policy](https://openfreemap.org/privacy/)). Still, each request names the app's own address, so its maker could
   tell that all of them come from this app. It is run on donations and could disappear. The app
   then falls back to its own country outlines.
+- **Dark in dark mode, made here** (`atNight` in `src/map/night.ts`). Until 29 December 2026 the map stayed bright, because Liberty has
+  no dark version. OpenFreeMap's own dark style was tried: its streets and names were faint, and it has no buildings in 3D. So Traces
+  turns the colors of Liberty itself. The hues stay, land gets dark, names get light, and streets lie between the two. The map service
+  is asked for nothing else and doesn't learn which look someone uses. The names of cities, the 3D and everything else stay the same.
 - **On from the start,** as the owner chose on 21 December 2026. Until then it was off at first, because the service
   sees which areas are viewed, with the time, the browser type and this app's web address. It sees squares of about 2 km, and
   by which of them are asked for together, a place where a day was spent to about half a kilometer.
@@ -124,7 +128,7 @@ Timeline, and asked for it on 28 December 2026. A tap saves the name and the kin
 
 - **The four nearest names, each once.** Saves can be so far off that one home looks like two, and then the right name is next
   door. More than four would push the rest away with large text.
-- **Small and light, not like Save** (the owner, the same day). They look 32 px high and take a touch over 44, like Rename.
+- **Small and light, not like Save** (the owner, the same day). They look 32 px high and take a touch over 44, like all small buttons.
 - **A tapped name replaces what is typed.** Otherwise the row of places, which keeps what was typed, would save that over it.
 - **A page finds its place again** when the name joined it with one nearby (`joined`, `placeNow` in `src/stats/diary.ts`). One tap
   makes that common, and the Map lost the place that was open.
@@ -199,6 +203,12 @@ frosted pane, a hairline of half a pixel, a thin line of light inside it and a w
   like the rest of the phone.
 - **A switch for plain bars.** Safari doesn't tell a page about Reduce Transparency, so there is a switch in the settings.
   Increase Contrast is respected by itself.
+- **Light or dark can be chosen.** Until 29 December 2026 the app always followed the phone. Then the owner asked for a choice, so the
+  settings offer Automatic, Light and Dark (`src/ui/look.ts`). Automatic is where everyone starts, and it works as before: the styles ask the
+  phone, so the pictures an iPhone takes for its list of open apps are right too. A choice only answers in the phone's place. That is why the
+  dark colors still stand in one spot of `styles.css`, where a class on the page would have needed them twice or taken Automatic away from
+  the styles. Nothing is shown until the choice is known (`noFlash` in `vite.config.ts`), or a dark app would start with a bright moment
+  on a light phone. Safari has known that since 18.2. The picture an iPhone shows while a Home Screen app opens can't be changed from here.
 
 The highlight that travels and magnifies is inspired by [Liquid Glass UI](https://liquidglass.onemorethink.dev/) and by
 Apple's tab bars. None of that kit's code is used. It bends a picture it takes of the page, and it was tried in a copy of
@@ -366,7 +376,7 @@ owner asked to arrange it by the latest guidelines. Read that day:
 | Guideline | What it says | Here |
 |---|---|---|
 | Apple on [layout](https://developer.apple.com/design/human-interface-guidelines/layout), renewed on 9 September 2026 | The most important first, related things together, the rest in nested views | The tab loads the folder, says what is missing, and shows how complete the last 30 days are |
-| Apple on [settings](https://developer.apple.com/design/human-interface-guidelines/settings) | Options that rarely change have an area of their own, and there are few of them | Settings, with two switches |
+| Apple on [settings](https://developer.apple.com/design/human-interface-guidelines/settings) | Options that rarely change have an area of their own, and there are few of them | Settings, with two switches and the choice of light or dark |
 | Nielsen Norman Group on [showing details later](https://www.nngroup.com/articles/progressive-disclosure/) | A few things first, no more than two levels, and labels that tell what lies behind them | Five rows that lead to pages: Shortcuts, Loaded files, Names and notes, Settings, About Traces |
 | Android on [settings](https://developer.android.com/design/ui/mobile/guides/patterns/settings) | A row shows how things stand, its page has the same name, and what is about the app stands apart | "7 files, 1 with a problem", and About Traces in a card of its own |
 | Nielsen Norman Group on [confirming](https://www.nngroup.com/articles/confirmation-dialog/), reviewed in August 2026 | The question names what goes, and the buttons say what they do | Deleting counts the files, names and notes, and offers **Delete everything** and **Keep my data** |
@@ -413,7 +423,7 @@ it with ten made-up years: 3,643 days, 40,013 places and 77,122 records of scree
 - **Screen time is one record for each day,** with all its apps. Before, each app had its own, and those were most of what was
   read. The browser reads the days 7 to 16 times faster. The change was made after the first month of screen time, because
   moving ten years would take the better part of a minute.
-- **Notes stay apart from the rest** (`withNotes` in `src/model.ts`). A saved note or mark worked out everything again, which took
+- **Notes stay apart from the rest** (`withNotes` in `src/model.ts`). A saved note worked out everything again, which took
   0.4 seconds with one full year and more than one with ten, although it changes nothing else. Now it takes a twentieth.
 - **The library for the storage keeps no second copy** of what it reads. The app needs half as much memory without it.
 - **What only one screen needs is worked out when it asks:** the stars and the diary, and the findings of Trends.
@@ -426,21 +436,21 @@ starting with `location` are read too, so earlier saves still count.
 
 ## Names and notes stay in the app, with a backup file
 
-Everything the person enters is stored only in this browser: names and kinds of places, notes, moods, marked days, trip names
-and the home city. A web page can't write into iCloud Drive, so **Save a backup** hands `backup.json` to the share menu,
+Everything the person enters is stored only in this browser: names and kinds of places, notes, moods, trip names,
+chosen days of trips and the home city. A web page can't write into iCloud Drive, so **Save a backup** hands `backup.json` to the share menu,
 and Save to Files puts it in the Traces folder. Loading the folder reads it like any other file.
 
 - **A backup from elsewhere is joined with what was entered here,** and never taken or refused as a whole. Before, it only
   replaced older entries. On a new phone whose first load came before the backup was there, a single new note made the app
   refuse that backup for good, and then ask to replace it. In 60 made-up lives, 31 of 458 notes were lost that way. Where both
-  know the same day or place, what only one of them has stays as well: a day that was only marked here keeps the note of the
+  know the same day or place, what only one of them has stays as well: a day that only has a mood here keeps the note of the
   backup. The price: a note that was removed in one place can come back from the other.
 - **The app's own last backup changes nothing.** So a change made since is never undone, not even one that removed everything.
 - **Every backup holds everything,** so the app says to choose Replace when the iPhone asks. Keep Both does no harm
   either, because of two backups the newest counts. Only an app that has never seen a backup says to cancel then and to
   load the folder first, because the one that is there holds things this app doesn't know.
 - **Deleting the loaded data deletes them too,** like the home city. The backup in the folder brings them back.
-- **A kind saves as soon as it is picked,** like Mark the day, as the owner chose on 23 December 2026. It needed Save
+- **A kind saves as soon as it is picked,** as the owner chose on 23 December 2026. It needed Save
   before, and a kind picked without it was lost. A typed name still needs Save, but one that is typed when a kind is picked is
   saved along with it. Of places that share a name, a kind given to one of them counts for all.
 - **A note is kept when its field or its page is left,** or when the app is put away, because an iPhone may close it there
@@ -452,6 +462,19 @@ and Save to Files puts it in the Traces folder. Loading the folder reads it like
 - **A place without a name is called by its kind.** That name follows to another kind, and None takes it away while the
   form is open. A name the person gave always stays (`nameWithKind` in `src/data/entries.ts`).
 
+## Rename is a pencil, other buttons are words
+
+The owner asked on 29 December 2026 whether icons should take the place of the small buttons, and what the guidelines say. They chose
+this after seeing three versions side by side.
+
+- **A pencil means Rename** in Apple's own list of [standard icons](https://developer.apple.com/design/human-interface-guidelines/icons). It
+  stands beside the name it changes, and VoiceOver reads "Rename". One button does it for places, areas and trips (`NameButton` in
+  `src/ui/NameForm.tsx`).
+- **A missing name is asked for in words,** as in **Name this place.** A pencil wouldn't say that something is missing.
+- **Everything else keeps its words.** Apple prefers symbols people know, except for
+  [actions like edit](https://developer.apple.com/design/human-interface-guidelines/toolbars) that no symbol shows well. With a pencil for
+  **Change days** too, a trip's page had two equal buttons that did different things.
+
 ## A mood is one face
 
 The owner asked on 29 December 2026 for a mood next to the note, with five levels and just as optional.
@@ -459,7 +482,8 @@ The owner asked on 29 December 2026 for a mood next to the note, with five level
 - **Only a day has a mood.** A trip, a month, a year and the days at a place show how many of their days had which one. A mood of
   a trip next to those of its days could say something else.
 - **One blank face, not five.** Five faces on every day without a mood asked for an answer every day. Now there is a gray outline, and
-  only a tap on it shows the five. The next tap saves, as with a kind or a mark.
+  only a tap on it shows the five. The next tap saves, as with a kind.
+- **It stands beside the title Notes,** without the word Mood before it. The owner found it obvious, and it saves a row.
 - **No face has its name beside it,** neither the chosen one nor those with a number, because face and color say it. The owner asked
   for that twice. Each mood has a mouth of its own, and VoiceOver reads the name. The search still finds a day by it, such as "great". The numbers
   below the faces are light and a little smaller, and gray for a zero, so the color is what stands out.
@@ -468,7 +492,8 @@ The owner asked on 29 December 2026 for a mood next to the note, with five level
 - **The five colors differ for color-blind eyes too,** which the first, softer ones didn't: their Low and Bad looked the same. They are
   light, so a face or a number always stands with them. The same ones serve light and dark.
 - **It is no average.** "3.8 out of 5" says less than five numbers, and nothing here is a grade.
-- **A great day is a memory** for On this day. A low or a bad one only comes back with the person's own words.
+- **A great day is a memory** for On this day. A low or a bad one only comes back with the person's own words. The owner asked why
+  on 29 December 2026, and found that good enough.
 - **A backup with moods is of a new kind** (version 2). A window that still showed the app from before would have read the old kind
   without a word and saved it again without the moods. Now it asks for an update, and a backup of the old kind takes no mood away.
 - **Today opens before its files are there,** because the evening is when someone knows how it was. Before, a day could only be
@@ -491,13 +516,15 @@ trip, moments such as sleep on the timeline, and the way to a day's photos.
   ten years open as fast as one.
 - **Home is left out** of a day's line next to other named places, because it is part of nearly every day.
 - **A search needs every word,** so "lisbon march 2025" works. A word is looked for in names of places and areas, trips,
-  notes, moods, marks and the calendar, without accents and capitals. Dates count as whole words, or "mar" on the way to
+  notes, moods and the calendar, without accents and capitals. Dates count as whole words, or "mar" on the way to
   "market" would show every March. A month together with a number is a date and looked for nowhere else, or "6 march"
   would find a note about 6 friends. The result says how many days there are, and when the first and the last one was.
 - **It understands what the app writes, and dates as people write them:** "Fri, 12 Dec 2025", 12.12.2025, 12/12 in the order
   of the phone, "12th december", a town near a city, and "trip". Small words such as "in" and "near" are left out next to
   others, or "at home" would find every day at a flat. A number with a sign is looked for in the notes too, because "10.5" can
   be a day in May and the kilometers of a run, and 38.5 is no day at all.
+- **A day in the list takes two lines:** the city, then its places and its numbers. With a line for each of them, a third of the screen
+  repeated the city and the flat of every day. What stood out and what someone wrote come below. The owner chose this on 29 December 2026.
 - **All days at a place are the ones the Map counts,** photos included, so the two never disagree. The list covers all
   time, whatever period the Map shows, because a first visit is only true over all time.
 - **A trip is told like a day** (`tellTrip` in `src/stats/diary.ts`): the same map and the same player, with its days run
@@ -555,8 +582,9 @@ that day's date, and there it took the place of the button "See a year earlier".
   a trip, and photos. The date below the year says so.
 - **An ordinary day** only shows below a day that someone chose to look at, as the way a year back. A day at a place of
   every week is an ordinary one. Otherwise the gym would fill nearly every date.
-- **Being sick is no memory.** On a day marked as sick only someone's own words count, and not the long night, its star or its
-  photos. The same goes for a low or a bad mood. Without words of their own, such a day isn't even there as an ordinary one.
+- **A hard day is no memory.** On a day with a low or a bad mood only someone's own words count, and not the long night, its star or
+  its photos. Without words of their own, such a day isn't even there as an ordinary one. The word Sick alone, left from when days could
+  be marked, is a hard day and no words of their own.
 - **Nothing can be hidden.** For a day, three dots next to each year offered to hide the day, its trip or every day at a
   place, as other apps with memories do for days that nobody wants to be reminded of. The owner asked on 24 December 2026
   why, and dropped it. The app has one person, who had no use for it, and the card is simpler without the dots.
@@ -604,8 +632,8 @@ were new (`compareYears`, `src/ui/YearBars.tsx`). The owner showed such a page o
   such days bring more areas, so a longer bar alone could claim that someone traveled more.
 - **New is what no earlier year in Traces has,** so in the first year everything is. The card says that someone may have been there
   before.
-- **Only with two years or more, and not with a search or a place,** which show a part of the years. Five years are shown, and the rest
-  behind a button. A year without any place is missing there, and still has its heading below.
+- **Only with two years or more, and not with a search or a place,** which show a part of the years. Five years are shown, and the title
+  of the card shows the rest, right there. A year without any place is missing there, and still has its heading below.
 - **Two shades of the green for places,** with the stronger one for what is new. Gray next to the green looked the same to
   color-blind eyes.
 - **Not taken over:** the total distance, because straight lines between single moments add up to too little, and a count of
@@ -638,6 +666,8 @@ browser works with it too.
 Naming a place needs its day or its circle on the Map, one by one. Photos alone bring a hundred places without a name.
 The Map now leads from one to the next, the ones with the most days first (`src/screens/NamePlaces.tsx`).
 
+- **One row on the Map leads there,** with how many are waiting. It was a text of three lines and a wide button, which is a lot for
+  something that nobody has to do.
 - **On the map and not in a list,** because nobody knows a place by "Place near Graz, 3 days". The map shows the street, the
   places that have a name already, and one tap shows the day.
 - **The list is made once,** and the app keeps it while someone looks at a day. So naming a place, here or on its day,
@@ -704,13 +734,19 @@ right below the map: its name and kind, when someone was there, and the button t
 
 ## Photos stay in Photos
 
-Traces knows when and where photos were taken, and never sees a picture. The button on a day and on a trip hands the
-start of the day to the shortcut Show photos, which opens the Photos app at the first picture from then on. That saves
+Traces knows when and where photos were taken, and never sees a picture. The number of photos on a day and on a trip hands
+the start of the day to the shortcut Show photos, which opens the Photos app at the first picture from then on. That saves
 nothing and copies nothing, however many pictures a day has. The date goes with the phone's time zone (`startOfDay` in
 `src/data/dates.ts`), because a date alone may be read as midnight in another zone.
 
-On a day without photos it opens the next later one. The shortcut could look for the end of the day as well, but then it
-would end with nothing to open, and Photos shows the date of every picture anyway. So the button says "at this day".
+**The number itself is the button,** with an arrow behind "photos" because a tap leaves Traces. Until 29 December 2026 a wide
+button stood below the numbers. The owner found it out of place, and Apple keeps buttons of that width for the main action of
+a page. It also stood on days without photos, where it would have opened a later day. A small button beside the number, a shade
+behind it, and a button on each row of photos were turned down. The price: the days since the last Sunday have no number yet,
+because Save photo places runs once a week.
+
+If the photos of a day were deleted since, the shortcut opens the next later one. It could look for the end of the day as well,
+but then it would end with nothing to open, and Photos shows the date of every picture anyway.
 
 Turned down: picking photos into the page, which would load every picture into the app, and showing all of a day's photos
 inside Shortcuts, which has to load each one first. The second stays as the way out if Photos can't be swiped from there.
@@ -774,11 +810,20 @@ npm names four moderate security notices, all in the tool that makes the copy fo
 files, and nothing of it is in the app. An older version of the tool would silence them, but the newest one has to wait for
 its makers.
 
-## Marked days stay out of comparisons
+## Days can't be marked any more
 
-A holiday on a Wednesday says nothing about Wednesdays, and a sick day nothing about a city. Days marked as holiday, leave
-or sick are left out of the findings, the typical week and the cities side by side, and each says that it left them out.
-Totals, the day replay and the weeks keep them, because those days did happen.
+A day could be marked as holiday, leave or sick, and then stayed out of the findings, the typical week and the cities side by
+side. The owner found that incomplete and didn't use it, and dropped it on 29 December 2026: they take little leave, and
+their holidays are trips.
+
+- **Nothing is worse without the marks.** The typical week and most findings use the day in the middle, which a few unusual days hardly
+  move. In the made-up person's year, 12 sick days in one month changed the typical week by about 1%, and the findings hardly.
+- **A note says more.** "Fever" in a note is found by the search, which also says how many such days there are.
+- **A day that was marked keeps the word in its note,** as in "Sick. Soup from Lena" (`noteWithMark` in `src/data/entries.ts`). So does
+  a day from an older backup. Only a note that is nearly 500 letters long stays as it was, because a longer one would not come back
+  from a backup.
+- **Such a word never takes the place of a note.** When a backup with a mark meets a note for the same day, the note stays, with the word
+  in front of it (`joinNotes`).
 
 ## Trips are days in a row away from the cities of everyday life
 
@@ -794,6 +839,27 @@ stays, so someone with one home city has trips too, also in their first months h
 - **So does a night at home.** An outing on Saturday and another one on Sunday are two trips and no weekend away.
 - **A trip's name is kept with one of its days,** and the trip is found again from the saves. So it can grow when more files
   arrive, and keep its name.
+
+**Change days** on a trip's page picks another first or last day. The owner asked on 29 December 2026 whether a day can be
+added or removed. Two menus can do all of it: add days, take them out at either end, and make two trips one.
+
+- **Each day keeps what was said about it:** it is the first day of a trip, a later one, or in none. A list of trips with a
+  beginning and an end was the other way. It needs an id for each trip and a rule for what happens when new files move a trip that
+  Traces finds itself. With the days there is one rule for both kinds: what was said counts, and Traces decides about the
+  other days as before (`tripsOf` in `src/stats/trips.ts`).
+- **Every day of the chosen trip is said,** and not only what changed. So no file that is loaded later moves it. Only new days
+  after its end join it, as long as they were spent away and nothing was said about them, because a trip may still go on.
+- **The menus never cut another trip.** They offer free days up to two weeks away, and a trip nearby only as a whole. A trip
+  that is in the way ends the list.
+- **Only days with data are offered,** the same ones that are listed below the menus. At first any day up to today could be chosen.
+  Then a trip could end up with nothing but days that nothing is known about, and it was in no list any more.
+- **Nothing is lost by trying.** The menus lead back to where a trip was, and a trip that was joined and let go again is there as
+  before, with its name (`changeTrip`). `tests/trips.test.ts` makes about 2,000 random changes to made-up trips and checks after each
+  that exactly the chosen trip is there and that no other one moved.
+- **A day in the middle can't be taken out,** and neither can the only day of a trip. The first would make two trips, which a day at
+  home does by itself, and nobody has asked for either.
+- **A chosen day at home counts as away,** because the person says so. The trip is still called by where it went, and by home
+  only when there is nothing else.
 
 ## Called Traces
 

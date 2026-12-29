@@ -128,7 +128,6 @@ it('writes insights that match the made-up data', () => {
     home: areas.find(a => a.name === 'Porto'),
     second: areas.find(a => a.name === 'Lisbon'),
     areaOfDay,
-    marked: new Set(),
   })
   expect(insights.map(i => i.id)).toEqual(['week', 'weekend', 'cities', 'screen'])
   // Nearly every weekend is spent in Porto, so only weekdays can tell the two cities apart.
@@ -140,7 +139,7 @@ describe('findings about places', () => {
   const steps = Array.from({ length: 200 }, (_, i) => ({ date: addDays('2026-05-04', i), value: 5000 + (i * 37) % 900 + (i % 7 >= 5 ? 2500 : 0) }))
   const area = (id: string) => ({ id, name: id, lat: 0, lon: 0, named: true, ownName: false, days: 0 })
   const find = (home: string, second: string | undefined, where: (i: number) => string) =>
-    findInsights({ steps, screen: [], lastDay: steps.at(-1)!.date, home: area(home), second: second ? area(second) : undefined, areaOfDay: new Map(steps.map((d, i) => [d.date, where(i)])), marked: new Set() })
+    findInsights({ steps, screen: [], lastDay: steps.at(-1)!.date, home: area(home), second: second ? area(second) : undefined, areaOfDay: new Map(steps.map((d, i) => [d.date, where(i)])) })
 
   it('never calls weekends at home days away, whichever city is home', () => {
     for (const [home, second] of [['Zurich', 'Geneva'], ['Geneva', 'Zurich']] as const) {
@@ -173,7 +172,7 @@ it('says of a usual week between what the others lie, and only of an unusual one
   // Nine weeks up to a Sunday, each with the same steps every day.
   const week = (...weeks: number[]) => {
     const steps = weeks.flatMap((value, w) => Array.from({ length: 7 }, (_, i) => ({ date: addDays('2026-05-04', w * 7 + i), value })))
-    return findInsights({ steps, screen: [], lastDay: steps.at(-1)!.date, areaOfDay: new Map(), marked: new Set() }).find(i => i.id === 'week')!
+    return findInsights({ steps, screen: [], lastDay: steps.at(-1)!.date, areaOfDay: new Map() }).find(i => i.id === 'week')!
   }
   // The last day is named, because the files can be weeks old when someone reads this.
   const upTo = formatDay('2026-07-05', { day: 'numeric', month: 'short' })
@@ -184,13 +183,4 @@ it('says of a usual week between what the others lie, and only of an unusual one
   // A difference that rounds to nothing still has a direction.
   expect(week(7490, 7500, 7500, 7500, 7500, 7500, 7500, 7510, 7520)).toMatchObject({ title: 'Your most active week of the last 9', detail: `7,520 steps a day in the week up to ${upTo}, less than 1% above your usual 7,500.` })
   expect(week(7490, 7500, 7500, 7500, 7500, 7500, 7500, 7510, 7480)).toMatchObject({ title: 'Your least active week of the last 9', detail: `7,480 steps a day in the week up to ${upTo}, less than 1% below your usual 7,500.` })
-})
-
-it('leaves marked days out of the comparisons, and says how many', () => {
-  // 2026-05-04 is a Monday, so 200 days hold 56 weekend days.
-  const steps = Array.from({ length: 200 }, (_, i) => ({ date: addDays('2026-05-04', i), value: 5000 + (i * 37) % 900 + (i % 7 >= 5 ? 2500 : 0) }))
-  const wednesdays = new Set(steps.filter((_, i) => i % 7 === 2).slice(-3).map(d => d.date))
-  const weekend = (marked: Set<string>) => findInsights({ steps, screen: [], lastDay: steps.at(-1)!.date, areaOfDay: new Map(), marked }).find(i => i.id === 'weekend')!
-  expect(weekend(new Set()).detail).toMatch(/56 weekend days and 144 weekdays\.$/)
-  expect(weekend(wednesdays).detail).toMatch(/56 weekend days and 141 weekdays\. 3 marked days are left out\.$/)
 })

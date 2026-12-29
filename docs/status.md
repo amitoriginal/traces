@@ -32,14 +32,16 @@ What would hurt most if it didn't work stands at the top.
    photo places, and Open Save places.
 9. **Skipping the files that haven't changed** in a large folder. That needs Safari to give the moment of their last change. Without
    it, every file is read.
-10. **The diary with the real folder:** a trip's page, moments, the stars, On this day, the years next to each
+10. **The diary with the real folder:** a trip's page and changing its days, moments, the stars, On this day, the years next to each
     other, a year or a month on the Map with its short and full lists, naming places one after the other. The words in the real places files haven't been seen, so some may show up that nobody planned.
 11. **A tap on a number on the map of a day or a trip,** which opens its place and the way to name it, there also with a tap on a name in use, and
     Separate for two places that share a name by mistake.
 12. **The mood of a day:** the blank face, the five faces, a tap beside them that closes them, and opening today before its files are loaded.
-13. **VoiceOver,** the iPhone's own larger text, and Reduce Motion.
-14. **Photo files from a trip to another time zone.** That Shortcuts writes a photo's time in the phone's current zone is assumed.
-15. **The step-by-step guides** in the app. All that works was built from the descriptions for Siri.
+13. **Light or dark** chosen in the settings against the iPhone's own look: whether the time and the battery at the top can still be read,
+    and what is shown while the app opens. And the dark street map, outdoors too.
+14. **VoiceOver,** the iPhone's own larger text, and Reduce Motion.
+15. **Photo files from a trip to another time zone.** That Shortcuts writes a photo's time in the phone's current zone is assumed.
+16. **The step-by-step guides** in the app. All that works was built from the descriptions for Siri.
 
 ## The shortcuts
 
@@ -81,7 +83,7 @@ How to make each one is in [shortcuts.md](shortcuts.md), and what went wrong on 
    tab offers to save it.
 4. Run **Save steps year** for 2026, which fills this year's distance, then for 2024 and earlier, until a file comes
    out empty. Delete Save steps history and its file, `health-history-2026-12-22.txt`.
-5. Build **Show photos** and try its button on a day and on a trip.
+5. Build **Show photos**, then tap the number of photos on a day and on a trip.
 6. Make the two automations for the car, one for Connected and one for Disconnected ([shortcuts.md](shortcuts.md), under Save places).
    Then look at a day with the car, `sleep` or `wake up` on the Day tab, and see whether every word there makes sense. From
    February 2027 on, read the first stars about sleep, the car and screen time, which need a month or two of saves.
@@ -105,7 +107,7 @@ into web apps, apps that log a life by themselves, and travel and diary apps.
 
 - **The descriptions for Siri in the app,** each with a button that copies it. All shortcuts that work were built from them, and they are
   needed on the phone.
-- **Offer to undo** after a note, a name or a mark was taken away, and after **Needs no name**.
+- **Offer to undo** after a note or a name was taken away, and after **Needs no name**.
 - **Loaded files by kind,** such as "Screen time: 365 files, up to 21 Dec", with the single files behind it.
 
 **More to find out:**
@@ -136,7 +138,7 @@ all day. Research and reviews of other apps speak against each of them.
 
 - A refresh takes about four taps, because a web page can't keep access to a folder.
 - The line on the day map joins saves. It isn't the way that was really taken.
-- Liberty has no dark version, so the street map stays bright in dark mode.
+- In dark mode, the small pictures on the street map, such as the numbers of roads and the symbols of shops, keep their colors by day.
 - Times in Cities are only as exact as the saves. Without one when leaving and arriving, a journey looks longer than it was.
 - Glass bends only what is on a map. Over cards and charts it is frosted.
 - Where cities lie close together on the map, the name of a smaller one can be missing. Zooming in shows it.
@@ -169,7 +171,8 @@ all day. Research and reviews of other apps speak against each of them.
   only does so until the folder is loaded again.
 - After a long break, Save steps year asks you to type the year. A break across New Year needs two runs, in the order
   the Data tab names them: running this year first hides the gap at the end of last year.
-- A note, a name or a mark that was taken away in one place can come back from the backup of another, because the two are joined.
+- A note or a name that was taken away in one place can come back from the backup of another, because the two are joined. Where both chose
+  other days for the same trip, a part of it can be left over as a trip of its own. **Change days** on its page puts that right.
 - Photos alone don't tell when a journey began, or whether a whole day was spent somewhere. Such days are missing in Cities.
 - A photo that was saved in two time zones keeps the time that fits its place best. Where clocks follow a zone far from the sun, that
   can be the wrong one of the two.

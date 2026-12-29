@@ -22,7 +22,7 @@ paths:
   Raise `READER` in `parse.ts` with every change to what reading or storing a file gives, as the tidy app names did,
   or unchanged files keep the old result.
 - When a backup can hold something new, raise `VERSION` in `entries.ts` and `READER` with it. An app without the update then leaves
-  it alone instead of saving it again without that, and what an older backup can't know about stays in the app (`moodsBesides`).
+  it alone instead of saving it again without that, and what an older backup can't know about stays in the app (`unknownTo`).
 - Loading a whole folder (`whole` in `loadFiles`) forgets the notes of files that are gone from it. What they added
   stays, because loading only ever adds. A folder without a single file of Traces was picked by mistake, so it changes nothing.
 - Files are read in groups, and in the order of their last change, so the newer one of two for the same day counts. A file
@@ -62,11 +62,15 @@ paths:
 - `db.meta` also holds settings, and deleting the loaded data keeps those. The home city, the places that need no name
   and whether files are gone from the folder are there too, but they belong to the data, so they are deleted with it. Compare tables by name, because
   `db.tables` does not contain the same object as `db.meta`.
-- Names and notes (`areaNames`, `spotNames`, `dayNotes`, `tripNames` and the home city) change only through the writers
+- Names and notes (`areaNames`, `spotNames`, `dayNotes`, `tripDays` and the home city) change only through the writers
   in `db.ts`. Each one calls `touch()`, and the time it keeps (`entriesChangedAt`) says whether something here is in no
   backup yet. Then a backup from elsewhere is joined with it (`join`), and never takes its place. They are deleted with the
   loaded data, and so are both of their times.
-- **What someone says about a day is one entry** (`DayNote`): note, mood and mark. `SAID` in `entries.ts` lists them once, for counting,
+- **What someone says about a day is one entry** (`DayNote`): note and mood. `SAID` in `entries.ts` lists them once, for counting,
   the words of a backup and whether anything is left of a day. The moods, their order and their names stand there as well.
+  A day of a trip (`TripDay`) works the same way, with `SAID_OF_TRIPS`: a name, and what the day was chosen to be. Its table is still
+  called `tripNames`, because renaming one means copying it on every phone.
+- **What an older backup can't know is no news** (`unknownTo`). Whatever is new in the format goes there, or such a backup takes it away.
 - `backup.json` is a file format like the others: a change to it also changes `docs/files.md`, `test-data/Traces`
-  and `parseBackup`, which must keep reading older backups, also the ones marked with the old name, My Dashboard.
+  and `parseBackup`, which must keep reading older backups, also the ones with the old name, My Dashboard, and
+  with marks of days, which `noteWithMark` turns into words of the note.

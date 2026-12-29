@@ -4,9 +4,9 @@ import type { DayKey } from '../data/types'
 import type { Model } from '../model'
 import { counted, formatCount } from '../ui/format'
 import { shortName } from './areas'
-import { lengthOf, type Trip } from './cities'
 import { lastPlaceIn, period, type Calendar } from './daily'
 import { totalOf, type DiaryDay, type Total } from './diary'
+import { lengthOf, type Trip } from './trips'
 
 /** The most of something in a year or a month: how much, and the day it was. */
 export interface Most { what: string; much: string; day: DayKey }

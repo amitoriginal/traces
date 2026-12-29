@@ -24,25 +24,22 @@ interface Wording {
   needs: string
   basedOn: string
   note?: string
-  /** Days the person marked as holiday, leave or sick, which this comparison left out. */
-  leftOut?: number
 }
 
 function describe(id: string, c: Comparison | undefined, text: Wording): Insight | undefined {
   if (!c) return undefined
   const { verdict } = c
-  const out = text.leftOut ? ` ${text.leftOut === 1 ? 'One marked day is' : `${text.leftOut} marked days are`} left out.` : ''
   if (verdict === 'too few days') {
-    return { id, verdict, title: text.topic, detail: `Not enough days yet: ${text.basedOn}. This needs at least ${text.needs}.${out}` }
+    return { id, verdict, title: text.topic, detail: `Not enough days yet: ${text.basedOn}. This needs at least ${text.needs}.` }
   }
   if (verdict === 'unclear') {
-    return { id, verdict, title: text.unclear, detail: `If there is one, it is too small so far to tell apart from normal ups and downs. Based on ${text.basedOn}.${out}` }
+    return { id, verdict, title: text.unclear, detail: `If there is one, it is too small so far to tell apart from normal ups and downs. Based on ${text.basedOn}.` }
   }
   const [small, large] = [tens(c.low), tens(c.high)].sort((a, b) => a - b) as [number, number]
   return {
     id, verdict,
     title: c.difference > 0 ? text.more : text.fewer,
-    detail: `Likely between ${count(small)} and ${count(large)}. Based on ${text.basedOn}.${text.note ? ` ${text.note}` : ''}${out}`,
+    detail: `Likely between ${count(small)} and ${count(large)}. Based on ${text.basedOn}.${text.note ? ` ${text.note}` : ''}`,
   }
 }
 
@@ -54,19 +51,15 @@ interface InsightInput {
   /** The other city of everyday life, if there is one. */
   second?: Area
   areaOfDay: Map<string, string>
-  /** Days marked as holiday, leave or sick. They are no usual days, so comparisons leave them out. */
-  marked: Set<string>
 }
 
 /** A week is compared with so many before it. */
 const WEEKS_BEFORE = 8
 
-function thisWeek({ steps, lastDay, marked }: InsightInput): Insight | undefined {
-  // A week in bed is no lazy one, and a holiday no active one.
-  const usualDays = steps.filter(d => !marked.has(d.date))
+function thisWeek({ steps, lastDay }: InsightInput): Insight | undefined {
   const weekAverage = (weeksAgo: number) => {
     const to = addDays(lastDay, -7 * weeksAgo)
-    const days = within(usualDays, { from: addDays(to, -6), to, days: 7 })
+    const days = within(steps, { from: addDays(to, -6), to, days: 7 })
     return days.length >= 5 ? mean(days.map(d => d.value)) : undefined
   }
   const now = weekAverage(0)
@@ -91,11 +84,8 @@ function thisWeek({ steps, lastDay, marked }: InsightInput): Insight | undefined
 
 /** A short, fixed list of questions. Checking everything against everything would mostly find coincidences. */
 export function findInsights(input: InsightInput): Insight[] {
-  const { steps, screen, lastDay, home, second, areaOfDay, marked } = input
-  const everyDay = within(steps, { from: addDays(lastDay, -364), to: lastDay, days: 365 })
-  const usual = (rows: DayValue[]) => rows.filter(d => !marked.has(d.date))
-  const markedIn = (rows: DayValue[]) => rows.length - usual(rows).length
-  const year = usual(everyDay)
+  const { steps, screen, lastDay, home, second, areaOfDay } = input
+  const year = within(steps, { from: addDays(lastDay, -364), to: lastDay, days: 365 })
   const found = [thisWeek(input)]
 
   const daysIn = (area: Area, rows = year) => rows.filter(d => areaOfDay.get(d.date) === area.id)
@@ -114,7 +104,6 @@ export function findInsights(input: InsightInput): Insight[] {
     needs: '10 of each, from five weeks or more',
     basedOn: `${counted(weekend.length, 'weekend day')} and ${counted(weekdays.length, 'weekday')}`,
     note: atWeekend && `You spend most weekends in ${inSentence(atWeekend)}, so the city can be the reason too.`,
-    leftOut: markedIn(everyDay),
   }))
 
   if (home && second) {
@@ -122,7 +111,6 @@ export function findInsights(input: InsightInput): Insight[] {
     // Only weekdays tell the two cities apart when the weekends always belong to one of them.
     const rows = atWeekend ? weekdays : year
     const [inA, inB] = [daysIn(a, rows), daysIn(b, rows)]
-    const allRows = atWeekend ? weekendSplit(everyDay).weekdays : everyDay
     const c = compare(inA, inB)
     const between = count(tens(c?.difference ?? 0))
     const kind = atWeekend ? 'weekday' : 'day'
@@ -134,7 +122,6 @@ export function findInsights(input: InsightInput): Insight[] {
       topic: `${atWeekend ? 'Weekdays' : 'Days'} in ${inSentence(a)} against ${inSentence(b)}`,
       needs: '10 of each, from five stays or more',
       basedOn: `${counted(inA.length, kind)} in ${inSentence(a)} and ${inB.length} in ${inSentence(b)}`,
-      leftOut: markedIn(daysIn(a, allRows)) + markedIn(daysIn(b, allRows)),
     }))
   } else if (home) {
     const atHome = daysIn(home)
@@ -148,14 +135,12 @@ export function findInsights(input: InsightInput): Insight[] {
       topic: `Days away from ${inSentence(home)}`,
       needs: '10 of each, from five trips or more',
       basedOn: `${counted(away.length, 'day')} away and ${atHome.length} in ${inSentence(home)}`,
-      leftOut: markedIn(everyDay.filter(d => areaOfDay.has(d.date))),
     }))
   }
 
   // Only weekdays, because weekends change both screen time and steps by themselves.
   const screenOn = new Map(screen.map(d => [d.date, d.value]))
   const both = year.filter(d => !isWeekend(d.date) && screenOn.has(d.date))
-  const bothAll = everyDay.filter(d => !isWeekend(d.date) && screenOn.has(d.date))
   if (both.length) {
     const middle = median(both.map(d => screenOn.get(d.date)!))
     const c = compare(both.filter(d => screenOn.get(d.date)! > middle), both.filter(d => screenOn.get(d.date)! <= middle))
@@ -169,7 +154,6 @@ export function findInsights(input: InsightInput): Insight[] {
       needs: '20, from several weeks',
       basedOn: counted(both.length, 'weekday'),
       note: 'This is a pattern, not proof of a cause.',
-      leftOut: markedIn(bothAll),
     }))
   }
   return found.filter(i => i !== undefined)

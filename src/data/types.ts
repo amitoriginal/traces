@@ -89,24 +89,27 @@ export interface AreaName {
   kind?: PlaceKind
 }
 
-/** Why a day was unusual. Marked days are left out of comparisons, because they would blur them. */
-export type DayMark = 'holiday' | 'leave' | 'sick'
-
 /** How a day was. Nobody has to say it. */
 export type Mood = 'great' | 'good' | 'okay' | 'low' | 'bad'
 
-/** What the person said about a day: what they wrote, how it was, and how they marked it. */
+/** What the person said about a day: what they wrote, and how it was. */
 export interface DayNote {
   day: DayKey
   note?: string
   mood?: Mood
-  mark?: DayMark
 }
 
-/** A name for a trip. It is kept with one of the trip's days, because the trip itself is found again from the saves. */
-export interface TripName {
+/** Whether a trip begins on a day, goes on from the day before, or has nothing to do with it. */
+export type TripPart = 'first' | 'later' | 'none'
+
+/**
+ * What the person said about a day of a trip. A trip is found again from the saves each time, so its name is kept with one
+ * of its days. Where the person chose its first or last day, each of its days says that it belongs there.
+ */
+export interface TripDay {
   day: DayKey
-  name: string
+  name?: string
+  part?: TripPart
 }
 
 /** Everything the person entered in the app, as opposed to what came from files. */
@@ -115,7 +118,7 @@ export interface Entries {
   areaNames: AreaName[]
   spotNames: AreaName[]
   dayNotes: DayNote[]
-  tripNames: TripName[]
+  tripDays: TripDay[]
 }
 
 /** The entries as saved in a backup file, and when that was. */

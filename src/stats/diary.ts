@@ -1,13 +1,14 @@
 import { addDays, DAY_MINUTES, daysBetween, daysFrom, formatDay } from '../data/dates'
-import { KIND_NAMES, MARK_NAMES, MOOD_NAMES, MOODS } from '../data/entries'
+import { KIND_NAMES, MOOD_NAMES, MOODS } from '../data/entries'
 import type { DayKey, DayNote, DayRecord, Mood } from '../data/types'
 import type { Model } from '../model'
 import { formatCount } from '../ui/format'
 import { areaList, type Area } from './areas'
-import { lengthOf, savesOf, type Trip } from './cities'
+import { savesOf } from './cities'
 import { lastDayOf, tellDay, type RoutePoint, type Stop } from './day'
 import { specialsOf, type Special } from './special'
 import type { Spot } from './spots'
+import { lengthOf, type Trip } from './trips'
 
 /** One day as a line in the diary, with what the person said about it. */
 export interface DiaryDay extends DayNote {
@@ -51,7 +52,7 @@ const dateWords = (day: DayKey) => [
 ]
 
 /** Every day that something from a file belongs to, oldest first. */
-export function daysOf(model: Omit<Model, 'diary' | 'insights' | 'notes' | 'marked' | 'openDays' | 'range' | 'period'>): ToldDay[] {
+export function daysOf(model: Omit<Model, 'diary' | 'insights' | 'notes' | 'openDays' | 'range' | 'period'>): ToldDay[] {
   const { data, areaOfSave, spotOf, spots, tripOf } = model
   const areas = new Map(model.areas.map(a => [a.id, a]))
   const records = new Map(data.days.map(d => [d.date, d]))
@@ -97,8 +98,8 @@ export function diaryOf(days: ToldDay[], daysWithData: DayKey[], notes: Map<DayK
     const line = told.get(day) ?? { day, areas: [], places: [], photos: 0, events: [], specials: [], search: '' }
     const said = notes.get(day)
     if (!said) return line
-    const { note, mood, mark } = said
-    return { ...line, ...said, search: `${line.search}\n${plain([note, mood && MOOD_NAMES[mood], mark && MARK_NAMES[mark]].filter(Boolean).join('\n'))}` }
+    const { note, mood } = said
+    return { ...line, ...said, search: `${line.search}\n${plain([note, mood && MOOD_NAMES[mood]].filter(Boolean).join('\n'))}` }
   }).reverse()
 }
 
@@ -201,11 +202,19 @@ export function daysAt({ data, areaOfSave, spotOf, lastPlaceDay }: Pick<Model, '
 /** How many areas or places are named in one line before the rest is only counted. */
 const MOST_NAMED = 3
 
-/** A trip's own name, or the areas where its days were spent. */
-export function tripTitle({ name, from, to }: Trip, { areas, areaOfDay }: Pick<Model, 'areas' | 'areaOfDay'>) {
+/** What a title needs to know about the days of a trip. */
+export type TitleSource = Pick<Model, 'areas' | 'areaOfDay' | 'everydayOn'>
+
+/** A trip's own name, or the areas where its days were spent. A day at home that was added to it doesn't say where it went. */
+export function tripTitle({ name, from, to }: Trip, { areas, areaOfDay, everydayOn }: TitleSource) {
   if (name) return name
-  const ids = new Set(daysFrom(from, to).map(day => areaOfDay.get(day)))
-  return areaList([...ids].flatMap(id => areas.find(a => a.id === id) ?? []), MOST_NAMED)
+  const known = daysFrom(from, to).flatMap(day => {
+    const id = areaOfDay.get(day)
+    return id === undefined ? [] : [{ id, isAway: !everydayOn(day).has(id) }]
+  })
+  const away = known.filter(d => d.isAway)
+  const ids = new Set((away.length ? away : known).map(d => d.id))
+  return areaList([...ids].flatMap(id => areas.find(a => a.id === id) ?? []), MOST_NAMED) || 'Trip'
 }
 
 /** What days add up to, with how many of them it is known for, and whether one of them isn't over yet. */

@@ -36,7 +36,7 @@ and is loaded only while its switch is on. It is on unless the person turns it o
   threw an error in the middle of a replay. When the graphics don't come back within three seconds, a new map asks for its own.
 - **Waiting counts only while someone looks** (`afterWatching`). In the background a phone gets no answers and no graphics, so a
   timer that ran on there gave up right after someone came back.
-- **Nothing is drawn anew while nobody looks** (`theme.ts`). An iPhone switches an app in the background to dark and back for the
+- **Nothing is drawn anew while nobody looks** (`isDark` in `src/ui/look.ts`). An iPhone switches an app in the background to dark and back for the
   picture in its app switcher, and each time the map was built again.
 - **The camera moves over to a new map.** Turning streets on or off and switching to dark mode create a new map
   object. The map is fitted again only when its days or areas change, or when it becomes a short one (`short` in `DataMap`), because
@@ -110,7 +110,9 @@ Why it looks this way is in [docs/decisions.md](../../docs/decisions.md), under 
   button opens them again. The rules name five seconds. One second is the owner's choice, made knowingly.
 - The credits say only `© OpenMapTiles © OpenStreetMap`, the two parts the data requires. `CREDITS` in
   `useBaseMap.ts` is written into the style, which wins over the longer text the tiles bring along.
-- Liberty has no dark version, so text placed directly on it needs fixed dark colors (`.map.streets`).
+- **Liberty has no dark version, so `night.ts` turns its colors in dark mode.** It goes by the kind of a layer (`TURNS`) and names no layer,
+  so it goes on working when OpenFreeMap changes the style. Look at the real map after a change there, from afar and close up.
+- What is drawn on the map uses the app's own colors (`--ink`, `--surface`), as on the outlines. Fixed dark or light ones fit only one look.
 - Outlines fade out close up. They are rough enough to put a coastal city in the sea.
 - The street map writes city names itself. Names the person chose are shown there too, unless
   a larger place with a name is in the way.

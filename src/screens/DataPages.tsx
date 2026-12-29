@@ -8,8 +8,10 @@ import type { Model } from '../model'
 import { counted, formatMoment, formatVersion } from '../ui/format'
 import { glideTo } from '../ui/glide'
 import { LoadNotice, type FileLoader } from '../ui/loader'
-import { Card, DATA_PAGES, Glyph, Head, Switch, type DataPage } from '../ui/parts'
+import { chooseLook, look, LOOKS, type Look } from '../ui/look'
+import { Card, DATA_PAGES, Glyph, Head, Select, Switch, type DataPage } from '../ui/parts'
 import { Promises } from '../ui/Privacy'
+import { useStore } from '../ui/store'
 import { StoredHere } from '../ui/stored'
 import { lookForUpdate, update, useUpdate, type UpdateState } from '../ui/update'
 import { useBackup } from '../ui/useBackup'
@@ -102,13 +104,18 @@ function NamesAndNotes({ model }: { model: Model }) {
 function Settings() {
   const streets = useSetting('streets')
   const solid = useSetting('solid')
+  const chosen = useStore(look)
   return (
     <>
       <Card title="Street map">
         <Switch label="Show streets on maps" checked={streets ?? true} onChange={on => setSetting('streets', on)} />
         <p className="card-note">{STREETS_NOTE} While this is off, nothing is sent.</p>
       </Card>
-      <Card title="Appearance" note="Turn this on if you use Reduce Transparency on your iPhone.">
+      <Card title="Appearance" note="Automatic follows your iPhone. Turn on solid bars if you use Reduce Transparency there.">
+        <div className="split">
+          <span>Light or dark</span>
+          <Select label="Light or dark" options={Object.entries(LOOKS)} value={chosen} onChange={next => chooseLook(next as Look)} />
+        </div>
         <Switch label="Solid bars instead of glass" checked={solid ?? false} onChange={on => setSetting('solid', on)} />
       </Card>
     </>

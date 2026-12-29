@@ -12,7 +12,7 @@ import { daysAt, eventsFound, findDays, tellTrip } from '../src/stats/diary'
 import { mapBubbles } from '../src/stats/mapData'
 import { plain } from './madeUp'
 
-const dataset = (part: Partial<Dataset>): Dataset => ({ isSample: false, days: [], points: [], screen: [], events: [], areaNames: [], spotNames: [], dayNotes: [], tripNames: [], ...part })
+const dataset = (part: Partial<Dataset>): Dataset => ({ isSample: false, days: [], points: [], screen: [], events: [], areaNames: [], spotNames: [], dayNotes: [], tripDays: [], ...part })
 const file = (name: string, text: string) => new File([text], name)
 const VIENNA = '48.2082 | 16.3738 | Vienna'
 const saves = (...lines: string[]) => parsePlaces(lines.join('\n'), 'log').points

@@ -16,7 +16,7 @@ const number = (text: string) => Number(text.replace(/\D/g, ''))
 describe('what stands out', () => {
   type Input = Parameters<typeof findInsights>[0]
   const find = (id: string, steps: (day: DayKey, i: number) => number, more: Partial<Input> = {}) =>
-    findInsights({ steps: run(START, 196, (date, i) => ({ date, value: steps(date, i) + wobble(i) })), screen: [], lastDay: addDays(START, 195), areaOfDay: new Map(), marked: new Set(), ...more }).find(i => i.id === id)!
+    findInsights({ steps: run(START, 196, (date, i) => ({ date, value: steps(date, i) + wobble(i) })), screen: [], lastDay: addDays(START, 195), areaOfDay: new Map(), ...more }).find(i => i.id === id)!
   /** The words without the number, and whether that is about right. */
   const says = (found: { title: string; detail: string }, about: number) => {
     const [, low = '', high = ''] = found.detail.match(/^Likely between (\S+) and (\S+)\. /) ?? []
@@ -31,8 +31,6 @@ describe('what stands out', () => {
     const alike = find('weekend', () => 6000)
     expect([alike.verdict, alike.title]).toEqual(['unclear', 'No clear difference between weekends and weekdays'])
     expect(alike.detail).toMatch(/^If there is one, it is too small .* Based on 56 weekend days and 140 weekdays\.$/)
-    const marked = find('weekend', () => 6000, { marked: new Set([START]) })
-    expect(marked.detail).toMatch(/139 weekdays\. One marked day is left out\.$/)
   })
 
   it('and the same of days in front of a screen, of two cities and of days away', () => {
@@ -101,7 +99,7 @@ it('compares a week with at least four before it, and says when some of them are
   // 2026-06-01 is a Monday. The newest week goes from its last day back.
   const week = (known: (weeksAgo: number) => boolean) => {
     const steps = run('2026-06-01', 63, (date, i) => ({ date, value: 6000 + wobble(i), ago: 8 - Math.floor(i / 7) })).filter(d => known(d.ago))
-    return findInsights({ steps, screen: [], lastDay: '2026-08-02', areaOfDay: new Map(), marked: new Set() }).find(i => i.id === 'week')?.detail.match(/The \d+ weeks (?:known )?before(?: that)?/)?.[0]
+    return findInsights({ steps, screen: [], lastDay: '2026-08-02', areaOfDay: new Map() }).find(i => i.id === 'week')?.detail.match(/The \d+ weeks (?:known )?before(?: that)?/)?.[0]
   }
   expect([week(() => true), week(ago => ago !== 3), week(ago => ago <= 4), week(ago => ago <= 3)]).toEqual(['The 8 weeks before', 'The 7 weeks known before that', 'The 4 weeks known before that', undefined])
 })

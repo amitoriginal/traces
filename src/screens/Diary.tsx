@@ -4,15 +4,15 @@ import { formatDay } from '../data/dates'
 import { kindBeside } from '../data/entries'
 import type { DayKey } from '../data/types'
 import type { Model } from '../model'
-import type { Trip } from '../stats/cities'
 import type { Calendar } from '../stats/daily'
 import { daysAt, eventsFound, findDays, placeNow, specialFor, tripTitle, yearsOf, type DiaryDay } from '../stats/diary'
+import type { Trip } from '../stats/trips'
 import { compareYears } from '../stats/year'
 import { DayRow } from '../ui/DayRow'
-import { formatCount, formatTripDays } from '../ui/format'
+import { factsOf, formatCount, formatTripDays } from '../ui/format'
 import { KeptHere } from '../ui/kept'
 import { MoodSummary } from '../ui/Mood'
-import { Chevron, Choice, DIARY_PARTS, Facts, Head, Select } from '../ui/parts'
+import { Chevron, Choice, DIARY_PARTS, Facts, Head, Select, TitleRow } from '../ui/parts'
 import type { DiaryView } from '../ui/place'
 import { TripRows } from '../ui/TripRows'
 import { YearBars } from '../ui/YearBars'
@@ -47,18 +47,13 @@ export function Diary(props: DiaryProps) {
   const diary = model.diary()
   const place = useMemo(() => placeNow(model, view.place), [model, view.place])
   const trip = view.trip ? model.tripOf(view.trip) : undefined
-  if (trip) return <TripPage model={model} diary={diary} trip={trip} onTrip={t => onView({ ...view, trip: t.from })} onBack={onBack} onDay={onDay} />
+  if (trip) return <TripPage model={model} diary={diary} trip={trip} onTrip={day => onView({ ...view, trip: day })} onBack={onBack} onDay={onDay} />
   // A list of its own for each place, so going back from one to all days finds the place where that one was left.
   return <DiaryList key={place ? `${place.kind} ${place.id}` : 'all'} {...props} view={{ ...view, place }} diary={diary} />
 }
 
 /** A trip of several days, above the first of them that the list shows. */
 const isLong = (trip: Trip) => trip.from !== trip.to
-
-/** A heading that opens a year or a month on the Map. */
-const OpensPeriod = ({ children, label, onClick }: { children: string; label?: string; onClick: () => void }) => (
-  <h2><button className="plain-row split title-row" aria-label={label} onClick={onClick}><span>{children}</span><Chevron to="right" /></button></h2>
-)
 
 function Month({ month, days, text, model, onDay, onTrip, onMonth }: { month: string; days: DiaryDay[]; text: string; model: Model; onDay: (day: DayKey) => void; onTrip: (trip: Trip) => void; onMonth: () => void }) {
   // The days of a trip stand together below its name.
@@ -72,7 +67,7 @@ function Month({ month, days, text, model, onDay, onTrip, onMonth }: { month: st
   const rows = (list: DiaryDay[]) => list.map(d => <DayRow key={d.day} line={d} special={specialFor(d, text)} also={text ? eventsFound(d, text) : undefined} onDay={onDay} />)
   return (
     <section className="card month" data-month={month}>
-      <OpensPeriod onClick={onMonth}>{formatDay(`${month}-01`, { month: 'long', year: 'numeric' })}</OpensPeriod>
+      <TitleRow onClick={onMonth}>{formatDay(`${month}-01`, { month: 'long', year: 'numeric' })}</TitleRow>
       {blocks.map(({ trip, days: list }) => (trip ? (
         <div key={list[0]!.day} className="trip-days">
           <button className="plain-row split" onClick={() => onTrip(trip)}>
@@ -99,7 +94,7 @@ function Trips({ trips, years, diary, model, onTrip, onYear }: { trips: Trip[]; 
   }
   return years.map(year => (
     <section key={year} className="card">
-      <OpensPeriod label={`The year ${year}`} onClick={() => onYear(year)}>{year}</OpensPeriod>
+      <TitleRow label={`The year ${year}`} onClick={() => onYear(year)}>{year}</TitleRow>
       {byYear.has(year) ? <TripRows trips={byYear.get(year)!} diary={diary} model={model} onTrip={onTrip} /> : <p className="small">{sayNone(year)}</p>}
     </section>
   ))
@@ -200,11 +195,11 @@ function DiaryList({ model, diary, view, onView, onOpen, onPeriod, onDay, scroll
   // They compare whole years, so a search or a place has nothing of them. One year alone has nothing to be compared with.
   const compared = useMemo(() => compareYears(model), [model])
   const month = months.some(([m]) => m === inView) ? inView! : months[0]?.[0]
-  const facts = days.length > 0 && [
+  const facts = days.length > 0 && factsOf([
     [formatCount(days.length), days.length === 1 ? 'day' : 'days'],
     [fullDate(days[0]!.day), days.length === 1 ? 'the only one' : 'the last one'],
-    ...(days.length > 1 ? [[fullDate(days.at(-1)!.day), 'the first one']] : []),
-  ]
+    days.length > 1 && [fullDate(days.at(-1)!.day), 'the first one'],
+  ])
 
   return (
     <>

@@ -1,7 +1,7 @@
 import type { YearPlaces } from '../stats/year'
 import { counted, formatCount } from './format'
 import { useKept } from './kept'
-import { Card, Chevron } from './parts'
+import { Chevron, TitleRow } from './parts'
 
 /** More years than this would push the trips below them out of sight. */
 const MOST_YEARS = 5
@@ -13,7 +13,10 @@ export function YearBars({ years, onYear }: { years: YearPlaces[]; onYear: (year
   const max = Math.max(...years.map(y => y.areas))
   const part = (areas: number, color: string) => areas > 0 && <i style={{ width: `${(areas / max) * 100}%`, background: color }} />
   return (
-    <Card title="Your years" note="New means that no earlier year in Traces has this area. You may have been there before. More days with places usually bring more areas.">
+    <section className="card">
+      {years.length > MOST_YEARS
+        ? <TitleRow says={all ? `Only ${MOST_YEARS}` : `All ${years.length}`} isOpen={all} onClick={() => setAll(!all)}>Your years</TitleRow>
+        : <div className="card-head"><h2>Your years</h2></div>}
       <div className="legend">
         <span><i style={{ background: 'var(--places)' }} />From earlier years</span>
         <span><i style={{ background: 'var(--places-new)' }} />New</span>
@@ -30,7 +33,7 @@ export function YearBars({ years, onYear }: { years: YearPlaces[]; onYear: (year
           </li>
         ))}
       </ul>
-      {years.length > MOST_YEARS && <button className="button wide" aria-expanded={all} onClick={() => setAll(!all)}>{all ? `Show only ${MOST_YEARS}` : `Show all ${years.length} years`}</button>}
-    </Card>
+      <p className="card-note">New means new in Traces, so you may have been there before. More days usually bring more areas.</p>
+    </section>
   )
 }

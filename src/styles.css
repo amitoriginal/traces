@@ -781,6 +781,14 @@ button[aria-disabled='true'] {
   inset: 6px 0;
 }
 
+/* As large as the words of the other small buttons, also with large text. */
+.pencil {
+  display: block;
+  width: 1.2em;
+  height: 1.2em;
+  margin: auto;
+}
+
 /* Cards */
 
 .card {
@@ -1920,11 +1928,10 @@ td:first-child {
   inset: -10px -10px -10px 0;
 }
 
-/* The street map is light in dark mode too. */
+/* Streets run below it. */
 .map.streets .maplibregl-ctrl-scale {
-  border-color: #444444 !important;
-  background: rgba(255, 255, 255, 0.75) !important;
-  color: #444444 !important;
+  background: color-mix(in srgb, var(--surface) 75%, transparent) !important;
+  color: var(--ink-2-on-glass) !important;
 }
 
 /* The library darkens the whole map to say that two fingers move it. A small note does not get in the way. */
@@ -2126,13 +2133,9 @@ html:not(.native-switch) .switch input:checked::after {
   inset: -11px;
 }
 
-/* The place that is open below the map. The street map is light in dark mode too. */
+/* The place that is open below the map. */
 .stop-marker.open b {
   box-shadow: 0 0 0 3px var(--ink);
-}
-
-.map.streets .stop-marker.open b {
-  box-shadow: 0 0 0 3px #191919;
 }
 
 .now-marker {
@@ -2167,15 +2170,6 @@ html:not(.native-switch) .switch input:checked::after {
 
 .bubble.chosen {
   box-shadow: 0 0 0 3px var(--ink);
-}
-
-/* The street map is light in dark mode too, and a light ring around the chosen circle could not be seen there. */
-.map.streets .bubble {
-  border-color: #ffffff;
-}
-
-.map.streets .bubble.chosen {
-  box-shadow: 0 0 0 3px #191919;
 }
 
 /* Its place next to the circle comes from src/map/names.ts. */
@@ -2483,8 +2477,41 @@ html:not(.native-switch) .switch input:checked::after {
 }
 
 .facts > div {
+  position: relative;
   display: flex;
   flex-direction: column;
+}
+
+.facts a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* It lies over the number too, so that a tap there counts, and leaves a finger room around both. */
+.facts a::after {
+  content: '';
+  position: absolute;
+  inset: -6px -10px;
+  border-radius: 12px;
+}
+
+.facts a:active::after {
+  background: var(--track);
+}
+
+.facts a:focus-visible {
+  outline: none;
+}
+
+.facts a:focus-visible::after {
+  outline: 2px solid var(--steps);
+}
+
+.leaves {
+  display: inline;
+  width: 0.85em;
+  height: 0.85em;
+  vertical-align: -0.06em;
 }
 
 .story {
@@ -2534,6 +2561,16 @@ html:not(.native-switch) .switch input:checked::after {
   margin-top: 4px;
   border-radius: 50%;
   box-shadow: 0 0 0 2px var(--surface);
+}
+
+/* The pencil stands beside the name. With large text it goes below, where the column gets too narrow for both. */
+.story .split {
+  flex-wrap: wrap;
+  gap: 0 12px;
+}
+
+.story .split > .plain-row {
+  flex: 1 1 min(100%, 6rem);
 }
 
 .story .plain-row {
@@ -2647,10 +2684,15 @@ html:not(.native-switch) .switch input:checked::after {
   font-weight: 600;
 }
 
-.day-where i {
+/* The names of places stand out a little from the numbers behind them. */
+.day-facts {
+  font-size: 0.84rem;
   color: var(--ink-2);
-  font-size: 0.8rem;
-  font-style: normal;
+}
+
+.day-facts b {
+  font-weight: 400;
+  color: var(--ink);
 }
 
 /* What made a day different. The words stay in one column when they need two lines. */
@@ -2713,10 +2755,6 @@ p:focus {
   justify-items: start;
 }
 
-.day-where b + i {
-  margin-left: 6px;
-}
-
 /* What the person wrote stands apart from what was saved, and keeps to a few lines. The whole note is in the day. */
 .day-quote {
   display: -webkit-box;
@@ -2769,6 +2807,11 @@ p:focus {
   margin: 0;
 }
 
+/* What it opens is right below it, so the arrow points up to close it again. */
+.title-row[aria-expanded='true'] svg {
+  rotate: 180deg;
+}
+
 /* The years next to each other. The bar runs below the words, from the same edge in every row. */
 .year-bars {
   margin-top: 6px;
@@ -2813,10 +2856,6 @@ p:focus {
 
 .year-bars .parts i:last-child {
   border-radius: 0 4px 4px 0;
-}
-
-.year-bars + .button {
-  margin-top: 8px;
 }
 
 .trip-days > .list {
@@ -2950,23 +2989,15 @@ p:focus {
 }
 
 /* A label and its menu share a row while they fit. With large text the menu gets a row of its own, so its value is never cut. */
-.name-form .split,
-.day-notes .split {
+.split:has(> .select) {
   flex-wrap: wrap;
 }
 
-.name-form .split > span:not(.select),
-.day-notes .split > span:not(.select) {
-  flex: 1 1 min(100%, 9.5rem);
+.split > span:has(+ .select) {
+  flex: 1 1 min(100%, 6rem);
 }
 
-/* In the narrow column of a day's events, the short label needs less room to share its row. */
-.name-form .split > span:not(.select) {
-  flex-basis: min(100%, 6rem);
-}
-
-.name-form .split .select,
-.day-notes .split .select {
+.split > .select {
   margin-left: auto;
 }
 
@@ -3033,28 +3064,24 @@ p:focus {
   margin-top: 0.1rem;
 }
 
-.day-notes .mood {
-  margin-bottom: 8px;
-  padding-bottom: 6px;
-  border-bottom: 1px solid var(--line);
+/* The face ends the head of the card, and what could not be stored is said in a row of its own below both. */
+.day-notes .card-head {
+  align-items: center;
 }
 
-.day-notes p.mood {
-  min-height: 44px;
+.day-notes .card-head > [role='status'] {
+  flex: 1 0 100%;
 }
 
-/* So short a word shares its row with the faces, as long as all of them fit beside it. */
-.day-notes .mood.split > span,
-.day-notes .mood .split > span {
-  flex: 1 1 3rem;
+/* A finger needs more room than a face, so the last one ends where the card's other rows end, and the head stays low. */
+.mood {
+  margin: -7px -8px -7px auto;
 }
 
-/* A finger needs more room than a face, so the last one ends where the menus below it end. */
 .faces {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
-  margin: 0 -8px 0 auto;
 }
 
 .faces button {
@@ -3174,16 +3201,11 @@ p:focus {
   background: none;
 }
 
-/* Rows divided like the rows of a list. */
-.day-notes .mark,
+/* Divided like the rows of a list. */
 .day-notes .trip {
   margin-top: 10px;
   padding-top: 6px;
   border-top: 1px solid var(--line);
-}
-
-.day-notes p.mark {
-  min-height: 44px;
 }
 
 .day-notes .trip small {

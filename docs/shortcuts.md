@@ -16,7 +16,7 @@ the guides, so change all three together.
 | Save photo places | Date and position of the photos of the last 14 days in `photos-yyyy-MM-dd.txt` | Every Sunday morning at 11:30 | Built with Siri on 23 December. A correct file when run by hand. On 25 December all its steps were checked, and its time is right. The Sunday run isn't confirmed yet |
 | Save photos year | The same from a day that you type, for one year or up to another day, saved photo by photo in `photos-from-yyyy-MM-dd.txt` | Once for each year you want to see, and after two weeks without Save photo places | The first version, built with Siri on 23 December, wrote a correct file for 2025, but failed for 2026 after about an hour. The second one, which saves each photo at once, had written files for two start days in 2026 by 25 December. The one below also asks for the last day and isn't built |
 | Save calendar | `calendar-yyyy-MM-dd.txt` | Every evening, if you use the calendar | Not built. Use the guide in the app |
-| Show photos | Nothing. It opens Photos at the first picture of a day | When you tap its button on a day or a trip | Not built yet |
+| Show photos | Nothing. It opens Photos at the first picture of a day | When you tap the number of photos on a day or a trip | Not built yet |
 
 The app runs Save steps, Save steps year, Save screen time, Save photo places and Show photos by their names, and opens Save
 places, so they must be named exactly as above.
@@ -287,6 +287,6 @@ Don't add any automation: another app runs it with a link. Do nothing else: no q
 ```
 
 Check that the search uses the date from step 2 and has a limit of 1 with the oldest first, and that the last action is
-**Open Photo**, which is new in iOS 27. Then open a day with photos in the Day tab and tap **Open Photos at this day**.
+**Open Photo**, which is new in iOS 27. Then open a day with photos in the Day tab and tap the number of photos.
 If Photos shows only that one picture and no others when swiping, the next try is a version that finds all photos of the
 day and shows them with **Quick Look**.

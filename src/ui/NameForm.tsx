@@ -8,10 +8,17 @@ import { Select } from './parts'
 
 const KIND_OPTIONS: [string, string][] = [['', 'None'], ...KINDS.map((k): [string, string] => [k, KIND_NAMES[k]])]
 
+/** Opens the form for a name. A missing one is asked for in words. Beside a name the pencil is enough, as Apple draws Rename. */
+export function NameButton({ what, named, onClick }: { what: 'place' | 'area' | 'trip'; named: boolean; onClick: () => void }) {
+  return named
+    ? <button className="text-button" aria-label="Rename" onClick={onClick}><svg className="pencil" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3.200 16.800 4 13.200l9.300-9.300a1.700 1.700 0 0 1 2.400 0l.4.4a1.700 1.700 0 0 1 0 2.400L6.800 16zM11.800 5.400l2.800 2.800" /></svg></button>
+    : <button className="text-button" onClick={onClick}>{`Name this ${what}`}</button>
+}
+
 /**
  * A name, which needs Save, and for a single place also what kind of place it is, which saves as soon as it is picked,
- * like Mark the day. An empty name changes nothing. A kind alone is enough: the place is then called by its kind. Names
- * that other places have already are buttons, and a tap on one is all it takes.
+ * like other menus. An empty name changes nothing. A kind alone is enough: the place is then called by its kind. Names that
+ * other places have already are buttons, and a tap on one is all it takes.
  */
 export function NameForm({ current, currentKind, withKind = false, known = [], placeholder = 'Home, work, gym…', label = 'Name', focus = true, keep = false, onSave, onDone }: {
   current: string

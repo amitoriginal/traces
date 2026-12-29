@@ -4,17 +4,17 @@ import { nameArea } from '../data/db'
 import { kindBeside } from '../data/entries'
 import type { DayKey } from '../data/types'
 import type { Model } from '../model'
-import type { Trip } from '../stats/cities'
 import { isCalendar, type Range } from '../stats/daily'
 import { daysAt, placeNow, yearsOf, type PlaceRef } from '../stats/diary'
 import { inSight, isOn, LAYERS, mapBubbles, MOST_CIRCLES, type Bubble, type Layer, type MapWindow } from '../stats/mapData'
+import type { Trip } from '../stats/trips'
 import { tellPeriod, type PeriodStory } from '../stats/year'
 import { counted, formatCount } from '../ui/format'
 import { glideTo } from '../ui/glide'
 import { useKept } from '../ui/kept'
 import { LensRow } from '../ui/LensRow'
 import { DataMap } from '../ui/Maps'
-import { NameForm } from '../ui/NameForm'
+import { NameButton, NameForm } from '../ui/NameForm'
 import { Card, Head, MonthPicker, RangePicker, TAB_NAMES } from '../ui/parts'
 import type { MapView } from '../ui/place'
 import { PlaceRows } from '../ui/PlaceRows'
@@ -118,7 +118,7 @@ function PlacesMap({ model, view, story, onRange, onView, onOpen, onBack, onDay,
                 <h2>{chosen.name}</h2>
                 <p className="small">{shownKind && `${shownKind}, `}{chosen.shown}{layer !== 'time' && `, over ${counted(chosen.days, 'day')}`}{chosen.few && ', too few to rely on'}</p>
               </div>
-              {!model.data.isSample && !naming && <button className="text-button" onClick={() => setNaming(true)}>{chosen.named ? 'Rename' : chosen.kind === 'area' ? 'Name this area' : 'Name this place'}</button>}
+              {!model.data.isSample && !naming && <NameButton what={chosen.kind === 'area' ? 'area' : 'place'} named={chosen.named} onClick={() => setNaming(true)} />}
             </div>
             {naming && (spot
               ? <SpotForm spot={spot} spots={model.spots} onDone={() => setNaming(false)} />

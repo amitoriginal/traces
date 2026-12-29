@@ -66,3 +66,9 @@ export function formatTripDays({ from, to }: { from: DayKey; to: DayKey }, withY
   const style = dayFormat({ day: 'numeric', month: 'short', ...(hasYear ? { year: 'numeric' } : {}) })
   return style.formatRange(new Date(`${from}T00:00:00Z`), new Date(`${to}T00:00:00Z`))
 }
+
+/** A number and what it means. With a link, a tap on either of them opens another app, and `says` is its name for screen readers. */
+export type Fact = [value: string, label: string, link?: { href: string; says: string }]
+
+/** The numbers there are. A day without photos, or a trip without steps, has nothing to say about them. */
+export const factsOf = (facts: (Fact | false | undefined)[]) => facts.filter(f => f !== false && f !== undefined)

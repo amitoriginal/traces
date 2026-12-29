@@ -24,6 +24,8 @@ test('a blank face shows five to choose from, and the chosen one stays until it 
   await app.tab('Day')
   const faces = page.getByRole('group', { name: 'Mood' }).getByRole('button')
   await expect(faces).toHaveCount(0)
+  // The face says what it is for, so no word stands next to it.
+  await expect(app.card('Notes').getByText('Mood')).toHaveCount(0)
   await app.button('Add a mood').tap()
   await expect(faces).toHaveCount(5)
   await expect(app.button('Great')).toBeFocused()
@@ -42,7 +44,8 @@ test('a blank face shows five to choose from, and the chosen one stays until it 
 test('a double tap on the blank face chooses nothing, and a tap beside the faces closes them', async ({ app, page }) => {
   await app.tab('Day')
   const blank = app.button('Add a mood')
-  await blank.scrollIntoViewIfNeeded()
+  // To the middle, because at the lower edge it would lie under the tab bar.
+  await blank.evaluate(face => face.scrollIntoView({ block: 'center' }))
   const { x, y, width, height } = (await blank.boundingBox())!
   await page.touchscreen.tap(x + width / 2, y + height / 2)
   await page.touchscreen.tap(x + width / 2, y + height / 2)
@@ -83,7 +86,7 @@ test('with large text, a tap below the open faces still does what it says', asyn
   await say(app, page, 'Good')
   await page.evaluate(() => { document.documentElement.style.fontSize = '34px' })
   await app.button('Mood: Good. Change').tap()
-  // Six faces need two rows now. When they close, everything below them moves up.
+  // Six faces need a row of their own now. When they close, everything below them moves up.
   await expect(app.button('No mood')).toBeVisible()
   await page.waitForTimeout(400)
   await app.button('Add a note').tap()

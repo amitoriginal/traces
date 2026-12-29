@@ -3,7 +3,7 @@ import { addDays } from '../src/data/dates'
 import { makePoint } from '../src/data/parse'
 import type { PointSource } from '../src/data/types'
 import { findAreas } from '../src/stats/areas'
-import { homeOf, isEveryday, journeysBetween, mainCities, minutesByKind, minutesPer, partsOf, partsWithin, photosOn, savesOf, startOf, stretchesOf, tripsOf, typicalDay, usualJourney, weekendCity, weeksOf, wholeDays, type Save } from '../src/stats/cities'
+import { homeOf, isEveryday, journeysBetween, mainCities, minutesByKind, minutesPer, partsOf, partsWithin, photosOn, savesOf, startOf, stretchesOf, typicalDay, usualJourney, weekendCity, weeksOf, wholeDays, type Save } from '../src/stats/cities'
 import { period } from '../src/stats/daily'
 import { findSpots } from '../src/stats/spots'
 
@@ -238,25 +238,8 @@ describe('a typical day', () => {
   })
 })
 
-describe('trips', () => {
-  const days = (rows: [string, string][]) => new Map(rows)
-
-  it('are days in a row away from both main cities, and a day without saves ends one', () => {
-    const areaOfDay = days([['2026-11-10', 'Zurich'], ['2026-11-11', 'Vienna'], ['2026-11-12', 'Vienna'], ['2026-11-13', 'Nice'], ['2026-11-14', 'Geneva'], ['2026-11-16', 'Vienna'], ['2026-11-18', 'Vienna']])
-    expect(tripsOf(areaOfDay, () => new Set(['Zurich', 'Geneva']), [])).toEqual([
-      { from: '2026-11-11', to: '2026-11-13' },
-      { from: '2026-11-16', to: '2026-11-16' },
-      { from: '2026-11-18', to: '2026-11-18' },
-    ])
-  })
-
-  it('take the name kept with one of their days, the oldest when two trips grew into one', () => {
-    const areaOfDay = days([['2026-11-11', 'Vienna'], ['2026-11-12', 'Vienna'], ['2026-11-13', 'Vienna']])
-    const names = [{ day: '2026-11-13', name: 'Second' }, { day: '2026-11-11', name: 'First' }]
-    expect(tripsOf(areaOfDay, () => new Set(['Zurich']), names)).toEqual([{ from: '2026-11-11', to: '2026-11-13', name: 'First' }])
-  })
-
-  it('include a second city that is rarely visited, below a tenth of the days', () => {
+describe('a second city', () => {
+  it('counts as everyday life from a tenth of the days on, and before that its days are trips', () => {
     const areaOfDay = new Map(Array.from({ length: 100 }, (_, i) => [addDays('2026-09-01', i), i % 30 < 3 && i < 90 ? 'Vienna' : 'Zurich'] as [string, string]))
     const last = addDays('2026-09-01', 99)
     expect(isEveryday(areaOfDay, 'Vienna', last)).toBe(false)

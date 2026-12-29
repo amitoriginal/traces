@@ -259,8 +259,8 @@ const GUIDES: Guide[] = [
         <li><b>Open Photo</b>: <V>Photos</V></li>
       </>
     ),
-    run: <p>Only from Traces. The Day tab and each trip have a button that runs it by name, so name it exactly “Show photos”. It opens Photos at the first picture from that day on. It saves nothing, and no picture comes into Traces.</p>,
-    check: <p>Open a day with photos in the Day tab, and tap <b>Open Photos at this day</b>. Photos should open at the first picture of that day.</p>,
+    run: <p>Only from Traces. The number of photos on a day and on a trip runs it by name, so name it exactly “Show photos”. It opens Photos at the first picture from that day on. It saves nothing, and no picture comes into Traces.</p>,
+    check: <p>Open a day with photos in the Day tab, and tap the number of photos. Photos should open at the first picture of that day.</p>,
   },
 ]
 

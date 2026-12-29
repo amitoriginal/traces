@@ -1,4 +1,5 @@
 import { addDays, isIsoDate } from '../data/dates'
+import { isMark, SICK } from '../data/entries'
 import type { DayKey } from '../data/types'
 import type { DiaryDay } from './diary'
 import type { Special } from './special'
@@ -26,17 +27,17 @@ export function sameDateIn(year: number, day: DayKey): DayKey {
   return isIsoDate(date) ? date : `${four}-02-28`
 }
 
-/** Nobody needs to be reminded of being sick or of a bad day. */
-const wasHard = ({ mark, mood }: DiaryDay) => mark === 'sick' || mood === 'low' || mood === 'bad'
+/** Nobody needs to be reminded of a bad day, or of one that was marked as sick once. */
+const wasHard = ({ mood, note }: DiaryDay) => mood === 'low' || mood === 'bad' || note === SICK
 /** What counts of a day. Of a hard one that is only what someone wrote, and not the long night. */
-const worth = (d: DiaryDay): Pick<DiaryDay, 'note' | 'mark' | 'mood' | 'trip' | 'photos' | 'specials'> => (wasHard(d) ? { note: d.note, photos: 0, specials: [] } : d)
+const worth = (d: DiaryDay): Pick<DiaryDay, 'note' | 'mood' | 'trip' | 'photos' | 'specials'> => (wasHard(d) ? { note: isMark(d.note) ? undefined : d.note, photos: 0, specials: [] } : d)
 /**
  * Whether there is more to a day than steps and the places of every week. A place that is new, or that someone came back
  * to, has a star.
  */
 const tells = (day: DiaryDay) => {
-  const { note, mark, mood, trip, photos, specials } = worth(day)
-  return Boolean(note || mark || mood === 'great' || trip || photos || specials.length)
+  const { note, mood, trip, photos, specials } = worth(day)
+  return Boolean(note || mood === 'great' || trip || photos || specials.length)
 }
 
 /** 18 photos and 20 are about as many. Only around twice as many say more. */

@@ -61,12 +61,10 @@ describe('the facts of a day', () => {
     expect(tellDay(early.data, DAY, early.spots, early.spotOf).weather).toBe('1°C Snow')
   })
 
-  it('add up in the model, over all apps, and never for a day that is marked', () => {
+  it('add up in the model, over all apps', () => {
     expect(model.screen).toEqual([{ date: DAY, value: 2520 }, { date: '2026-03-05', value: 9999 }])
     expect(model.distance.find(d => d.date === DAY)).toEqual({ date: DAY, value: 4 })
     expect(model.floors.find(d => d.date === DAY)).toEqual({ date: DAY, value: 3 })
-    const noted = modelOf({ ...part, dayNotes: [{ day: DAY, mark: 'sick' }, { day: '2026-03-05', note: 'A walk' }] })
-    expect([...noted.marked]).toEqual([[DAY, 'sick']])
   })
 })
 

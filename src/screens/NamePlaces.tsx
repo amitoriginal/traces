@@ -9,11 +9,11 @@ import { tripTitle } from '../stats/diary'
 import { mapBubbles, type Bubble } from '../stats/mapData'
 import { namesNear } from '../stats/spots'
 import { unnamedPlaces, type Unnamed } from '../stats/unnamed'
-import { counted, formatTripDays } from '../ui/format'
+import { counted, formatCount, formatTripDays } from '../ui/format'
 import { DOUBLE_TAP } from '../ui/doubleTap'
 import { DataMap } from '../ui/Maps'
 import { NameForm } from '../ui/NameForm'
-import { Arrow, Card, Head } from '../ui/parts'
+import { Arrow, Card, Head, TitleRow } from '../ui/parts'
 import { Stage } from '../ui/Stage'
 import { StoredHere } from '../ui/stored'
 
@@ -24,16 +24,15 @@ const NEARBY_KM = 30
 
 const dateOf = (day: DayKey) => formatDay(day, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
 
-/** What the Map says about places without a name, and the way to name them one after the other. */
+/** How many places have no name yet, as one row that leads to naming them one after the other. */
 export function UnnamedCard({ model, onNaming }: { model: Model; onNaming: () => void }) {
   const { skipped } = useContext(StoredHere)
   const count = useMemo(() => unnamedPlaces(model, skipped).length, [model, skipped])
   if (!count || model.data.isSample) return null
   return (
-    <Card title="Places without a name">
-      <p className="small">{count === 1 ? 'One place has' : `${counted(count, 'place')} have`} no name yet. The diary can find a place once it has one.{count > 1 && ' The ones with the most days come first, and you can stop at any time.'}</p>
-      <div className="stack"><button className="button" onClick={onNaming}>Name {count === 1 ? 'it' : 'them'}</button></div>
-    </Card>
+    <section className="card">
+      <TitleRow says={formatCount(count)} onClick={onNaming}>Places without a name</TitleRow>
+    </section>
   )
 }
 

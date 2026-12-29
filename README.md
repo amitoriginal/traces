@@ -36,11 +36,12 @@ you can look around before telling it anything about yourself.
 - **Your own words:** name your places and say what they are, so it can count your hours at work. A name you gave once
   is a button the next time. Tap a number on the map of a day to do it right there, or let the Map lead you from one
   nameless place to the next, for evenings when nothing is on. Write a note on a day, or say how it was with one of five
-  faces, for days that leave no words. Mark the days you were on holiday or sick so they don't spoil the comparisons,
-  and give a trip a name. The app can't tell that Tuesday was a fever, but it listens. A few taps save it all as a
-  backup next to your other files.
+  faces, for days that leave no words. And give a trip a name, or another first and last day, because you decide when a holiday
+  is over, at least in here. The app can't tell that Tuesday was a fever, but it
+  listens. A few taps save it all as a backup next to your other files.
 
-The controls are made of glass that looks like Apple's, so your bad habits have never been this well presented.
+The controls are made of glass that looks like Apple's, so your bad habits have never been this well presented. Light or
+dark follows your iPhone, unless you know better.
 
 ## How it works
 
