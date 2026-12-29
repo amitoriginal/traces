@@ -30,6 +30,19 @@ export interface PeriodStory {
   moods: DiaryDay[]
 }
 
+/** For how many days the numbers are known, where some are missing, such as "Distance is known for 45 of 350 days." */
+export function sayKnown({ steps, km, length }: Pick<PeriodStory, 'steps' | 'km' | 'length'>) {
+  const [walked, far] = [steps, km].map(total => (total && total.days < length ? formatCount(total.days) : undefined))
+  if (!walked && !far) return undefined
+  const known = walked === far ? `Steps and distance are known for ${walked}`
+    : !far ? `Steps are known for ${walked}` : !walked ? `Distance is known for ${far}` : `Steps are known for ${walked} and distance for ${far}`
+  return `${known} of ${formatCount(length)} days.`
+}
+
+/** Places can be known for a third of a year, and then its numbers are only about that part. */
+export const sayPlaced = ({ placed, length }: Pick<PeriodStory, 'placed' | 'length'>) =>
+  (placed < length ? `Places are known for ${formatCount(placed)} of ${counted(length, 'day')}.` : undefined)
+
 /** How much came together on a day. Each star counts up to one year back, and one that nothing has beaten counts double. */
 export const weight = (d: Pick<DiaryDay, 'specials'>) => d.specials.reduce((sum, s) => sum + (s.days === Infinity ? 2 : Math.min(s.days, 365) / 365), 0)
 

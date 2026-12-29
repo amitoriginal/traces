@@ -12,6 +12,7 @@ The app is called Traces and lives at https://amitoriginal.github.io/traces/, la
 - Loading all years of old photos at once, on 25 December 2026.
 - Swiping back from the left edge.
 - The kind of a place saves as soon as it is picked.
+- The dark street map, and a whole year on the Map, on 29 December 2026.
 - Saving a backup of names and notes through the share menu to the folder in iCloud Drive.
 - **Run Save steps** in the Data tab starts the shortcut. Once the folder is loaded, the tab no longer asks for steps.
 
@@ -34,14 +35,17 @@ What would hurt most if it didn't work stands at the top.
    it, every file is read.
 10. **The diary with the real folder:** a trip's page and changing its days, moments, the stars, On this day, the years next to each
     other, a year or a month on the Map with its short and full lists, naming places one after the other. The words in the real places files haven't been seen, so some may show up that nobody planned.
-11. **A tap on a number on the map of a day or a trip,** which opens its place and the way to name it, there also with a tap on a name in use, and
+11. **The taller maps,** and scrolling on the Map tab, where a finger on the map moves the map. In Edge, a swipe that starts at the title, the
+    box, the edge of the card or the tabs scrolls the page. A place there closes with another tap on its circle or with one beside it, and a
+    double tap beside it only zooms in.
+12. **A tap on a number on the map of a day or a trip,** which opens its place and the way to name it, there also with a tap on a name in use, and
     Separate for two places that share a name by mistake.
-12. **The mood of a day:** the blank face, the five faces, a tap beside them that closes them, and opening today before its files are loaded.
-13. **Light or dark** chosen in the settings against the iPhone's own look: whether the time and the battery at the top can still be read,
-    and what is shown while the app opens. And the dark street map, outdoors too.
-14. **VoiceOver,** the iPhone's own larger text, and Reduce Motion.
-15. **Photo files from a trip to another time zone.** That Shortcuts writes a photo's time in the phone's current zone is assumed.
-16. **The step-by-step guides** in the app. All that works was built from the descriptions for Siri.
+13. **The mood of a day:** the blank face, the five faces, a tap beside them that closes them, and opening today before its files are loaded.
+14. **Light or dark** chosen in the settings against the iPhone's own look: whether the time and the battery at the top can still be read,
+    and what is shown while the app opens. And the dark street map outdoors.
+15. **VoiceOver,** the iPhone's own larger text, and Reduce Motion.
+16. **Photo files from a trip to another time zone.** That Shortcuts writes a photo's time in the phone's current zone is assumed.
+17. **The step-by-step guides** in the app. All that works was built from the descriptions for Siri.
 
 ## The shortcuts
 
@@ -89,8 +93,7 @@ How to make each one is in [shortcuts.md](shortcuts.md), and what went wrong on 
    February 2027 on, read the first stars about sleep, the car and screen time, which need a month or two of saves.
 7. Take newer libraries once their releases are a week old: TypeScript 7.1 from 25 December, Oxlint 1.99 and MapLibre 6.23
    from 28 December, and Vite 8.4.6 from 31 December 2026. In a copy, every check passed with them.
-8. Two taps that are missing between the two maps, noted by the owner on 29 December 2026. On the Map, a second tap on a circle closes
-   its place, as on a number on Day (`choose` in `MapScreen.tsx`). And a place that is open on Day or on a trip gets **See all days
+8. A tap that is missing on Day, noted by the owner on 29 December 2026: a place that is open on Day or on a trip gets **See all days
    here**, as on the Map (`OpenStop.tsx`).
 
 ## Ideas for later, best first

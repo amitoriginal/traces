@@ -225,9 +225,12 @@ export function totalOf(days: DiaryDay[], field: 'steps' | 'distanceKm'): Total 
   return known.length ? { value: known.reduce((sum, r) => sum + r[field]!, 0), days: known.length, unfinished: known.some(r => r.inProgress) } : undefined
 }
 
-/** What stands below a total of a trip, a year or a month, such as "steps so far, 3 of 5 days". */
-export const aboutTotal = (what: string, { days, unfinished }: Total, all: number) =>
-  [what, unfinished && ' so far', days < all && `, ${formatCount(days)} of ${formatCount(all)} days`].filter(Boolean).join('')
+/** What stands below a total, and that it still grows, such as "steps so far". */
+export const soFar = (what: string, { unfinished }: Total) => (unfinished ? `${what} so far` : what)
+
+/** What stands below a total of a trip, such as "steps so far, 3 of 5 days". */
+export const aboutTotal = (what: string, total: Total, all: number) =>
+  `${soFar(what, total)}${total.days < all ? `, ${formatCount(total.days)} of ${formatCount(all)} days` : ''}`
 
 /** A trip as one story: its days, and everything saved on them in one line of time. */
 export interface TripStory {

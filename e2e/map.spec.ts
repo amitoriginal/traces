@@ -358,6 +358,8 @@ test('of two numbers next to each other, the one nearest to the finger opens', a
   const first = page.locator('.stop-marker').first(), third = page.locator('.stop-marker').nth(2)
   const both = async () => [(await first.boundingBox())!, (await third.boundingBox())!] as const
   const tapBetween = async (share: number) => {
+    // This close to the last tap, one right after it is taken for the second of a double tap.
+    await page.waitForTimeout(450)
     // The map makes room for what opens below it, and can still be on its way.
     await atRest(page, first)
     const [a, b] = await both()
@@ -370,7 +372,8 @@ test('of two numbers next to each other, the one nearest to the finger opens', a
   await expect(first).toHaveAttribute('aria-pressed', 'true')
   await tapBetween(0.8)
   await expect(third).toHaveAttribute('aria-pressed', 'true')
-  // A keyboard has no finger. It opens the one it is on.
+  // A keyboard has no finger. It opens the one it is on, however soon after another one.
+  await page.waitForTimeout(450)
   for (const number of [first, third]) {
     await number.focus()
     await page.keyboard.press('Enter')
@@ -485,6 +488,48 @@ test('on the Map, the chosen circle stays in sight when its form opens below it'
   await panel.getByRole('button', { name: 'Rename' }).tap()
   await expect(panel.locator('.name-form')).toBeVisible()
   await expect.poll(() => roomBelow(page, circle)).toBeGreaterThan(0)
+})
+
+test('on the Map, a place that is opened again comes into sight again', async ({ app, page }) => {
+  await app.open()
+  await app.load()
+  await app.tab('Map')
+  const circle = page.locator('.bubble').first(), panel = page.locator('.stage-panel')
+  const tap = async (shows: number) => {
+    // The second tap of a double tap is ignored.
+    await page.waitForTimeout(450)
+    await circle.tap()
+    await expect(panel.locator('h2')).toHaveCount(shows)
+    await atRest(page, circle)
+  }
+  await tap(1)
+  await tap(0)
+  // Nothing covers the lower part of the map now. What opens there covers this circle.
+  await pullDown(page, circle)
+  await tap(1)
+  await expect.poll(() => roomBelow(page, circle)).toBeGreaterThan(0)
+})
+
+test('without a box, nothing stands where the map fades out', async ({ app, page }, info) => {
+  const folder = info.outputPath('Traces')
+  mkdirSync(folder, { recursive: true })
+  // From far north to far south, so the map is fitted by its height.
+  const saves = [[69.65, 18.96, 'Tromsø'], [59.91, 10.75, 'Oslo'], [38.12, 13.36, 'Palermo']].map(([lat, lon, city], i) => `2026-12-1${i + 1}T12:00:00 | ${lat} | ${lon} | ${city}`)
+  writeFileSync(join(folder, 'places-2026-12.txt'), saves.join('\n'))
+  await app.open()
+  await app.load(folder)
+  await app.tab('Map')
+  const south = page.locator('.bubble[aria-label^="Palermo"]')
+  await expect(south).toBeVisible()
+  await atRest(page, south)
+  await expect(page.locator('.stage-panel')).toHaveCount(0)
+  const faint = await page.evaluate(() => {
+    const full = document.querySelector('.stage')!.getBoundingClientRect().bottom - 64
+    const marks = [...document.querySelectorAll('.maplibregl-ctrl-scale, .maplibregl-ctrl-attrib, .bubble, .bubble span')].filter(mark => mark.getClientRects().length)
+    return { marks: marks.length, faint: marks.filter(mark => mark.getBoundingClientRect().bottom > full + 1).map(mark => mark.className || mark.textContent) }
+  })
+  expect(faint.marks).toBeGreaterThan(3)
+  expect(faint.faint).toEqual([])
 })
 
 test('one tap gives a place a name that another one has already, with its kind', async ({ app, page }, info) => {

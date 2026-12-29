@@ -3,7 +3,7 @@ import { buildModel } from '../src/model'
 import type { Trip } from '../src/stats/trips'
 import type { DiaryDay } from '../src/stats/diary'
 import { mapBubbles } from '../src/stats/mapData'
-import { shorten, tellPeriod, weight } from '../src/stats/year'
+import { sayKnown, sayPlaced, shorten, tellPeriod, weight } from '../src/stats/year'
 import { at, dataset, GRAZ, modelOf, MORNING_NOON_NIGHT, run, saves, VIENNA } from './madeUp'
 
 // What an independent review found in the page of a year and in the periods of the Map, on 24 December 2026.
@@ -44,6 +44,16 @@ describe('the days of a year', () => {
     expect(tellPeriod(model, '2026', model.diary(), '2026-12-24')).toMatchObject({ length: 358, steps: { days: 357, unfinished: true } })
     expect(tellPeriod(model, '2026', model.diary(), '2026-12-24').placed).toBe(0)
   })
+})
+
+it('says for how many days the numbers of a year are known, and only where some are missing', () => {
+  const said = (steps?: number, km?: number) => sayKnown({ length: 350, ...(steps && { steps: { value: 1, days: steps, unfinished: true } }), ...(km && { km: { value: 1, days: km, unfinished: true } }) })
+  expect([said(), said(350), said(350, 350)]).toEqual([undefined, undefined, undefined])
+  expect(said(45, 45)).toBe('Steps and distance are known for 45 of 350 days.')
+  expect(said(350, 45)).toBe('Distance is known for 45 of 350 days.')
+  expect([said(45), said(45, 350)]).toEqual(Array(2).fill('Steps are known for 45 of 350 days.'))
+  expect(said(300, 45)).toBe('Steps are known for 300 and distance for 45 of 350 days.')
+  expect([sayPlaced({ placed: 3, length: 28 }), sayPlaced({ placed: 28, length: 28 })]).toEqual(['Places are known for 3 of 28 days.', undefined])
 })
 
 it('lets a star that nothing has beaten count as much as two others', () => {

@@ -3,6 +3,7 @@ import { Marker } from 'maplibre-gl'
 import { useEffect, useEffectEvent, useMemo, useRef } from 'react'
 import { distanceKm } from '../data/parse'
 import { placeAt, type DayStory, type RoutePoint, type Stop } from '../stats/day'
+import { ignoreSecondTap } from '../ui/doubleTap'
 import { MapFrame } from './MapFrame'
 import { together } from './together'
 import { boundsOf, draw, useBaseMap, type Position } from './useBaseMap'
@@ -155,6 +156,8 @@ export default function DayMap({ story, minute, focus, fine = false, open, isNam
       return away.indexOf(Math.min(...away))
     }
     const press = (event: MouseEvent) => {
+      // It would close the place again. A key is pressed on purpose, and the next one can be on another number.
+      if (event.detail) ignoreSecondTap()
       const i = under(event)
       // Several places in one spot come apart when the map comes closer. As close as it goes, the first of them opens.
       if (!markers[i]!.more.textContent || view.getZoom() > APART - 0.01) return choose(places[i]!)

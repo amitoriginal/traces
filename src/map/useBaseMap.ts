@@ -113,14 +113,14 @@ const within = (value: number, least: number, most: number) => Math.min(most, Ma
 
 export const boundsOf = (places: Position[]) => places.reduce((box, p) => box.extend([p.lon, p.lat]), new LngLatBounds())
 
-/** How much of the map is covered by the controls above it and by the panel below it. */
+/** How much of the map is covered by the controls above it and by the panel below it. Without one, it fades out there. */
 export function covered(map: HTMLElement) {
   const box = map.getBoundingClientRect()
   const stage = map.closest('.stage')
   const parts = (names: string) => [...stage?.querySelectorAll(names) ?? []].map(part => part.getBoundingClientRect())
   return {
     top: Math.max(0, ...parts('.stage-top, .map-buttons > :not(.round)').map(part => part.bottom - box.top)),
-    bottom: Math.max(0, ...parts('.stage-panel, .map-notice').map(part => box.bottom - part.top)),
+    bottom: Math.max(stage ? parseFloat(getComputedStyle(stage).getPropertyValue('--fade-out')) : 0, ...parts('.stage-panel, .map-notice').map(part => box.bottom - part.top)),
   }
 }
 

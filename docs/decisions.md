@@ -598,9 +598,9 @@ is the only place for a year, a second menu offers its months, and both show the
 [a survey of 141 people](https://homes.cs.washington.edu/~jfogarty/publications/ubicomp2016.pdf) who log their location, those
 with a long log wanted to see months and years.
 
-- **The numbers come first,** right below the map: steps, kilometers on foot, photos and days away. The owner asked for that.
-  The map is a little shorter for a year or a month, so they still fit on the first screen, and the places are fitted into it
-  again. Without that, the same places as before stayed where they were, and one of them slid below the controls.
+- **The numbers come first:** steps, kilometers on foot, photos and days away. The owner asked for that. First they had a card
+  below a shorter map. Now they stand in one row at its lower edge, where a box used to say how many trips and areas there are
+  and how to use the map. The owner found on 29 December 2026 that this box took space for nothing, and that the maps were too small.
 - **Then three short lists:** places, trips and highlights, with three rows each. The title of a card opens all of them on a
   page of its own. [Apple](https://developer.apple.com/design/human-interface-guidelines/disclosure-controls) advises
   against more than one part to unfold in a view, and extra tabs would hide what fits on two screens. In one long page, a year
@@ -613,9 +613,10 @@ with a long log wanted to see months and years.
 - **A year or a month opened from the Diary lies on top,** with a period of its own and a way back. The Map tab keeps the
   period that was chosen there last.
 - **A month's name in the Diary opens the month.** It leads to the same view as the menu, so nothing has to be learned twice.
-- **It says for how many days something is known.** Steps can be there for a whole year, and places for a third of it. Both
-  count up to yesterday, or to their last day, also when the files end in June. The days since then are missing, and
-  not over. Without a single place, nothing is said about trips.
+- **It says for how many days something is known,** each where it belongs: the days with a place below the list of places, and
+  one line below the numbers when steps or kilometers are missing on some days (`sayKnown`). Steps can be there for a whole year,
+  and places for a third of it. Both count up to yesterday, or to their last day, also when the files end in June. The days since then are missing, and
+  not over. When the list of places is empty, the numbers say it, because days away come from places too.
 - **A year ends on 31 December,** even on the first of January, when the last full day still belongs to it and the newest
   save doesn't. The same goes for every month.
 - **A trip over New Year** belongs to both years, and one over the end of a month to both months. Its days count where they are. The list of
@@ -715,6 +716,26 @@ which never had a line of its own. **Show each hour** brings them back, because 
   past year it says "Last in 2025 on", and for a month "Last in this month on", because someone may have been there since.
 - **A usual week says between what the others lie.** "A typical week for you", next to "27% below your usual", sounded like
   the opposite.
+
+## A map reaches down to the tabs
+
+Every map ended after about three quarters of the screen, and the one of a year or a month after two thirds. In a year, the controls and
+two boxes left a third of the screen for the map itself. The owner asked for bigger ones on 29 December 2026.
+
+- **All maps have the same height,** down to just above the tabs. The top edge of the first card stays in sight, because otherwise
+  nothing shows that the page goes on. In a year, the free part of the map is now more than half as tall again, and on Day a quarter.
+- **The page can still be scrolled.** On Day and on a trip, one finger on the map does that. On the Map tab it moves the map, and a swipe that starts
+  at the title, the box, the edge of the card or the tabs scrolls the page.
+- **On a very tall window it stops at 860 px,** and it never gets lower than 480 px.
+- **What stands on a map has to earn its place.** "16 trips, 21 areas" is the number on the cards below, so it is gone. How to use the
+  map is told with the sample only. In a period without anything to say, no box is there at all.
+- **A place that is open covers the numbers,** so it closes with another tap on its circle, as on Day, with a tap beside it, or with
+  another period. A double tap beside it zooms in and closes nothing, and one on the circle opens it and leaves it open.
+- **While its name is being typed, none of these close it.** A half-typed name was lost by a tap on the circle, or by choosing
+  another period.
+- **Where the map fades out, nothing has to be read.** Without a box, the scale, the credits and the lowest places stand above that part.
+- **A title of two rows makes the map lower,** by as much as it moves down. With larger text and an **Update** button, the box stood
+  behind the tabs.
 
 ## A number on the map opens its place
 

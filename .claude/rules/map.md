@@ -39,8 +39,8 @@ and is loaded only while its switch is on. It is on unless the person turns it o
 - **Nothing is drawn anew while nobody looks** (`isDark` in `src/ui/look.ts`). An iPhone switches an app in the background to dark and back for the
   picture in its app switcher, and each time the map was built again.
 - **The camera moves over to a new map.** Turning streets on or off and switching to dark mode create a new map
-  object. The map is fitted again only when its days or areas change, or when it becomes a short one (`short` in `DataMap`), because
-  the same places then need to fit into another height.
+  object. The map is fitted again only when its days or areas change, or when something stands below the map from now on
+  (`hasPanel` in `DataMap`), because the same places then have less room.
 - **Someone who comes back to the Map gets the very same view** (`left`), with its zoom and tilt. It is kept with the page and never
   written down, because it is a position.
 - **A tilt set by hand stays** until the map moves by itself (`tiltedByHand`).
@@ -54,6 +54,17 @@ and is loaded only while its switch is on. It is on unless the person turns it o
 - **Whatever makes the map taller by itself calls `resize`,** as `useBaseMap` does for the notice without a connection. The library
   notices by itself, but late, and a map that isn't fitted then jumped on the way back. It depends on the font too, so it showed only
   on GitHub's computer. To try it, use text of 22 px and a `ResizeObserver` that answers late (`e2e/ways.spec.ts`).
+- **A map ends just above the tabs** (`--tabs-top` in `styles.css`, which goes by where the tabs are). The edge of the first card shows below
+  it, so everyone sees that the page goes on. Whatever moves the tabs changes `--tabs-bottom`, and the maps follow.
+- **A place that was closed comes into sight again when it is opened again** (`revealed` in `DataMap`). The map can have been moved
+  meanwhile, and what opens covers more of it.
+- **A tap beside every circle closes the open place** (`onLeave`), once it is clear that it wasn't the first of a double tap, which
+  zooms in. Nothing closes a place while its name is being typed: not that tap, which often only puts the keyboard away, nor one on
+  its circle, nor another period.
+- **A tap on a circle or a number calls `ignoreSecondTap`,** or a double tap would open the place and close it again. A key doesn't
+  (`event.detail`): it has no position, and the next one can be on another number.
+- **Nothing that has to be read stands where the map fades out** (`--fade-out` in `styles.css`). The map's own signs stay above it, and
+  `covered` counts it like a box.
 - **A map on its way isn't stopped** (`reveal`). When naming places, the next one stood far outside the screen, because moving it into
   sight ended the way there.
 - **The whole world fits** (`transformConstrain`). By itself, the library zooms in until the world is as high as the map, and then a

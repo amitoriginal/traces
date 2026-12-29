@@ -232,6 +232,9 @@ dd {
 :root {
   /* As high as a button, so the title stands at the same height on screens that have none. */
   --head: max(44px, 2.25rem);
+  /* The tabs float this far above the lower edge of the screen, and reach up to here. */
+  --tabs-bottom: max(14px, calc(env(safe-area-inset-bottom) - 8px));
+  --tabs-top: calc(var(--tabs-bottom) + 62px);
 }
 
 .head {
@@ -1821,18 +1824,17 @@ td:first-child {
   /* From the edge of the screen to the column with everything else in it. */
   --side: max(16px, calc(50vw - 324px));
   --round-button: max(48px, 2.4rem);
+  /* Down there, the map fades into the page. Nothing that has to be read stands in it. */
+  --fade-out: 64px;
   position: relative;
   display: grid;
   /* However large the text is, a part of the map stays free. */
   grid-template-rows: auto minmax(200px, 1fr) auto;
-  min-height: max(480px, min(78svh, 740px));
+  /* Down to the tabs, except for the edge of the first card, which shows that the page goes on. A title of two rows moves
+     the map down, and then it is lower by as much. */
+  min-height: max(480px, min(100svh - var(--tabs-top) - 30px - var(--down, 0px), 860px));
   margin: calc(-1 * var(--above)) calc(-1 * var(--side)) 14px;
   padding: var(--above) var(--side) 14px;
-}
-
-/* A year or a month starts with its numbers. They stand right below the map, and still on the first screen. */
-.stage.short {
-  min-height: max(440px, min(65svh, 620px));
 }
 
 /* The message that there is no connection needs room of its own, and more of it with larger text. */
@@ -1879,13 +1881,13 @@ td:first-child {
 
 /* The map fades into the page at both ends, so the title stays readable and no edge cuts through the screen. */
 .stage .map-canvas {
-  --fade: linear-gradient(transparent, rgba(0, 0, 0, 0.08) calc(var(--above) - 30px), #000 calc(var(--above) + 40px) calc(100% - 64px), transparent);
+  --fade: linear-gradient(transparent, rgba(0, 0, 0, 0.08) calc(var(--above) - 30px), #000 calc(var(--above) + 40px) calc(100% - var(--fade-out)), transparent);
   mask-image: var(--fade);
 }
 
 .stage .maplibregl-ctrl-bottom-left,
 .stage .maplibregl-ctrl-bottom-right {
-  bottom: calc(var(--panel, 0px) + 12px);
+  bottom: max(var(--panel, 0px) + 12px, var(--fade-out));
 }
 
 /* Messages float over the corner with the scale. */
@@ -2463,6 +2465,21 @@ html:not(.native-switch) .switch input:checked::after {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
   gap: 12px 16px;
+}
+
+/* On a map they share one row, because every line there covers a part of it. */
+.stage-panel .facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.stage-panel .facts > div {
+  flex: 1 1 auto;
+}
+
+.stage-panel .facts ~ .small {
+  margin-top: 6px;
 }
 
 .facts dd {
@@ -3325,7 +3342,7 @@ p:focus {
 
 .tabs.glass {
   position: fixed;
-  bottom: max(14px, calc(env(safe-area-inset-bottom) - 8px));
+  bottom: var(--tabs-bottom);
   left: 50%;
   z-index: 7;
   display: flex;

@@ -3,15 +3,14 @@ import { formatDay } from '../data/dates'
 import type { DayKey } from '../data/types'
 import type { Model } from '../model'
 import { isMonth, type Calendar } from '../stats/daily'
-import { aboutTotal } from '../stats/diary'
 import type { Bubble } from '../stats/mapData'
 import type { Trip } from '../stats/trips'
-import { shorten, type Most, type PeriodStory } from '../stats/year'
+import { sayPlaced, shorten, type Most, type PeriodStory } from '../stats/year'
 import { DayRow } from '../ui/DayRow'
-import { counted, factsOf, formatCount, formatKm } from '../ui/format'
+import { counted, formatCount } from '../ui/format'
 import { MoodSummary } from '../ui/Mood'
 import { MoodDays } from '../ui/MoodDays'
-import { Card, Chevron, Facts, Head, MAP_LISTS, TitleRow, type MapList } from '../ui/parts'
+import { Card, Chevron, Head, MAP_LISTS, TitleRow, type MapList } from '../ui/parts'
 import { PlaceRows } from '../ui/PlaceRows'
 import { TripRows } from '../ui/TripRows'
 
@@ -56,27 +55,22 @@ const MostRow = ({ most: { what, much, day }, onDay }: { most: Most; onDay: (day
   </li>
 )
 
-/** What a year or a month adds up to, its moods, and the first few of its places, trips and highlights. */
+const withKnown = (note: string, story: PeriodStory) => [note, sayPlaced(story)].filter(Boolean).join(' ')
+
+/** The moods of a year or a month, and the first few of its places, trips and highlights. */
 export function Recap({ model, range, story, places, title, note, onChoose, onDay, onTrip, onList }: RecapProps & { onList: (list: MapList) => void }) {
-  const { steps, km, photos, away, length, trips, most, special, moods } = story
-  const facts = factsOf([
-    steps && [formatCount(steps.value), aboutTotal('steps', steps, length)],
-    km && [formatKm(km.value), aboutTotal('on foot', km, length)],
-    photos > 0 && [formatCount(photos), photos === 1 ? 'photo' : 'photos'],
-    away > 0 && [formatCount(away), away === 1 ? 'day away' : 'days away'],
-  ])
+  const { length, trips, most, special, moods } = story
   const first = shorten(story, FEW)
 
   return (
     <>
-      {facts.length > 0 && <section className="card"><Facts facts={facts} /></section>}
       {moods.length > 0 && (
         <OpensAll title={MAP_LISTS.mood} all={moods.length} note={`On ${formatCount(moods.length)} of ${counted(length, 'day')}.`} onAll={() => onList('mood')}>
           <MoodSummary days={moods} />
         </OpensAll>
       )}
       {places.length > 0 && (
-        <Few title={title} all={places.length} note={note} onAll={() => onList('places')}>
+        <Few title={title} all={places.length} note={withKnown(note, story)} onAll={() => onList('places')}>
           <PlaceRows places={places.slice(0, FEW)} range={range} onChoose={onChoose} />
         </Few>
       )}
@@ -101,7 +95,7 @@ export function Recap({ model, range, story, places, title, note, onChoose, onDa
 export function RecapList({ list, model, range, story, places, title, note, today, onChoose, onDay, onTrip, onBack }: RecapProps & { list: MapList; today: DayKey; onBack: () => void }) {
   const rows: Record<MapList, () => ReactNode> = {
     mood: () => <MoodDays range={range} days={story.moods} openDays={model.openDays} today={today} onDay={onDay} />,
-    places: () => <Card title={title} note={note}><PlaceRows places={places} range={range} onChoose={onChoose} /></Card>,
+    places: () => <Card title={title} note={withKnown(note, story)}><PlaceRows places={places} range={range} onChoose={onChoose} /></Card>,
     trips: () => <section className="card"><TripRows trips={story.trips} diary={model.diary()} model={model} onTrip={onTrip} /></section>,
     highlights: () => (
       <>

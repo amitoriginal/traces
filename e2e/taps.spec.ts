@@ -139,7 +139,8 @@ test('the number of photos opens Photos, on a trip and on a day that has some', 
     const { left, top, height } = number.getBoundingClientRect()
     return document.elementFromPoint(left + 4, top + height / 2)?.closest('a')?.getAttribute('aria-label')
   })
-  await link('trip').scrollIntoViewIfNeeded()
+  // To the middle, because at the lower edge the tabs lie above it.
+  await link('trip').evaluate(e => e.scrollIntoView({ block: 'center' }))
   expect(await isOnNumber()).toBe('Open Photos at this trip')
   await page.locator('.day-row').first().tap()
   await expect(link('day')).toHaveAttribute('href', runs('2026-02-19'))
@@ -174,6 +175,47 @@ test('the share menu gets the backup, as on an iPhone', async ({ app, page }) =>
   await expect.poll(shared).toEqual(['backup.json', expect.stringContaining('Snow at last')])
 })
 
+test('a map reaches down to the tabs, and the page still shows that it goes on', async ({ app, page }) => {
+  const reaches = async () => {
+    await expect(page.locator('.stage:not(.plain)')).toBeVisible()
+    // Asked again until the page is laid out for what just changed.
+    await expect(async () => {
+      const [stage, card, tabs] = await page.evaluate(() => [
+        document.querySelector('.stage')!.getBoundingClientRect().bottom,
+        document.querySelector('.stage ~ .card')!.getBoundingClientRect().top,
+        document.querySelector('.tabs')!.getBoundingClientRect().top,
+      ])
+      expect(stage).toBeGreaterThan(tabs! - 40)
+      expect(card).toBeLessThan(tabs! - 8)
+    }).toPass({ timeout: 5000 })
+  }
+  await app.tab('Day')
+  await reaches()
+  await app.tab('Map')
+  await reaches()
+  // A box stands on the map only when it has something to say.
+  await expect(page.locator('.stage-panel')).toHaveCount(0)
+  await page.getByLabel('Period').selectOption('2026')
+  await reaches()
+  await expect(page.locator('.stage-panel')).toHaveCount(1)
+  await app.tab('Diary')
+  await page.locator('.month h2 button').first().tap()
+  await expect(app.title).toHaveText('Map')
+  await reaches()
+  // The title gets a second row, and the map moves down by it. It must not take the box behind the tabs.
+  const lower = () => page.locator('.stage').evaluate(stage => Math.round(stage.getBoundingClientRect().top + scrollY))
+  expect(await lower()).toBe(0)
+  await page.evaluate(() => { document.documentElement.style.fontSize = '20px' })
+  await expect.poll(lower).toBeGreaterThan(30)
+  await reaches()
+  await page.evaluate(() => { document.documentElement.style.fontSize = '' })
+  await app.tab('Diary')
+  await app.button('Trips').tap()
+  await page.locator('main .card .list .plain-row').first().tap()
+  await expect(app.title).toHaveText('Trip')
+  await reaches()
+})
+
 test.describe('on the map', () => {
   test.use({ withMap: true, serviceWorkers: 'block' })
 
@@ -186,6 +228,82 @@ test.describe('on the map', () => {
     await expect(page.locator('.bubble.chosen')).toHaveAttribute('aria-pressed', 'true')
     await page.getByRole('button', { name: /^See all/ }).tap()
     await expect(page.locator('.found h2')).toHaveText(name)
+  })
+
+  test('a place on the Map closes with a second tap, with one beside it, and with another period', async ({ app, page }) => {
+    await app.tab('Map')
+    await page.getByLabel('Period').selectOption('2026')
+    const [circle, panel] = [page.locator('.bubble[aria-label^="Berlin"]'), page.locator('.stage-panel')]
+    const [name, numbers] = [panel.locator('h2'), panel.locator('.facts')]
+    const open = async () => {
+      // The second tap of a double tap is ignored.
+      await page.waitForTimeout(450)
+      await circle.tap()
+      await expect(name).toHaveText('Berlin')
+      await expect(numbers).toHaveCount(0)
+      await page.waitForTimeout(450)
+    }
+    const beside = async (taps = 1) => {
+      const { x, y } = (await circle.boundingBox())!
+      for (let i = 0; i < taps; i++) await page.touchscreen.tap(x - 60, y - 20)
+    }
+    const typed = page.locator('.name-form input')
+    await expect(numbers).toContainText('steps')
+    await open()
+    await circle.tap()
+    await expect(numbers).toBeVisible()
+    await expect(page.locator('.bubble.chosen')).toHaveCount(0)
+    await open()
+    await beside()
+    await expect(numbers).toBeVisible()
+    // What is being typed isn't thrown out by a tap that only puts the keyboard away, nor by a month without this place.
+    await open()
+    await app.button('Rename').or(app.button('Name this area')).tap()
+    await typed.fill('Lena’s city')
+    for (const tap of [beside, () => circle.tap(), () => page.getByLabel('Month').selectOption('2026-02')]) {
+      await page.waitForTimeout(450)
+      await tap()
+      await page.waitForTimeout(450)
+      await expect(typed).toHaveValue('Lena’s city')
+    }
+    await page.locator('.name-form').getByRole('button', { name: 'Save' }).tap()
+    await expect(numbers).toBeVisible()
+    await page.getByLabel('Month').selectOption('2026')
+    await expect(name).toHaveCount(0)
+    await expect(page.locator('.bubble[aria-label^="Lena’s city"]')).toBeVisible()
+  })
+
+  test('a double tap opens a place, and one beside it zooms in and closes nothing', async ({ app, page }) => {
+    const twice = async (x: number, y: number) => {
+      await page.touchscreen.tap(x, y)
+      await page.waitForTimeout(60)
+      await page.touchscreen.tap(x, y)
+      await page.waitForTimeout(900)
+    }
+    const name = page.locator('.stage-panel h2')
+    const middle = async (mark: string) => {
+      const { x, y, width, height } = (await page.locator(mark).first().boundingBox())!
+      return [x + width / 2, y + height / 2] as const
+    }
+    await app.tab('Day')
+    await expect(page.locator('.stop-marker').first()).toBeVisible()
+    await page.waitForTimeout(900)
+    await twice(...await middle('.stop-marker'))
+    await expect(name).toHaveCount(1)
+    await app.tab('Map')
+    await expect(page.locator('.bubble').first()).toBeVisible()
+    await page.waitForTimeout(900)
+    await twice(...await middle('.bubble[aria-label^="Berlin"]'))
+    await expect(name).toHaveText('Berlin')
+    const apart = async () => {
+      const [[a, b], [c, d]] = [await middle('.bubble[aria-label^="Berlin"]'), await middle('.bubble[aria-label*="Vienna"]')]
+      return Math.hypot(a - c, b - d)
+    }
+    const [x, y] = await middle('.bubble[aria-label^="Berlin"]')
+    const before = await apart()
+    await twice(x - 60, y - 20)
+    expect(await apart()).toBeGreaterThan(before * 1.2)
+    await expect(name).toHaveText('Berlin')
   })
 
   test('the street map names who made it, and tiles come from no other server', async ({ app, page, asked }) => {

@@ -1,6 +1,7 @@
 import { Marker } from 'maplibre-gl'
 import { useEffect, useEffectEvent, useRef } from 'react'
 import type { Bubble, MapWindow } from '../stats/mapData'
+import { DOUBLE_TAP, ignoreSecondTap } from '../ui/doubleTap'
 import { MapFrame } from './MapFrame'
 import { placeNames, type Box } from './names'
 import { cameraOf, covered, useBaseMap, type Position } from './useBaseMap'
@@ -26,24 +27,29 @@ interface DataMapProps {
   chosen?: string
   /** Whether the form of the chosen place is open, which makes the panel below the map taller. */
   isNaming?: boolean
-  /** Whether the map is a short one. When that changes, the same places need to fit into another height. */
-  short?: boolean
+  /** Whether something stands below the map all the time. When that changes, the same places need to fit into another height. */
+  hasPanel?: boolean
   /** The part that was on screen when someone left this map. It stays there until the areas change. */
   left?: MapWindow
   focus?: { lat: number; lon: number }
   /** How far the map zooms in on a single one of them. */
   closest?: number
   onChoose: (bubble: Bubble) => void
+  /** A tap beside every circle. */
+  onLeave?: () => void
   onMove: (window: MapWindow) => void
 }
 
 /** Circles whose area shows the value, so twice the value looks twice as large. */
-export default function DataMap({ bubbles, areas, color, chosen, isNaming = false, short = false, left, focus, closest = CLOSEST, onChoose, onMove }: DataMapProps) {
+export default function DataMap({ bubbles, areas, color, chosen, isNaming = false, hasPanel = false, left, focus, closest = CLOSEST, onChoose, onLeave, onMove }: DataMapProps) {
   const base = useBaseMap(areas, { closest, left: left?.camera })
   const { view, streets, fit, flyTo, reveal } = base
   const moved = useEffectEvent(onMove)
   const choose = useEffectEvent(onChoose)
-  const extent = `${short} ${areas.map(a => a.id).sort().join()}`
+  /** Until it is clear that a tap beside the circles wasn't the first one of a double tap. */
+  const leaving = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const leave = useEffectEvent(() => onLeave?.())
+  const extent = `${hasPanel} ${areas.map(a => a.id).sort().join()}`
   const fitted = useRef(left && extent)
   const visited = useRef<Position>(undefined)
   const revealed = useRef<string>(undefined)
@@ -56,7 +62,20 @@ export default function DataMap({ bubbles, areas, color, chosen, isNaming = fals
     }
     report()
     view.on('moveend', report)
-    return () => void view.off('moveend', report)
+    // The circles keep their taps to themselves, so this is one beside them. A double tap zooms in, and that closes nothing.
+    const stay = () => clearTimeout(leaving.current)
+    const beside = () => {
+      stay()
+      leaving.current = setTimeout(leave, DOUBLE_TAP)
+    }
+    view.on('click', beside)
+    view.on('zoomstart', stay)
+    return () => {
+      stay()
+      view.off('moveend', report)
+      view.off('click', beside)
+      view.off('zoomstart', stay)
+    }
   }, [view])
 
   useEffect(() => {
@@ -100,7 +119,10 @@ export default function DataMap({ bubbles, areas, color, chosen, isNaming = fals
       element.addEventListener('click', event => {
         event.stopPropagation()
         const tapped = bubbles[under(event) ?? i]
-        if (tapped) choose(tapped)
+        if (!tapped) return
+        clearTimeout(leaving.current)
+        if (event.detail) ignoreSecondTap()
+        choose(tapped)
       })
       elements.push(element)
       return new Marker({ element }).setLngLat([bubble.lon, bubble.lat]).addTo(view)
@@ -151,7 +173,9 @@ export default function DataMap({ bubbles, areas, color, chosen, isNaming = fals
   }, [view, streets, bubbles, color, chosen])
 
   useEffect(() => {
-    // The panel grows with the details of a place, and must not cover the circle they belong to.
+    // The panel grows with the details of a place, and must not cover the circle they belong to. Opened again later, it can
+    // have moved.
+    if (!chosen) revealed.current = undefined
     const place = bubbles.find(b => b.id === chosen), panel = `${chosen} ${isNaming}`
     if (!view || !place || revealed.current === panel) return
     revealed.current = panel

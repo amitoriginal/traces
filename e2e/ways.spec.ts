@@ -66,7 +66,7 @@ test('the years next to each other open a year, and are as they were on the way 
   await expect(app.title).toHaveText('Map')
   // The Map says the same.
   await expect(page.getByLabel('Period')).toHaveValue('2019')
-  await expect(page.locator('.stage-panel h2')).toContainText('2 areas')
+  await expect(app.card('Where you spent your days').getByRole('listitem')).toHaveCount(2)
   await page.goBack()
   await expect(rows).toHaveCount(8)
   await page.getByRole('searchbox').fill('Madrid')
@@ -111,7 +111,7 @@ test('two quick taps on Back leave only one page', async ({ app, page }) => {
 
 test('a month in the diary opens on the Map, and the Map keeps its own period', async ({ app, page }) => {
   const [period, month] = [page.getByLabel('Period'), page.getByLabel('Month')]
-  const panel = page.locator('.stage-panel')
+  const [panel, days, trips] = [page.locator('.stage-panel'), app.card('Where you spent your days'), app.card('Trips')]
   await app.tab('Map')
   await period.selectOption('90')
   // Only a year has months.
@@ -121,15 +121,20 @@ test('a month in the diary opens on the Map, and the Map keeps its own period', 
   await expect(app.title).toHaveText('Map')
   await expect(period).toHaveValue('2026')
   await expect(month).toHaveValue('2026-12')
-  await expect(panel).toContainText('Places are known for')
+  await expect(panel).toContainText('112,817')
+  // The last save was in the evening of a day that wasn't over yet.
+  await expect(panel).toContainText('steps so far')
   // Only months with any day can be chosen, and no other period is another page.
   const listed = month.getByRole('option')
   expect(await listed.first().innerText()).toBe('All year')
   await month.selectOption('2026-02')
-  await expect(panel).toContainText('Places are known for 3 of 28 days')
-  await expect(panel.getByRole('heading')).toHaveText('1 trip, 1 area')
+  await expect(days).toContainText('Places are known for 3 of 28 days.')
+  await expect(days.getByRole('listitem')).toHaveCount(1)
+  await expect(trips.getByRole('listitem')).toHaveCount(1)
   await month.selectOption('2026')
-  await expect(panel.getByRole('heading')).toHaveText('2 trips, 3 areas')
+  await expect(panel).toContainText('Steps and distance are known for 45 of 350 days.')
+  await expect(days.getByRole('listitem')).toHaveCount(3)
+  await expect(trips.getByRole('listitem')).toHaveCount(2)
   await page.goBack()
   await expect(app.title).toHaveText('Diary')
   await app.tab('Map')
@@ -139,25 +144,34 @@ test('a month in the diary opens on the Map, and the Map keeps its own period', 
 
 test('the full lists of a year lead back step by step, and a place in one opens on the Map', async ({ app, page }, info) => {
   await app.load(withOldPhotos(info.outputPath('Traces')))
-  const [rows, heading] = [page.locator('main .list .plain-row'), page.locator('.stage-panel h2')]
+  const [rows, panel] = [page.locator('main .list .plain-row'), page.locator('.stage-panel')]
   await app.tab('Map')
   await page.getByLabel('Period').selectOption('2023')
-  await expect(heading).toContainText('5 areas')
+  await expect(panel.locator('.facts')).toBeVisible()
+  // That so few days have a place is said once: at the list of places, or in the box when there is no list.
+  const known = 'Places are known for 5 of 365 days.'
+  await expect(panel).not.toContainText(known)
+  await app.button('Steps').tap()
+  await expect(panel).toContainText(known)
+  await app.button('Time').tap()
   // Three stand below the map, and the title of the card opens all of them.
   await expect(app.card('Where you spent your days All 5').getByRole('listitem')).toHaveCount(3)
   await page.getByRole('button', { name: /^Where you spent your days/ }).tap()
   await expect(app.title).toHaveText('Places 2023')
   await expect(rows).toHaveCount(5)
+  await expect(app.card('Where you spent your days')).toContainText(known)
   const name = await rows.last().locator('span').first().innerText()
+  // The last row can stand where the title of the card was, and a second tap there this soon is ignored.
+  await page.waitForTimeout(400)
   await rows.last().tap()
   await expect(app.title).toHaveText('Map')
-  await expect(heading).toHaveText(name)
+  await expect(panel.locator('h2')).toHaveText(name)
   await expect(page.getByLabel('Period')).toHaveValue('2023')
   for (const below of ['Places 2023', 'Map']) {
     await page.goBack()
     await expect(app.title).toHaveText(below)
   }
-  await expect(heading).toContainText('5 areas')
+  await expect(panel.locator('.facts')).toBeVisible()
   await expect(app.button('Back')).toHaveCount(0)
   await page.getByLabel('Period').selectOption('2026')
   const highlights = page.getByRole('button', { name: /^Highlights All/ })
@@ -270,7 +284,7 @@ test('a map on a busy phone is as high as its frame at once on the way back', as
   expect(drawn).toBe(frame)
 })
 
-test('a year has a shorter map, and shows the same places in it', async ({ app, page }) => {
+test('the numbers of a year cover a part of the map, and the same places stand above them', async ({ app, page }) => {
   await app.tab('Map')
   const all = await circles(page)
   await page.getByLabel('Period').selectOption('2026')

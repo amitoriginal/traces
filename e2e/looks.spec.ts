@@ -71,7 +71,7 @@ const ROUNDS: Record<string, (app: App, page: Page, looksRight: Look) => Promise
     await looksRight('Trips')
     await app.button('The year 2026').tap()
     await expect(app.title).toHaveText('Map')
-    await expect(page.locator('.stage-panel h2')).toBeVisible()
+    await expect(page.locator('.stage-panel .facts')).toBeVisible()
     await looksRight('A year on the Map')
     for (const [period, title] of [['2026', 'Mood 2026'], ['2026-12', 'Mood Dec 2026']] as const) {
       await page.getByLabel('Month').selectOption(period)

@@ -248,6 +248,11 @@ export function App() {
   const replay = (chosen: DayKey) => open({ day: chosen, tab: 'day', naming: false }, () => { if (tab === 'day') scrollTo(0, 0) })
   const showTrip = (inTrip: DayKey) => open({ diary: { ...diary, trip: inTrip }, tab: 'diary' })
   const showPeriod = (period: Calendar) => open({ tab: 'map', map: { ...FIRST_VIEW, opened: period } })
+  /** Another period starts with its own numbers, so the place that covers them closes. */
+  const showRange = (range: Range, keepsPlace: boolean) => {
+    if (!isOpened(map)) setMapRange(range)
+    change({ map: { ...map, ...(!keepsPlace && { pick: undefined }), ...(isOpened(map) && { opened: range }) } })
+  }
   const showPlace = (at: PlaceRef) => open({ diary: { part: 'days', text: '', place: at }, tab: 'diary' }, () => { diaryScroll.current = 0 })
   /** Everything was deleted. No tab may lead back to a day or a trip of it. The page that says so stays. */
   const forgetAll = () => {
@@ -302,7 +307,7 @@ export function App() {
             )}
             {page.tab === 'day' && <Day key={isSample ? 'sample' : 'own'} model={model} day={shownDay} today={shownDay === newest || shownDay === today ? today : undefined} onDay={day => change({ day })} onOpen={replay} onTrip={showTrip} notes={notes} />}
             {page.tab === 'diary' && <Diary model={model} view={page.diary} onView={next => change({ diary: next })} onOpen={next => open({ diary: next })} onBack={back} onPeriod={showPeriod} onDay={replay} scrollRef={diaryScroll} notes={notes} />}
-            {page.tab === 'map' && <MapScreen model={model} view={page.map} today={today} onRange={next => (isOpened(map) ? change({ map: { ...map, opened: next } }) : setMapRange(next))} onView={next => change({ map: next })} onOpen={next => open({ map: next })} onBack={back} onDay={replay} onTrip={t => showTrip(t.from)} onPlace={showPlace} onNaming={() => open({ row: { places: unnamedPlaces(model, stored.skipped), at: 0 }, naming: true })} notes={notes} />}
+            {page.tab === 'map' && <MapScreen model={model} view={page.map} today={today} onRange={showRange} onView={next => change({ map: next })} onOpen={next => open({ map: next })} onBack={back} onDay={replay} onTrip={t => showTrip(t.from)} onPlace={showPlace} onNaming={() => open({ row: { places: unnamedPlaces(model, stored.skipped), at: 0 }, naming: true })} notes={notes} />}
             {page.tab === 'trends' && <>{notes}<Trends model={model} part={page.part} onPart={part => change({ part })} onDay={replay} /></>}
             {page.tab === 'data' && <>{notes}<DataScreen model={model} loader={loader} onPage={next => open({ dataPage: next })} /></>}
           </>
