@@ -155,10 +155,19 @@ test('another city can be home, and glass can be solid', async ({ app, page }) =
   await home.selectOption({ label: other })
   await expect(home.locator('option:checked')).toHaveText(other)
   await app.dataPage('Settings')
-  await page.getByRole('switch', { name: 'Solid bars instead of glass' }).tap()
+  await page.getByRole('switch', { name: 'Solid instead of glass' }).tap()
   await expect(page.locator('html')).toHaveClass(/solid/)
   await page.reload()
   await expect(page.locator('html')).toHaveClass(/solid/)
+  // A light map has light colors of its own, and they are solid too.
+  const [pane, surface] = await page.evaluate(() => {
+    const part = document.body.appendChild(document.createElement('i'))
+    part.dataset.look = 'light'
+    const colors = ['--glass-panel', '--surface'].map(name => getComputedStyle(part).getPropertyValue(name))
+    part.remove()
+    return colors
+  })
+  expect(pane).toBe(surface)
   await app.tab('Trends')
   await expect(home.locator('option:checked')).toHaveText(other)
 })

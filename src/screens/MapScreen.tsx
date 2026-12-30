@@ -114,9 +114,8 @@ function PlacesMap({ model, view, story, onRange, onView, onOpen, onBack, onDay,
   // The list of places says for how many days they are known. Without it, the numbers do, because days away come from places.
   const known = story && [sayKnown(story), !here.length && story.placed > 0 && sayPlaced(story)].filter(Boolean).join(' ')
   // Only what someone can't see. Who has files of their own knows the circles from the sample.
-  const hint = here.length > MOST_CIRCLES ? `These are the ${MOST_CIRCLES} places with the most. Zoom in to see the others.`
-    : !all.length ? about.empty : !bubbles.length ? 'Nothing here. Move the map or zoom out.'
-      : model.data.isSample ? `Tap a circle for details${close || layer === 'steps' ? '' : ', or zoom in to see single places'}.` : undefined
+  const hint = !all.length ? about.empty : !bubbles.length ? 'Nothing here. Move the map or zoom out.'
+    : model.data.isSample ? `Tap a circle for details${close || layer === 'steps' ? '' : ', or zoom in to see single places'}.` : undefined
 
   return (
     <>

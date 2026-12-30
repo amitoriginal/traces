@@ -6,13 +6,14 @@ import type { BaseMap } from './useBaseMap'
 export const STREETS_NOTE = 'Streets come from OpenFreeMap, a free map service. It receives the areas you look at, your IP address and the address of this app. Your steps, photos, calendar and exact places are never sent.'
 
 export function MapFrame({ base }: { base: BaseMap }) {
-  const { box, message, streets, unavailable, retry } = base
+  const { box, theme, message, streets, unavailable, retry } = base
   const wanted = useSetting('streets')
   const flat = useSetting('flat')
   const [asking, setAsking] = useState(false)
   return (
     <div className={streets ? 'map streets' : 'map'}>
-      <div ref={box} className="map-canvas" />
+      {/* What stands on a light map needs light colors too. An attribute, because the map library adds classes of its own. */}
+      <div ref={box} className="map-canvas" data-look={theme.dark ? undefined : 'light'} />
       {message && <p className="map-message">{message}</p>}
       <div className="map-buttons">
         {wanted === false && !asking && <button className="glass" onClick={() => setAsking(true)}>Show streets</button>}

@@ -3,12 +3,12 @@ import { db } from './db'
 
 /**
  * `streets`: load the online street map. `flat`: look straight down instead of in 3D.
- * `solid`: plain bars and buttons instead of glass.
+ * `solid`: plain bars and buttons instead of glass. `lightMap`: keep the map light when everything else is dark.
  */
-export type Setting = 'streets' | 'flat' | 'solid'
+export type Setting = 'streets' | 'flat' | 'solid' | 'lightMap'
 
 /** What a setting is until the person changes it. The owner chose streets from the start, on 21 December 2026. */
-const DEFAULTS: Record<Setting, boolean> = { streets: true, flat: false, solid: false }
+const DEFAULTS: Record<Setting, boolean> = { streets: true, flat: false, solid: false, lightMap: false }
 
 export async function readSetting(name: Setting) {
   try {

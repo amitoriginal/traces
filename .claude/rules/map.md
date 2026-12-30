@@ -92,7 +92,7 @@ and is loaded only while its switch is on. It is on unless the person turns it o
 - **Names look for a free side** (`names.ts`): below their circle, above, right or left, wherever the least of them is covered.
   The largest place comes first, and two names never cover each other. Cities near each other made both unreadable. On the day's
   map a name at the right edge stands to the left of its stop (`toLeft` in `together.ts`), or the screen cut it off.
-- **Of many places the Map shows the 40 with the most,** and says so (`inSight` in `mapData.ts`). Zooming in shows the others, also
+- **Of many places the Map shows the 40 with the most,** without a word about it (`inSight` in `mapData.ts`). Zooming in shows the others, also
   where whole areas stay. Names the person gave show on any of them.
 
 ## A year or a month
@@ -121,8 +121,12 @@ Why it looks this way is in [docs/decisions.md](../../docs/decisions.md), under 
   button opens them again. The rules name five seconds. One second is the owner's choice, made knowingly.
 - The credits say only `© OpenMapTiles © OpenStreetMap`, the two parts the data requires. `CREDITS` in
   `useBaseMap.ts` is written into the style, which wins over the longer text the tiles bring along.
-- **Liberty has no dark version, so `night.ts` turns its colors in dark mode.** It goes by the kind of a layer (`TURNS`) and names no layer,
-  so it goes on working when OpenFreeMap changes the style. Look at the real map after a change there, from afar and close up.
+- **Liberty has no dark version, so `night.ts` turns its colors in dark mode.** It goes by the kind of a layer (`TURNS`) and by its color by
+  day: green is a park, blue is water, and everything else blue-gray. It names no layer, so it goes on working when OpenFreeMap changes
+  the style. Look at the real map after a change there, from the whole world down to single houses. `tests/night.test.ts` measures contrast.
+- **The map can stay light in a dark app** (`lightMap` in the settings). Then `useTheme` hands it the light colors, and `data-look="light"` on
+  `.map-canvas` gives them to everything inside. What belongs to the map stands in there, and the controls outside. The map waits until the
+  setting is known, or a dark one would flash first.
 - What is drawn on the map uses the app's own colors (`--ink`, `--surface`), as on the outlines. Fixed dark or light ones fit only one look.
 - Outlines fade out close up. They are rough enough to put a coastal city in the sea.
 - The street map writes city names itself. Names the person chose are shown there too, unless

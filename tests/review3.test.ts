@@ -25,7 +25,7 @@ beforeEach(async () => {
 
 it('shows streets until someone turns them off, and keeps that choice when data is deleted', async () => {
   expect(await readSetting('streets')).toBe(true)
-  expect([await readSetting('flat'), await readSetting('solid')]).toEqual([false, false])
+  expect([await readSetting('flat'), await readSetting('solid'), await readSetting('lightMap')]).toEqual([false, false, false])
   await loadFiles([new File([`${yesterday}T08:00:00Z | 47.38 | 8.54 | Zurich`], 'location.txt')])
   expect(await readSetting('streets')).toBe(true)
   await setSetting('streets', false)

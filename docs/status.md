@@ -1,18 +1,18 @@
 # Where the project stands
 
-Last updated on 29 December 2026. Correct this file whenever something below changes.
+Last updated on 30 December 2026. Correct this file whenever something below changes.
 
 The app is called Traces and lives at https://amitoriginal.github.io/traces/, last published on 29 December 2026.
 
 ## Seen on the iPhone
 
 - Opening Traces from its address and from the Home Screen, and loading the owner's real folder there. A later update opened well.
-- The look of the glass, the Cities view, and the short Data tab with its rows.
+- The look of the glass before 30 December 2026, the Cities view, and the short Data tab with its rows.
 - The list of trips from the real photo files.
 - Loading all years of old photos at once, on 25 December 2026.
 - Swiping back from the left edge.
 - The kind of a place saves as soon as it is picked.
-- The dark street map, and a whole year on the Map, on 29 December 2026.
+- The dark street map in its first, brown colors, and a whole year on the Map, on 29 December 2026.
 - Saving a backup of names and notes through the share menu to the folder in iCloud Drive.
 - **Run Save steps** in the Data tab starts the shortcut. Once the folder is loaded, the tab no longer asks for steps.
 
@@ -42,7 +42,10 @@ What would hurt most if it didn't work stands at the top.
     Separate for two places that share a name by mistake.
 13. **The mood of a day:** the blank face, the five faces, a tap beside them that closes them, and opening today before its files are loaded.
 14. **Light or dark** chosen in the settings against the iPhone's own look: whether the time and the battery at the top can still be read,
-    and what is shown while the app opens. And the dark street map outdoors.
+    and what is shown while the app opens. And the blue-gray street map of 30 December 2026, outdoors too, and
+    **Always keep the map light**. Also the frosted cards and the lighter bar at the bottom of the same day, and whether pages still
+    scroll smoothly with them. In Trends › Movement › Show table, the rows have to be blurred where they scroll under the heading: Safari's
+    engine on Windows draws no blur, so no check here can tell.
 15. **VoiceOver,** the iPhone's own larger text, and Reduce Motion.
 16. **Photo files from a trip to another time zone.** That Shortcuts writes a photo's time in the phone's current zone is assumed.
 17. **The step-by-step guides** in the app. All that works was built from the descriptions for Siri.
@@ -143,7 +146,7 @@ all day. Research and reviews of other apps speak against each of them.
 - The line on the day map joins saves. It isn't the way that was really taken.
 - In dark mode, the small pictures on the street map, such as the numbers of roads and the symbols of shops, keep their colors by day.
 - Times in Cities are only as exact as the saves. Without one when leaving and arriving, a journey looks longer than it was.
-- Glass bends only what is on a map. Over cards and charts it is frosted.
+- Glass bends only what is on a map. Over a page of cards it only blurs.
 - Where cities lie close together on the map, the name of a smaller one can be missing. Zooming in shows it.
 - The map credits fold one second after they appear, which is shorter than the five seconds OpenStreetMap's attribution
   rules name. The owner chose this on 21 December 2026.
@@ -154,6 +157,8 @@ all day. Research and reviews of other apps speak against each of them.
 - The diary's search finds a single place only once it has a name, or by its town.
 - In the first seconds of a very first visit, a tab that wasn't opened yet can't be shown when the connection goes. The app then says
   so and offers to open again.
+- In Safari's engine on a laptop, about one of 40 quick taps on a number on the map of a day did nothing (30 December 2026). The
+  click reaches the page and is stopped on its way to the number. The version before did the same, and the cause isn't known yet.
 - In Safari's engine on a laptop, a new version took over by itself right after a page load, in one of eight tries, instead
   of waiting for a tap on Update. The page loaded again and showed the new version. A note that was open is kept.
 - After the app was closed or updated, a swipe back does nothing on a page that was open before. Its Back button works.

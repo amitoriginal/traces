@@ -45,8 +45,15 @@ It uses [OpenFreeMap](https://openfreemap.org) with the colorful Liberty style, 
   then falls back to its own country outlines.
 - **Dark in dark mode, made here** (`atNight` in `src/map/night.ts`). Until 29 December 2026 the map stayed bright, because Liberty has
   no dark version. OpenFreeMap's own dark style was tried: its streets and names were faint, and it has no buildings in 3D. So Traces
-  turns the colors of Liberty itself. The hues stay, land gets dark, names get light, and streets lie between the two. The map service
-  is asked for nothing else and doesn't learn which look someone uses. The names of cities, the 3D and everything else stay the same.
+  turns the colors of Liberty itself. The map service is asked for nothing else and doesn't learn which look someone uses. The names
+  of cities, the 3D and everything else stay the same.
+- **Blue-gray land, blue water and green parks,** as the owner chose from pictures on 30 December 2026. The first dark map kept the hues
+  of the day, so its land was a dark brown. The owner found Apple Maps lighter, and its colors on the web were measured: land is a
+  blue-gray much lighter than black, and streets are lighter than land. Two things are not as there. Apple's parks are a bright teal,
+  and the app's green for places would be lost on it (2.1 to 1). And water is a clear blue, because a grayer one looked off to the owner. Now places,
+  steps, screen time and photos stand out from land, parks and water by 3 to 1, and names by 4.5 to 1. A test measures both.
+- **The map can stay light** while everything else is dark (**Always keep the map light** in the settings). The owner asked for that one
+  choice on 30 December 2026, and turned down a second dark look in gray. What stands on the map is light with it.
 - **On from the start,** as the owner chose on 21 December 2026. Until then it was off at first, because the service
   sees which areas are viewed, with the time, the browser type and this app's web address. It sees squares of about 2 km, and
   by which of them are asked for together, a place where a day was spent to about half a kilometer.
@@ -185,24 +192,42 @@ and a missing day of screen time gets a button in the Data tab. The rules for fi
 ## It looks like Liquid Glass
 
 Buttons, bars and panels look like Apple's Liquid Glass, and follow
-[Apple's rule](https://developer.apple.com/design/human-interface-guidelines/materials) that glass belongs to controls and
-not to content.
+[Apple's rule](https://developer.apple.com/design/human-interface-guidelines/materials) that it belongs to controls and
+not to content. For content, Apple offers plainer, frosted materials, and the cards look like those.
 
 The first version had shade, reflections and a colored rim on every button, and a highlight that sprang to its place. It
 looked like plastic, and the spring looked like a shake. The values now come from the pictures in Apple's guidelines: a
 frosted pane, a hairline of half a pixel, a thin line of light inside it and a wide, soft shadow.
 
 - **Something behind the glass.** On a plain page glass has nothing to show. So Day and Map let their map run over the
-  full width, and the controls float on it.
+  full width, and the controls float on it. Everywhere else a soft color lies behind the whole page. It is the reason why the same
+  glass looks rich over a map and nearly plain over a dark page.
+- **Cards are frosted.** Until 30 December 2026 they were solid. The owner found that they looked less like glass than the date
+  picker on the map, and chose this from pictures. A card covers three quarters of the color behind it in light mode and half of it
+  in dark mode, and has the hairline and the light of glass at its edge. In light mode more see-through cards looked gray. There is
+  no blur, since a soft color has nothing to blur, so scrolling takes as long as before.
+- **What stands on a card has to be seen on all of them.** The color behind a card changes with its place on the screen. The checks ask
+  for the contrast on the least favorable one. For that, the blue of links and buttons, the calendar of steps, the green of places, the
+  orange of screen time and the gray of a day without a mood became a little stronger in light mode. In dark mode, the small gray text and the four darker steps
+  of that calendar became lighter.
+- **The heading of a table is the one place on a card with a blur,** because the rows scroll under it. With the glass of a card it
+  stood out as a white strip. With less blur the rows took away the contrast of its words.
+- **The panel on the map is as clear as its small text allows.** The date picker is clearer still, because it holds one line of
+  large text. Behind a map that stays light in a dark app, the panel has to darken what shines through. The bars of a day have a ground
+  of their own there, white in light mode and black in dark mode, or they would be hard to see where water lies behind them.
+- **The bar at the bottom lets color through, but no words.** It once covered 60% of what lies behind it, with twice the blur and a
+  darker page below, and hardly looked like glass. With less blur than now, the text behind it got in the way of its own words. In dark
+  mode a clearer bar alone still looked like a dark strip, so its glass is lighter than the page. What shines through is darker, or a
+  bright mood behind a word would take away its contrast. The chosen tab is lighter still.
 - **Real bending, but only on maps.** Safari can't distort what is behind an element
   ([WebKit bug](https://bugs.webkit.org/show_bug.cgi?id=245510)), and Apple doesn't offer its own glass to websites. The
-  map is a picture this app draws itself, so it can be bent there (`src/map/bend.ts`). Over cards the glass is frosted.
+  map is a picture this app draws itself, so it can be bent there (`src/map/bend.ts`). Over a page of cards the glass only blurs.
 - **The highlight glides and never swings** (`src/ui/LensRow.tsx`). Inside it the row is shown a second time, in the color
   of a chosen item and a little larger. Only transforms move it, so it stays smooth while the next screen is being built.
 - **Apple's own parts stay.** The period menu, the switches and the slider are the iPhone's own controls, so they look
   like the rest of the phone.
-- **A switch for plain bars.** Safari doesn't tell a page about Reduce Transparency, so there is a switch in the settings.
-  Increase Contrast is respected by itself.
+- **A switch for no glass.** Safari doesn't tell a page about Reduce Transparency, so there is a switch in the settings. It makes
+  bars, panels and cards solid. Increase Contrast is respected by itself.
 - **Light or dark can be chosen.** Until 29 December 2026 the app always followed the phone. Then the owner asked for a choice, so the
   settings offer Automatic, Light and Dark (`src/ui/look.ts`). Automatic is where everyone starts, and it works as before: the styles ask the
   phone, so the pictures an iPhone takes for its list of open apps are right too. A choice only answers in the phone's place. That is why the
@@ -376,7 +401,7 @@ owner asked to arrange it by the latest guidelines. Read that day:
 | Guideline | What it says | Here |
 |---|---|---|
 | Apple on [layout](https://developer.apple.com/design/human-interface-guidelines/layout), renewed on 9 September 2026 | The most important first, related things together, the rest in nested views | The tab loads the folder, says what is missing, and shows how complete the last 30 days are |
-| Apple on [settings](https://developer.apple.com/design/human-interface-guidelines/settings) | Options that rarely change have an area of their own, and there are few of them | Settings, with two switches and the choice of light or dark |
+| Apple on [settings](https://developer.apple.com/design/human-interface-guidelines/settings) | Options that rarely change have an area of their own, and there are few of them | Settings, with three switches and the choice of light or dark |
 | Nielsen Norman Group on [showing details later](https://www.nngroup.com/articles/progressive-disclosure/) | A few things first, no more than two levels, and labels that tell what lies behind them | Five rows that lead to pages: Shortcuts, Loaded files, Names and notes, Settings, About Traces |
 | Android on [settings](https://developer.android.com/design/ui/mobile/guides/patterns/settings) | A row shows how things stand, its page has the same name, and what is about the app stands apart | "7 files, 1 with a problem", and About Traces in a card of its own |
 | Nielsen Norman Group on [confirming](https://www.nngroup.com/articles/confirmation-dialog/), reviewed in August 2026 | The question names what goes, and the buttons say what they do | Deleting counts the files, names and notes, and offers **Delete everything** and **Keep my data** |
@@ -729,6 +754,8 @@ two boxes left a third of the screen for the map itself. The owner asked for big
 - **On a very tall window it stops at 860 px,** and it never gets lower than 480 px.
 - **What stands on a map has to earn its place.** "16 trips, 21 areas" is the number on the cards below, so it is gone. How to use the
   map is told with the sample only. In a period without anything to say, no box is there at all.
+- **That only the 40 places with the most are shown isn't said** either. The owner saw the sentence on 30 December 2026 and didn't
+  need it. Whoever zooms in sees the others anyway.
 - **A place that is open covers the numbers,** so it closes with another tap on its circle, as on Day, with a tap beside it, or with
   another period. A double tap beside it zooms in and closes nothing, and one on the circle opens it and leaves it open.
 - **While its name is being typed, none of these close it.** A half-typed name was lost by a tap on the circle, or by choosing

@@ -128,12 +128,16 @@ for (const colorScheme of ['light', 'dark'] as const) {
         await page.emulateMedia({ colorScheme })
         await app.open()
         // Arial is as wide as its stand-in on Linux, and close to the font of an iPhone. So every computer comes to the same result.
+        // Axe can't measure text on a see-through card or on the soft color of the page, and says nothing about it. So the page gets
+        // the least favorable of its colors, and the cards what shines through them there. tests/rules.test.ts makes sure that it is this one.
+        const ground = 'color-mix(in srgb, var(--events) var(--glow), var(--page))'
+        const card = `color-mix(in srgb, #fff var(--card-light), color-mix(in srgb, var(--card-color, var(--surface)) var(--card-fill), ${ground}))`
         // The page's own security rule lets nobody add styles as text, so they come as an object.
         await page.evaluate(css => {
           const sheet = new CSSStyleSheet()
           sheet.replaceSync(css)
           document.adoptedStyleSheets = [sheet]
-        }, `html { font-size: ${size}px !important } * { font-family: Arial, 'Liberation Sans' !important }`)
+        }, `html { font-size: ${size}px !important } * { font-family: Arial, 'Liberation Sans' !important } .card, .tile, .notice { background: ${card} !important } body::before { content: none !important } body { background: ${ground} !important }`)
         const looksRight = async (screen: string) => {
           const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()
           expect.soft(violations.map(v => `${v.id}: ${v.nodes.map(n => n.target.join(' ')).slice(0, 3).join(', ')}`), `${screen}, accessibility`).toEqual([])

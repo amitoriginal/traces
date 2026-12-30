@@ -74,7 +74,7 @@ test('the streets are dark in dark mode, and the map service is asked for the sa
       return Math.max(...pen.getImageData(0, 0, 1, 1).data.slice(0, 3))
     }, `data:image/png;base64,${picture.toString('base64')}`)
   }
-  for (const [colorScheme, least, most] of [['light', 200, 255], ['dark', 5, 60], ['light', 200, 255]] as const) {
+  for (const [colorScheme, least, most] of [['light', 200, 255], ['dark', 40, 90], ['light', 200, 255]] as const) {
     await page.emulateMedia({ colorScheme })
     await app.tab('Map')
     await expect(page.locator('.map.streets')).toBeVisible()
@@ -85,7 +85,30 @@ test('the streets are dark in dark mode, and the map service is asked for the sa
   await app.dataPage('Settings')
   await page.getByLabel('Light or dark', { exact: true }).selectOption('Dark')
   await app.tab('Map')
-  await expect.poll(light).toBeLessThanOrEqual(60)
+  await expect.poll(light).toBeLessThanOrEqual(90)
+
+  // Someone can keep the map light. Then what stands on it is light too, and everything around it stays dark.
+  const ground = (name: string) => page.locator(name).first().evaluate(element => getComputedStyle(element).getPropertyValue('--surface'))
+  const dark = await ground('.glass')
+  expect(await ground('.bubble')).toBe(dark)
+  const staysLight = page.getByRole('switch', { name: 'Always keep the map light' })
+  await app.dataPage('Settings')
+  await staysLight.tap()
+  await expect(staysLight).toBeChecked()
+  await app.tab('Map')
+  await expect.poll(light).toBeGreaterThanOrEqual(200)
+  expect([await ground('.bubble'), await ground('.glass')]).toEqual(['#fff', dark])
+  // Also after the app was closed, and without a dark one before it.
+  let opened = 0
+  page.on('request', request => { if (request.url().includes('/styles/')) opened++ })
+  await page.reload()
+  await expect(page.locator('.map.streets')).toBeVisible()
+  await expect.poll(light).toBeGreaterThanOrEqual(200)
+  expect(opened).toBe(1)
+  await app.dataPage('Settings')
+  await staysLight.tap()
+  await app.tab('Map')
+  await expect.poll(light).toBeLessThanOrEqual(90)
   expect([...asked]).toEqual([`${STREETS}/styles/liberty`])
 })
 
@@ -513,15 +536,19 @@ test('on the Map, a place that is opened again comes into sight again', async ({
 test('without a box, nothing stands where the map fades out', async ({ app, page }, info) => {
   const folder = info.outputPath('Traces')
   mkdirSync(folder, { recursive: true })
-  // From far north to far south, so the map is fitted by its height.
-  const saves = [[69.65, 18.96, 'Tromsø'], [59.91, 10.75, 'Oslo'], [38.12, 13.36, 'Palermo']].map(([lat, lon, city], i) => `2026-12-1${i + 1}T12:00:00 | ${lat} | ${lon} | ${city}`)
-  writeFileSync(join(folder, 'places-2026-12.txt'), saves.join('\n'))
+  // From far north to far south, so the map is fitted by its height. The 48 places between them are more than it shows at once,
+  // which it doesn't say.
+  const ends = [[69.65, 18.96, 'Tromsø'], [59.91, 10.75, 'Oslo'], [38.12, 13.36, 'Palermo']] as const
+  const saves = ends.flatMap(([lat, lon, city], i) => [0, 1].map(week => `2026-12-${week}${i + 1}T08:00:00 | ${lat} | ${lon} | ${city}`))
+  const between = Array.from({ length: 48 }, (_, i) => `2026-12-0${1 + i % 9}T${10 + Math.floor(i / 9)}:00:00 | ${42 + 2 * Math.floor(i / 6)} | ${4 + 4 * (i % 6)} |`)
+  writeFileSync(join(folder, 'places-2026-12.txt'), [...saves, ...between].join('\n'))
   await app.open()
   await app.load(folder)
   await app.tab('Map')
   const south = page.locator('.bubble[aria-label^="Palermo"]')
   await expect(south).toBeVisible()
   await atRest(page, south)
+  await expect(page.locator('.bubble')).toHaveCount(40)
   await expect(page.locator('.stage-panel')).toHaveCount(0)
   const faint = await page.evaluate(() => {
     const full = document.querySelector('.stage')!.getBoundingClientRect().bottom - 64

@@ -82,8 +82,10 @@ all of these pass there. So push only when the owner asks for it. It runs on the
   with it. A test compares the names and times of all three.
 - **Glass as in Apple's own apps.** Buttons, menus, bars and panels are glass: a frosted pane, a hairline and a soft shadow.
   No lines inside it, no colored rims, and nothing that swings past its place. All of that was tried and looked like
-  plastic. Cards, lists and charts stay solid. Only the one main button of a screen is blue (`.button.main`). The look
-  comes from the `--glass-*` values in `src/styles.css`, so change it there and not on single buttons.
+  plastic. Cards are frosted too, as the owner chose on 30 December 2026 (`--card-fill`). They have no blur, because only the soft
+  color of the page lies behind them. The chosen item in a row stays solid, or its word shows twice. Only the one main button of a
+  screen is blue (`.button.main`). The look comes from the `--glass-*` and `--card-*` values in `src/styles.css`, so change it there
+  and not on single buttons or cards.
 - **Words on buttons, a symbol only where everyone knows it.** A pencil beside a name is Rename, as in Apple's list (`NameButton`). The owner
   chose that on 29 December 2026. A button without words needs an `aria-label`.
 - **The title of a card opens what is behind it** (`TitleRow`), with how many there are beside the arrow. No wide button below a card for that.
@@ -95,6 +97,7 @@ all of these pass there. So push only when the owner asks for it. It runs on the
   `src/styles.css`. Charts and maps get them through `src/charts/theme.ts`. A look chosen in the settings answers for the phone
   (`src/ui/look.ts`), so ask `isDark` there, and never `matchMedia` for the color scheme. In `styles.css`, each
   `@media (prefers-color-scheme: dark)` stands alone, not inside another rule and with nothing added, or a choice misses it.
+  The map can stay light in a dark app (`data-look`), so check it on both.
 
 ## Style
 

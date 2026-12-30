@@ -129,7 +129,8 @@ test('a month in the diary opens on the Map, and the Map keeps its own period', 
   expect(await listed.first().innerText()).toBe('All year')
   await month.selectOption('2026-02')
   await expect(days).toContainText('Places are known for 3 of 28 days.')
-  await expect(days.getByRole('listitem')).toHaveCount(1)
+  // The map flies in to the one trip of this month, and from close up the list names its single places.
+  await expect(days.getByRole('listitem')).toHaveCount(3)
   await expect(trips.getByRole('listitem')).toHaveCount(1)
   await month.selectOption('2026')
   await expect(panel).toContainText('Steps and distance are known for 45 of 350 days.')
@@ -382,6 +383,8 @@ test('from the days at a place, a tap on the Diary tab leads to the top of all d
   await expect(app.title).toHaveText('Diary')
   const row = page.locator('.day-row').nth(18)
   await row.scrollIntoViewIfNeeded()
+  // It can come to rest where See all was, and there a tap this soon would still count as the second one of that.
+  await page.waitForTimeout(400)
   await row.tap()
   await expect(app.title).toHaveText('Day')
   await page.waitForTimeout(400)

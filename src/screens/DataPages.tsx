@@ -104,6 +104,7 @@ function NamesAndNotes({ model }: { model: Model }) {
 function Settings() {
   const streets = useSetting('streets')
   const solid = useSetting('solid')
+  const lightMap = useSetting('lightMap')
   const chosen = useStore(look)
   return (
     <>
@@ -111,12 +112,13 @@ function Settings() {
         <Switch label="Show streets on maps" checked={streets ?? true} onChange={on => setSetting('streets', on)} />
         <p className="card-note">{STREETS_NOTE} While this is off, nothing is sent.</p>
       </Card>
-      <Card title="Appearance" note="Automatic follows your iPhone. Turn on solid bars if you use Reduce Transparency there.">
+      <Card title="Appearance" note="Automatic follows your iPhone. If you use Reduce Transparency there, turn on Solid instead of glass.">
         <div className="split">
           <span>Light or dark</span>
           <Select label="Light or dark" options={Object.entries(LOOKS)} value={chosen} onChange={next => chooseLook(next as Look)} />
         </div>
-        <Switch label="Solid bars instead of glass" checked={solid ?? false} onChange={on => setSetting('solid', on)} />
+        <Switch label="Always keep the map light" checked={lightMap ?? false} onChange={on => setSetting('lightMap', on)} />
+        <Switch label="Solid instead of glass" checked={solid ?? false} onChange={on => setSetting('solid', on)} />
       </Card>
     </>
   )

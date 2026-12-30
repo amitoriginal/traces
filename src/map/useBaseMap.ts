@@ -158,7 +158,8 @@ export const cameraOf = (map: MapView): Camera => ({ center: map.getCenter().toA
 
 export function useBaseMap(places: Position[], { closest, scrollable = false, left }: BaseMapOptions): BaseMap {
   const box = useRef<HTMLDivElement>(null)
-  const theme = useTheme()
+  const staysLight = useSetting('lightMap')
+  const theme = useTheme(staysLight)
   const wanted = useSetting('streets')
   const flat = useSetting('flat')
   const [view, setView] = useState<MapView>()
@@ -175,8 +176,10 @@ export function useBaseMap(places: Position[], { closest, scrollable = false, le
   // A map that replaces another one, such as when streets are turned on, stays at the same place.
   const startsAt = useEffectEvent((): Partial<MapOptions> => camera.current ?? (places.length ? { bounds: boundsOf(places), fitBoundsOptions: { padding: 48, maxZoom: closest } } : {}))
 
+  /** Without waiting for both, a map would open and give way to another one at once. */
+  const isKnown = wanted !== undefined && staysLight !== undefined
   useEffect(() => {
-    if (wanted === undefined) return
+    if (!isKnown) return
     let closed = false
     let map: MapView | undefined
     let ready = false
@@ -284,7 +287,7 @@ export function useBaseMap(places: Position[], { closest, scrollable = false, le
       setView(undefined)
       map?.remove()
     }
-  }, [theme, closest, scrollable, wanted, attempt, retry])
+  }, [theme, closest, scrollable, isKnown, wanted, attempt, retry])
 
   useEffect(() => {
     if (state !== 'unavailable') return

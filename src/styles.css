@@ -1,4 +1,6 @@
-:root {
+/* A part of the page can stay light in dark mode, such as a map. */
+:root,
+[data-look='light'] {
   color-scheme: light;
   --page: #f2f2f7;
   --surface: #ffffff;
@@ -9,24 +11,36 @@
   --ring: rgba(11, 11, 11, 0.07);
   --wash: rgba(11, 11, 11, 0.05);
   /* What is chosen, and the main button, as on an iPhone. Readable as small text in both modes. */
-  --tint: #0071e3;
+  --tint: #006cdb;
   --tint-on-glass: #0062c4;
   --main: #006cdb;
   /*
    * Glass, measured from the pictures in Apple's design guidelines: a frosted pane, a hairline around it, a thin line of
    * light just inside, and a little shade. Nothing else is drawn on it. More shine and color looked like plastic.
    */
-  --glass: rgba(255, 255, 255, 0.62);
+  --glass: rgba(255, 255, 255, 0.42);
   --glass-clear: rgba(255, 255, 255, 0.4);
   --glass-panel: rgba(255, 255, 255, 0.76);
+  --glass-panel-clear: rgba(255, 255, 255, 0.6);
   --glass-on-card: rgba(255, 255, 255, 0.9);
   --glass-shade: linear-gradient(rgba(0, 0, 0, 0.012), rgba(0, 0, 0, 0.042) 18%, rgba(0, 0, 0, 0.034) 52%, rgba(255, 255, 255, 0.3));
   --glass-line: 0 0 0 0.5px rgba(0, 0, 0, 0.15);
   --glass-light: inset 0 0.75px 0.5px rgba(255, 255, 255, 0.95), inset 0 -0.75px 0.5px rgba(255, 255, 255, 0.95), inset 0 0 0 0.5px rgba(255, 255, 255, 0.6);
   --glass-lift: 0 10px 30px rgba(20, 24, 40, 0.1), 0 2px 8px rgba(20, 24, 40, 0.05);
-  --glass-blur: blur(14px) saturate(1.8);
+  --glass-blur: blur(7px) saturate(1.8) brightness(1.06);
   --glass-blur-clear: blur(2.5px) saturate(1.5);
+  --map-shade: 1;
+  --lane-on-map: rgba(255, 255, 255, 0.5);
   --ink-2-on-glass: #4f4f55;
+  /*
+   * Cards let the soft color of the page through. How strong it is, how solid they are, and the light at their upper edge.
+   * More color or clearer cards make small text and thin bars harder to see, and tests/rules.test.ts notices that.
+   */
+  --glow: 26%;
+  --card-fill: 78%;
+  --card-light: 0%;
+  /* The heading of a table, which the rows scroll under. More would show as a strip on the card. */
+  --table-head: 45%;
   /* The chosen item in a row of choices, and the row behind it. */
   --pill: #ffffff;
   --pill-lift: 0 2px 10px rgba(20, 24, 40, 0.1), 0 0 1px rgba(20, 24, 40, 0.12);
@@ -38,9 +52,9 @@
   --steps: #257de0;
   --steps-soft: #9dc8f7;
   --steps-line: #004183;
-  --screen: #e6651f;
+  --screen: #dd5e19;
   --screen-line: #853200;
-  --places: #079e7f;
+  --places: #079577;
   --places-new: #00493b;
   --events: #6a4ce2;
   --photos: #bc8005;
@@ -62,12 +76,12 @@
   --mood-low-ink: #10376a;
   --mood-bad: #b37ad6;
   --mood-bad-ink: #280d46;
-  --no-mood: #919196;
-  --heat-1: #4a95f2;
-  --heat-2: #1c76d8;
-  --heat-3: #015bba;
-  --heat-4: #084591;
-  --heat-5: #0a2f66;
+  --no-mood: #8b8b90;
+  --heat-1: #3d8cec;
+  --heat-2: #176fd0;
+  --heat-3: #0156b1;
+  --heat-4: #084189;
+  --heat-5: #0a2a5c;
   --good: #006c10;
   --warning: #fbb315;
   --critical: #c0242a;
@@ -82,25 +96,32 @@
     --page: #08080a;
     --surface: #1b1b1e;
     --ink: #efefef;
-    --ink-2: #9c9c9c;
+    --ink-2: #ababaf;
     --line: #303030;
     --axis: #474747;
     --ring: rgba(255, 255, 255, 0.08);
     --wash: rgba(255, 255, 255, 0.08);
     --tint: #4ba3ff;
     --tint-on-glass: #84c2ff;
-    --glass: rgba(46, 46, 49, 0.6);
+    /* Lighter than the page, and what shines through is darker: so it stands out, and a bright spot leaves its words readable. */
+    --glass: rgba(112, 112, 124, 0.35);
     --glass-clear: rgba(28, 28, 31, 0.56);
     --glass-panel: rgba(34, 34, 37, 0.8);
+    --glass-panel-clear: rgba(28, 28, 31, 0.52);
     --glass-on-card: rgba(255, 255, 255, 0.09);
     --glass-shade: linear-gradient(rgba(255, 255, 255, 0.045), transparent 26% 74%, rgba(255, 255, 255, 0.04));
-    --glass-line: 0 0 0 0.5px rgba(255, 255, 255, 0.15);
-    --glass-light: inset 0 0.5px 0.5px rgba(255, 255, 255, 0.2), inset 0 -0.5px 0.5px rgba(255, 255, 255, 0.14);
+    --glass-line: 0 0 0 0.5px rgba(255, 255, 255, 0.18);
+    --glass-light: inset 0 0.75px 0.75px rgba(255, 255, 255, 0.28), inset 0 -0.75px 0.75px rgba(255, 255, 255, 0.18);
     --glass-lift: 0 8px 24px rgba(0, 0, 0, 0.28), 0 0 0 1px rgba(0, 0, 0, 0.22);
-    --glass-blur: blur(14px) saturate(1.7) brightness(0.72);
+    --glass-blur: blur(7px) saturate(1.8) brightness(0.58);
     --glass-blur-clear: blur(2.5px) saturate(1.4) brightness(0.72);
+    --map-shade: 0.9;
+    --lane-on-map: rgba(0, 0, 0, 0.42);
     --ink-2-on-glass: #c9c9d0;
-    --pill: #323235;
+    --glow: 28%;
+    --card-fill: 52%;
+    --card-light: 3.5%;
+    --pill: #48484d;
     --pill-lift: inset 0 0 0 0.5px rgba(255, 255, 255, 0.2), 0 2px 10px rgba(0, 0, 0, 0.3);
     --pill-rim: inset 0 0 8px rgba(255, 255, 255, 0.22), inset 0 0 1px rgba(255, 255, 255, 0.5);
     --track: rgba(118, 118, 128, 0.24);
@@ -120,10 +141,10 @@
     --way: #9a9aa1;
     --away: #ececf0;
     --no-mood: #7a7a80;
-    --heat-1: #2765ba;
-    --heat-2: #2c83e6;
-    --heat-3: #5ba4ff;
-    --heat-4: #96c5fe;
+    --heat-1: #2f77d4;
+    --heat-2: #4793f0;
+    --heat-3: #70b0ff;
+    --heat-4: #a0cbfe;
     --heat-5: #d3e6fe;
     --good: #53c556;
     --critical: #ff7570;
@@ -161,8 +182,8 @@ body {
 }
 
 /*
- * Soft color behind the title and behind the tab bar, so the glass there has something to show. It starts with the plain
- * color of the page, because the iPhone's status bar above it has exactly that color.
+ * Soft color behind the whole page, so the cards, the title and the tab bar have something to show. It stays while the page
+ * scrolls. It starts with the plain color of the page, because the iPhone's status bar above it has exactly that color.
  */
 body::before {
   content: '';
@@ -171,10 +192,10 @@ body::before {
   z-index: -1;
   background:
     linear-gradient(var(--page), transparent 76px),
-    radial-gradient(76% 34% at 4% 0%, color-mix(in srgb, var(--steps) 30%, transparent), transparent),
-    radial-gradient(70% 32% at 100% 4%, color-mix(in srgb, var(--places) 24%, transparent), transparent),
-    radial-gradient(80% 30% at 12% 100%, color-mix(in srgb, var(--screen) 20%, transparent), transparent),
-    radial-gradient(72% 32% at 96% 100%, color-mix(in srgb, var(--events) 26%, transparent), transparent);
+    radial-gradient(90% 44% at 0% 0%, color-mix(in srgb, var(--steps) var(--glow), transparent), transparent),
+    radial-gradient(90% 44% at 100% 28%, color-mix(in srgb, var(--places) var(--glow), transparent), transparent),
+    radial-gradient(90% 44% at 0% 64%, color-mix(in srgb, var(--events) var(--glow), transparent), transparent),
+    radial-gradient(90% 40% at 100% 100%, color-mix(in srgb, var(--screen) var(--glow), transparent), transparent);
 }
 
 /* A computer's scrollbar counts as part of the screen's width, so the map would reach a little too far there. */
@@ -302,7 +323,7 @@ dd {
 .edge.bottom {
   inset: auto 0 0;
   height: calc(env(safe-area-inset-bottom) + 64px);
-  background: linear-gradient(transparent, color-mix(in srgb, var(--page) 62%, transparent));
+  background: linear-gradient(transparent, color-mix(in srgb, var(--page) 30%, transparent));
   backdrop-filter: none;
   mask-image: none;
 }
@@ -479,9 +500,17 @@ h3 {
   backdrop-filter: blur(18px) saturate(1.8);
 }
 
-/* The panel on the map stays a little clearer, so the streets below it still show and bend at its rim. */
+/* The panel on the map is as clear as its small text allows, so the streets below it show and bend at its rim. */
 .stage-panel.glass::before {
-  backdrop-filter: blur(7px) saturate(1.7);
+  background: var(--glass-shade) var(--glass-panel-clear);
+  backdrop-filter: blur(8px) saturate(1.8) brightness(var(--map-shade));
+}
+
+/* A map that stays light in a dark app would be too bright behind light text. */
+@media (prefers-color-scheme: dark) {
+  .stage:has([data-look='light']) {
+    --map-shade: 0.5;
+  }
 }
 
 /* The one button that matters most on a screen is tinted. */
@@ -516,11 +545,17 @@ button,
 
 /* For Increase Contrast on the iPhone, and for the switch in the settings. */
 @media (prefers-contrast: more) {
-  :root {
+  :root,
+  [data-look='light'] {
     --glass: var(--surface);
     --glass-clear: var(--surface);
     --glass-panel: var(--surface);
+    --glass-panel-clear: var(--surface);
+    --lane-on-map: var(--wash);
     --glass-on-card: var(--surface);
+    --card-fill: 100%;
+    --card-light: 0%;
+    --table-head: 100%;
     --glass-shade: none;
     --glass-light: 0 0 transparent;
     --glass-line: 0 0 0 1px var(--ink-2);
@@ -528,11 +563,17 @@ button,
   }
 }
 
-.solid {
+.solid,
+.solid [data-look='light'] {
   --glass: var(--surface);
   --glass-clear: var(--surface);
   --glass-panel: var(--surface);
+  --glass-panel-clear: var(--surface);
+  --lane-on-map: var(--wash);
   --glass-on-card: var(--wash);
+  --card-fill: 100%;
+  --card-light: 0%;
+  --table-head: 100%;
   --glass-shade: none;
   --glass-light: 0 0 transparent;
   --glass-line: 0 0 0 0.5px var(--axis);
@@ -722,7 +763,7 @@ button,
   margin-bottom: 14px;
   padding: 12px 14px;
   border-radius: 16px;
-  background: color-mix(in srgb, var(--tint) 7%, var(--surface));
+  background: color-mix(in srgb, var(--tint) 9%, transparent);
 }
 
 .catch-up-row {
@@ -792,14 +833,21 @@ button[aria-disabled='true'] {
   margin: auto;
 }
 
-/* Cards */
+/*
+ * Cards. Frosted, with the light and the hairline of glass at their edge. Behind them is only the soft color of the page, so
+ * they need no blur, which would cost time while scrolling.
+ */
+.card,
+.tile,
+.notice {
+  border-radius: var(--round);
+  background: linear-gradient(color-mix(in srgb, #fff var(--card-light), transparent), transparent 120px) color-mix(in srgb, var(--card-color, var(--surface)) var(--card-fill), transparent);
+  box-shadow: var(--glass-light), var(--glass-line);
+}
 
 .card {
   margin-top: 14px;
   padding: 18px;
-  border-radius: var(--round);
-  background: var(--surface);
-  box-shadow: 0 0 0 0.5px var(--ring), 0 1px 2px rgba(20, 24, 40, 0.03);
 }
 
 /* Corners that flow into the sides, as on an iPhone. They need a larger radius to look as round. */
@@ -844,9 +892,6 @@ button[aria-disabled='true'] {
   gap: 12px;
   margin: 14px 0;
   padding: 14px 18px;
-  border-radius: var(--round);
-  background: var(--surface);
-  box-shadow: 0 0 0 0.5px var(--ring);
   font-size: 0.88rem;
 }
 
@@ -941,8 +986,9 @@ button[aria-disabled='true'] {
   font-size: 1.25rem;
 }
 
+/* These words stand on the soft color of the page itself. */
 .about p {
-  color: var(--ink-2);
+  color: var(--ink-2-on-glass);
 }
 
 .about .button {
@@ -951,7 +997,7 @@ button[aria-disabled='true'] {
 
 /* Tinted in the app's green, the only card that is. Lightly, so small gray text keeps its 4.5:1 contrast. */
 .card.privacy {
-  background: color-mix(in srgb, var(--places) 8%, var(--surface));
+  --card-color: color-mix(in srgb, var(--places) 8%, var(--surface));
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--places) 35%, transparent);
 }
 
@@ -1098,9 +1144,6 @@ button[aria-disabled='true'] {
 
 .tile {
   padding: 16px 18px;
-  border-radius: var(--round);
-  background: var(--surface);
-  box-shadow: 0 0 0 0.5px var(--ring);
 }
 
 .tile dt {
@@ -1205,7 +1248,8 @@ table {
 th {
   position: sticky;
   top: 0;
-  background: var(--surface);
+  background: color-mix(in srgb, var(--surface) var(--table-head), transparent);
+  backdrop-filter: blur(24px);
   color: var(--ink-2);
   font-weight: 500;
   white-space: nowrap;
@@ -2194,6 +2238,12 @@ html:not(.native-switch) .switch input:checked::after {
   border-radius: 50%;
 }
 
+/* Glass and the chosen item can have nearly the brightness of a dot, so it has a ring in the color of a card, as on the map. */
+.layers i,
+.calendar-grid i {
+  box-shadow: 0 0 0 1.5px var(--surface);
+}
+
 .button.wide {
   width: 100%;
   margin-top: 12px;
@@ -2333,6 +2383,7 @@ html:not(.native-switch) .switch input:checked::after {
 
 .calendar-grid button[aria-pressed='true'] i {
   background: #ffffff;
+  box-shadow: none;
 }
 
 .calendar-grid i {
@@ -2410,11 +2461,9 @@ html:not(.native-switch) .switch input:checked::after {
   overflow: hidden;
 }
 
-/* Over the bright street map the panel is gray in dark mode, so the bars need a darker ground to stand out from. */
-@media (prefers-color-scheme: dark) {
-  .stage-panel .lane > div:not(.hours) {
-    background: rgba(0, 0, 0, 0.42);
-  }
+/* Water or a bright street can shine through the panel on the map, so the bars need a clearer ground there to stand out from. */
+.stage-panel .lane > div:not(.hours) {
+  background: var(--lane-on-map);
 }
 
 .lane i {
@@ -3372,7 +3421,7 @@ p:focus {
 }
 
 .tabs .lens-copy > span {
-  color: var(--tint);
+  color: var(--tint-on-glass);
 }
 
 .plain-row small {

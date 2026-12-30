@@ -34,7 +34,10 @@ Why they exist is in [docs/decisions.md](../../docs/decisions.md), under *What g
 - The security rule forbids styles as text here too, so a check that changes the look adds a style sheet as an object.
 - Before a check reloads the page and expects to be back in the same place, it waits for `app.noted`. The app writes the place down right
   after drawing it, and a check is faster than that now and then.
-- Contrast, sizes and what fits are looked at in one engine only (`e2e/looks.spec.ts`), because it makes no difference there.
+- Contrast, sizes and what fits are looked at in one engine only (`e2e/looks.spec.ts`), because it makes no difference there. Axe says nothing
+  about text on a see-through card or on the soft color of the page, so this check makes both solid, in the least favorable color.
+  `tests/rules.test.ts` works out which one that is, and measures bars and dots on all of them.
+- Safari's engine on Windows draws no blur behind glass, so its checks say nothing about words on glass. Edge does.
 - Safari's engine is slow on Windows, above all next to other work. Use `--workers=2` there before blaming the app.
 - A check that passes says little until it fails with the app broken on purpose. Break it and look. Seven of the first ones still
   passed when what they are named after was broken, and so did ten of the later ones: they measured against the wrong part of
