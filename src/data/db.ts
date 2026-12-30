@@ -332,13 +332,13 @@ export const nameTrip = ({ from, to }: { from: string; to: string }, name: strin
 export const setTripDays = (changes: Map<DayKey, Partial<TripDay>>) => changeDays(db.tripNames, changes)
 
 /**
- * Adds a place to a day by hand, or changes one that has the same `id`. A place without a name can get one along with it.
+ * Adds a place to a day by hand, or changes one that has the same `id`. With a name, the place gets that one too.
  * `known` is the place that it counts as. Without one, it is new, and no name nearby is about it.
  */
-export const saveAddedPlace = (place: AddedPlace, name = '', known?: Position & Pick<Spot, 'pieces'>) =>
+export const saveAddedPlace = (place: AddedPlace, name?: string, known?: Position & Pick<Spot, 'pieces'>, kind?: PlaceKind) =>
   db.transaction('rw', db.addedPlaces, db.spotNames, db.meta, async () => {
     await db.addedPlaces.put(place)
-    if (name) await (known ? nameSpot(known, name) : db.spotNames.put({ id: place.id, lat: place.lat, lon: place.lon, name }))
+    if (name !== undefined) await (known ? nameSpot(known, name, kind) : db.spotNames.put({ id: place.id, lat: place.lat, lon: place.lon, name }))
     await touch()
   })
 

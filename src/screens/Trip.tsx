@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useState } from 'react'
 import { addDays, DAY_MINUTES, formatClock, formatDay } from '../data/dates'
-import { nameTrip, setTripDays } from '../data/db'
+import { setTripDays } from '../data/db'
 import type { DayKey } from '../data/types'
 import type { Model } from '../model'
 import { lastSeen } from '../stats/day'
@@ -8,14 +8,16 @@ import { aboutTotal, tellTrip, tripTitle, type DiaryDay } from '../stats/diary'
 import { changeTrip, endsFor, lengthOf, overlap, type Trip, type TripEnd } from '../stats/trips'
 import { DayRow } from '../ui/DayRow'
 import { counted, factsOf, formatCount, formatKm, formatTimes, formatTripDays } from '../ui/format'
+import { useKept } from '../ui/kept'
 import { DayMap } from '../ui/Maps'
 import { MoodSummary } from '../ui/Mood'
-import { NameButton, NameForm, NotStored } from '../ui/NameForm'
+import { NameButton, NotStored } from '../ui/NameForm'
 import { OpenStop, useOpenStop } from '../ui/OpenStop'
 import { Arrow, Facts, Head, Select } from '../ui/parts'
 import { Replay, useReplay } from '../ui/Replay'
 import { showPhotos } from '../ui/shortcuts'
 import { Stage } from '../ui/Stage'
+import type { ToName } from './NamePage'
 
 /** A trip plays in this many steps of a tenth of a second, however long it was. */
 const TICKS = 200
@@ -69,7 +71,7 @@ function DaysForm({ model, trip, onStay }: {
 }
 
 /** A whole trip: all its days on one map, which can be replayed, and then each of them. */
-export function TripPage({ model, diary, trip, onTrip, onBack, onDay }: {
+export function TripPage({ model, diary, trip, onTrip, onBack, onDay, onName }: {
   model: Model
   diary: DiaryDay[]
   trip: Trip
@@ -77,21 +79,17 @@ export function TripPage({ model, diary, trip, onTrip, onBack, onDay }: {
   onTrip: (day: DayKey) => void
   onBack: () => void
   onDay: (day: DayKey) => void
+  onName: (toName: ToName) => void
 }) {
   const story = useMemo(() => tellTrip(model, trip, diary), [model, trip, diary])
-  const replay = useReplay(story.length, Math.max(10, Math.round(story.length / TICKS)))
-  const [naming, setNaming] = useState(false)
-  const [changing, setChanging] = useState(false)
+  const replay = useReplay(`${trip.from} ${trip.to}`, story.length, Math.max(10, Math.round(story.length / TICKS)))
+  const [changing, setChanging] = useKept('other days', false)
   // The page itself stays, so the focus stays on the arrow or the menu that led to another trip or other days.
   const [shown, setShown] = useState(trip)
   if (shown.from !== trip.from || shown.to !== trip.to) {
     setShown(trip)
-    replay.moveTo(story.length)
-    // Another trip starts afresh. With other days it is still the same one, and its menus stay open.
-    if (!overlap(shown, trip)) {
-      setNaming(false)
-      setChanging(false)
-    }
+    // With other days it is still the same trip, and its menus stay open.
+    if (!overlap(shown, trip)) setChanging(false)
   }
   // In braces, because newer browsers answer scrollTo with a promise, and React would take it for the effect's cleanup.
   useLayoutEffect(() => { scrollTo(0, 0) }, [])
@@ -115,7 +113,7 @@ export function TripPage({ model, diary, trip, onTrip, onBack, onDay }: {
     <>
       <Head title="Trip" sample={isSample} onBack={onBack} />
       <Stage
-        map={story.route.length > 0 && <DayMap story={map} minute={replay.minute} fine open={open.stop?.spot.id} isNaming={open.isNaming} onStop={open.toggle} />}
+        map={story.route.length > 0 && <DayMap story={map} minute={replay.minute} fine open={open.stop?.spot.id} onStop={open.toggle} />}
         top={(
           <div className="day-picker glass">
             <Arrow to="left" label="Earlier trip" isEnd={!before} onClick={() => onTrip(before!.from)} />
@@ -129,10 +127,9 @@ export function TripPage({ model, diary, trip, onTrip, onBack, onDay }: {
             <h2>{tripTitle(trip, model)}</h2>
             <p className="small">{[where, counted(count, 'day')].filter(Boolean).join(' · ')}</p>
           </div>
-          {!isSample && !naming && <NameButton what="trip" named={Boolean(trip.name)} onClick={() => setNaming(true)} />}
+          {!isSample && <NameButton what="trip" named={Boolean(trip.name)} onClick={() => onName({ what: 'trip', of: trip })} />}
         </div>
-        {naming && <NameForm current={trip.name ?? ''} placeholder="Paris, March" label="Name of the trip" onSave={name => nameTrip(trip, name)} onDone={() => setNaming(false)} />}
-        <OpenStop open={open} spots={model.spots} say={(from, to) => formatTimes(from, to, sayDay)} canName={!isSample} />
+        <OpenStop open={open} say={(from, to) => formatTimes(from, to, sayDay)} onName={isSample ? undefined : spot => onName({ what: 'place', of: spot })} />
         <Replay replay={replay} beginning={(story.route[0]?.minute ?? 0) - 30} what="trip" say={sayDay} />
         {replay.minute < story.length && <p className="card-note">{lastSeen(story, replay.minute, sayTime)}</p>}
       </Stage>

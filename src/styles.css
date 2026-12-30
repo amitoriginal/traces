@@ -284,7 +284,7 @@ dd {
   justify-content: flex-start;
 }
 
-.head.back .button {
+.head.back > .button {
   display: grid;
   place-items: center;
   width: 44px;
@@ -373,6 +373,11 @@ dd {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+}
+
+/* At the right edge, as on a page without Back, also where large text moves it below the title. */
+.head.back .head-tools {
+  margin-left: auto;
 }
 
 .select {
@@ -826,7 +831,7 @@ button[aria-disabled='true'] {
 }
 
 /* As large as the words of the other small buttons, also with large text. */
-.pencil {
+.symbol {
   display: block;
   width: 1.2em;
   height: 1.2em;
@@ -877,6 +882,18 @@ button[aria-disabled='true'] {
   justify-content: space-between;
   gap: 12px;
   margin-bottom: 8px;
+}
+
+/* Small buttons beside the title. A symbol has no line of text to stand on, so the middle counts there. */
+.card-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.card-head:has(.symbol) {
+  align-items: center;
 }
 
 .card-note {
@@ -2687,23 +2704,6 @@ html:not(.native-switch) .switch input:checked::after {
   flex: 1 1 min(100%, 6rem);
 }
 
-.story + .text-button {
-  margin-top: 6px;
-}
-
-/* Who said so stands below the row, as a small button that leads to its times. */
-.story .added {
-  display: flex;
-  align-items: center;
-  margin-top: -2px;
-  gap: 4px;
-}
-
-.story .added svg {
-  width: 16px;
-  height: 16px;
-}
-
 .story .plain-row {
   display: flex;
   flex-direction: column;
@@ -3022,8 +3022,7 @@ p:focus {
 }
 
 /* On a trip, the place of a number stands below the name of the trip. */
-.trip-title + .trip-title,
-.name-form + .trip-title {
+.trip-title + .trip-title {
   margin-top: 12px;
 }
 
@@ -3066,6 +3065,11 @@ p:focus {
 .name-form,
 .note-form {
   margin-top: 8px;
+}
+
+/* Below what it is about. */
+.small + .name-form {
+  margin-top: 14px;
 }
 
 /* With large text the field takes the whole row and Save moves below it, so a name never shrinks to a letter. */

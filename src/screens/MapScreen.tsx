@@ -1,12 +1,11 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { formatDay } from '../data/dates'
-import { nameArea } from '../data/db'
 import { kindBeside } from '../data/entries'
 import type { DayKey } from '../data/types'
 import type { Model } from '../model'
 import { isCalendar, type Range } from '../stats/daily'
 import { daysAt, placeNow, soFar, yearsOf, type PlaceRef } from '../stats/diary'
-import { inSight, isOn, LAYERS, mapBubbles, MOST_CIRCLES, type Bubble, type Layer, type MapWindow } from '../stats/mapData'
+import { inSight, LAYERS, mapBubbles, MOST_CIRCLES, type Bubble, type Layer, type MapWindow } from '../stats/mapData'
 import type { Trip } from '../stats/trips'
 import { sayKnown, sayPlaced, tellPeriod, type PeriodStory } from '../stats/year'
 import { counted, factsOf, formatCount, formatKm } from '../ui/format'
@@ -14,12 +13,12 @@ import { glideTo } from '../ui/glide'
 import { useKept } from '../ui/kept'
 import { LensRow } from '../ui/LensRow'
 import { DataMap } from '../ui/Maps'
-import { NameButton, NameForm } from '../ui/NameForm'
+import { NameButton } from '../ui/NameForm'
 import { Card, Facts, Head, MonthPicker, RangePicker, TAB_NAMES } from '../ui/parts'
 import type { MapView } from '../ui/place'
 import { PlaceRows } from '../ui/PlaceRows'
-import { SpotForm } from '../ui/SpotForm'
 import { Stage } from '../ui/Stage'
+import type { ToName } from './NamePage'
 import { UnnamedCard } from './NamePlaces'
 import { Recap, RecapList } from './Recap'
 
@@ -47,8 +46,7 @@ interface MapProps {
   model: Model
   view: MapView
   today: DayKey
-  /** With a place whose name is being typed, that place stays open. */
-  onRange: (range: Range, keepsPlace: boolean) => void
+  onRange: (range: Range) => void
   onView: (view: MapView) => void
   /** Opens a list, or a place from one, on top of what is shown, and leaves it again. */
   onOpen: (view: MapView) => void
@@ -56,6 +54,8 @@ interface MapProps {
   onDay: (day: DayKey) => void
   onTrip: (trip: Trip) => void
   onPlace: (place: PlaceRef) => void
+  onName: (toName: ToName) => void
+  /** Leads to all places without a name, one after the other. */
   onNaming: () => void
   notes?: ReactNode
 }
@@ -71,18 +71,16 @@ export function MapScreen(props: MapProps) {
   return <RecapList {...{ list, model, range, story, places, today, onDay, onTrip, onBack }} {...ABOUT[layer]} onChoose={({ id, kind }) => onOpen({ layer, opened: range, pick: { id, kind } })} />
 }
 
-function PlacesMap({ model, view, story, onRange, onView, onOpen, onBack, onDay, onTrip, onPlace, onNaming, notes }: MapProps & { story?: PeriodStory }) {
+function PlacesMap({ model, view, story, onRange, onView, onOpen, onBack, onDay, onTrip, onPlace, onName, onNaming, notes }: MapProps & { story?: PeriodStory }) {
   const { layer } = view
   const pick = useMemo(() => placeNow(model, view.pick), [model, view.pick])
   const [seen, setSeen] = useKept<MapWindow | undefined>('part of the map', undefined)
   const [left] = useState(seen)
-  // A map that opens with a place from a list moves there, and one that someone comes back to stays as they left it.
-  const [focus, setFocus] = useState<{ lat: number; lon: number } | undefined>(() => {
-    const place = pick && (pick.kind === 'spot' ? model.spots.get(pick.id) : model.areas.find(a => a.id === pick.id))
-    return place && left && isOn(left, place) ? undefined : place
-  })
-  /** The place whose name is being typed. It stays open in a period that doesn't have it, so nothing typed is lost. */
-  const [naming, setNaming] = useState<Bubble>()
+  // A map that opens with a place from a list moves there. One that someone comes back to stays as they left it, also where
+  // the open place is out of sight.
+  const [focus, setFocus] = useState<{ lat: number; lon: number } | undefined>(() => (
+    left || !pick ? undefined : pick.kind === 'spot' ? model.spots.get(pick.id) : model.areas.find(a => a.id === pick.id)
+  ))
 
   const close = seen?.close ?? false
   const areas = useMemo(() => mapBubbles(model, 'time', false), [model])
@@ -90,8 +88,7 @@ function PlacesMap({ model, view, story, onRange, onView, onOpen, onBack, onDay,
   const here = useMemo(() => inSight(all, seen), [all, seen])
   const bubbles = useMemo(() => here.slice(0, MOST_CIRCLES), [here])
   // Looked up apart from the circles, because a chosen area stays open while the map zooms in to single places.
-  const found = useMemo(() => pick && mapBubbles(model, layer, pick.kind === 'spot').find(b => b.id === pick.id), [model, layer, pick])
-  const chosen = found ?? (pick && naming)
+  const chosen = useMemo(() => pick && mapBubbles(model, layer, pick.kind === 'spot').find(b => b.id === pick.id), [model, layer, pick])
   // All of them, whatever the period, because a first and a last visit are only true over all time.
   const visits = useMemo(() => (pick ? [...daysAt(model, pick)].sort() : []), [model, pick])
   const about = ABOUT[layer]
@@ -99,12 +96,8 @@ function PlacesMap({ model, view, story, onRange, onView, onOpen, onBack, onDay,
   const spot = chosen?.kind === 'spot' ? model.spots.get(chosen.id) : undefined
   const shownKind = spot && kindBeside(spot)
 
-  const choose = (bubble?: Bubble) => {
-    onView({ ...view, pick: bubble && { id: bubble.id, kind: bubble.kind } })
-    setNaming(undefined)
-  }
-  const leave = () => { if (chosen && !naming) choose() }
-  const showRange = (range: Range) => onRange(range, naming !== undefined)
+  const choose = (bubble?: Bubble) => onView({ ...view, pick: bubble && { id: bubble.id, kind: bubble.kind } })
+  const leave = () => { if (chosen) choose() }
   const showOnMap = (bubble: Bubble) => {
     choose(bubble)
     setFocus({ lat: bubble.lat, lon: bubble.lon })
@@ -120,8 +113,8 @@ function PlacesMap({ model, view, story, onRange, onView, onOpen, onBack, onDay,
   return (
     <>
       <Head title={TAB_NAMES.map} sample={model.data.isSample} onBack={view.opened === undefined ? undefined : onBack}>
-        <RangePicker value={range} years={yearsOf(model.daysWithData)} onChange={showRange} />
-        {isCalendar(range) && <MonthPicker value={range} days={model.daysWithData} onChange={showRange} />}
+        <RangePicker value={range} years={yearsOf(model.daysWithData)} onChange={onRange} />
+        {isCalendar(range) && <MonthPicker value={range} days={model.daysWithData} onChange={onRange} />}
       </Head>
       <Stage
         map={(
@@ -129,9 +122,8 @@ function PlacesMap({ model, view, story, onRange, onView, onOpen, onBack, onDay,
             {...{ bubbles, areas, left, focus }}
             color={about.color}
             chosen={chosen?.id}
-            isNaming={naming !== undefined}
             hasPanel={numbers.length > 0}
-            // Another tap on a circle closes its place, and so does one beside it, but never while its name is being typed.
+            // Another tap on a circle closes its place, and so does one beside it.
             onChoose={bubble => (bubble.id === chosen?.id ? leave() : choose(bubble))}
             onLeave={leave}
             onMove={setSeen}
@@ -146,12 +138,8 @@ function PlacesMap({ model, view, story, onRange, onView, onOpen, onBack, onDay,
                 <h2>{chosen.name}</h2>
                 <p className="small">{shownKind && `${shownKind}, `}{chosen.shown}{layer !== 'time' && `, over ${counted(chosen.days, 'day')}`}{chosen.few && ', too few to rely on'}</p>
               </div>
-              {!model.data.isSample && !naming && <NameButton what={chosen.kind === 'area' ? 'area' : 'place'} named={chosen.named} onClick={() => setNaming(chosen)} />}
+              {!model.data.isSample && <NameButton what={spot ? 'place' : 'area'} named={chosen.named} onClick={() => onName(spot ? { what: 'place', of: spot } : { what: 'area', of: chosen })} />}
             </div>
-            {naming && (spot
-              ? <SpotForm spot={spot} spots={model.spots} onDone={() => setNaming(undefined)} />
-              : <NameForm current={chosen.named ? chosen.name : ''} placeholder="Home town, work city…" onSave={name => nameArea(chosen, name)} onDone={() => setNaming(undefined)} />
-            )}
             {visits.length > 1 && <p className="small">First on {fullDay(visits[0]!)}, last on {fullDay(visits.at(-1)!)}</p>}
             {visits.length > 1
               ? <button className="button wide" onClick={() => onPlace(pick!)}>See all {formatCount(visits.length)} days here</button>

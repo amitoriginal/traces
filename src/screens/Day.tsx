@@ -1,13 +1,12 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { DAY_MINUTES, formatClock, formatFullDay } from '../data/dates'
-import { nameTrip, writeNote } from '../data/db'
+import { writeNote } from '../data/db'
 import { kindBeside } from '../data/entries'
 import type { AddedPlace, DayKey } from '../data/types'
 import type { Model } from '../model'
 import { lastSeen, tellDay, type DayStory, type Entry, type EntryKind } from '../stats/day'
 import { tripTitle } from '../stats/diary'
 import type { Special } from '../stats/special'
-import type { Spot } from '../stats/spots'
 import { Calendar } from '../ui/Calendar'
 import { Star } from '../ui/DayRow'
 import { factsOf, formatCount, formatDuration, formatKm, formatTimes, formatTripDays } from '../ui/format'
@@ -15,14 +14,14 @@ import { glideTo } from '../ui/glide'
 import { useKept } from '../ui/kept'
 import { DayMap } from '../ui/Maps'
 import { Face, MoodPicker } from '../ui/Mood'
-import { NameButton, NameForm, NoteForm } from '../ui/NameForm'
+import { NameButton, NoteForm } from '../ui/NameForm'
 import { OnThisDay } from '../ui/OnThisDay'
 import { OpenStop, useOpenStop } from '../ui/OpenStop'
-import { Arrow, Chevron, Facts, Hours } from '../ui/parts'
+import { Arrow, Chevron, Facts, Hours, SymbolButton } from '../ui/parts'
 import { Replay, useReplay } from '../ui/Replay'
 import { showPhotos } from '../ui/shortcuts'
-import { SpotForm } from '../ui/SpotForm'
 import { Stage } from '../ui/Stage'
+import type { ToName } from './NamePage'
 
 const KIND_COLORS: Record<EntryKind, string> = { moment: 'var(--moments)', stop: 'var(--places)', event: 'var(--events)', photos: 'var(--photos)', screen: 'var(--screen)' }
 const PLAY_STEP = 10
@@ -81,12 +80,11 @@ function Different({ specials }: { specials: Special[] }) {
 }
 
 /** What the person said about this day: how it was and what they wrote. And the trip it belongs to. */
-function DayNotes({ model, day, onTrip }: { model: Model; day: DayKey; onTrip: (day: DayKey) => void }) {
+function DayNotes({ model, day, onTrip, onName }: { model: Model; day: DayKey; onTrip: (day: DayKey) => void; onName: (toName: ToName) => void }) {
   const own = model.notes.get(day)
   const trip = model.tripOf(day)
   const editable = !model.data.isSample
   const [writing, setWriting] = useState(false)
-  const [naming, setNaming] = useState(false)
   if (!editable && !own && !trip) return null
   return (
     <section className="card day-notes">
@@ -104,9 +102,8 @@ function DayNotes({ model, day, onTrip }: { model: Model; day: DayKey; onTrip: (
         <div className="trip">
           <div className="split">
             <span><b>{tripTitle(trip, model)}</b><small className="small">{trip.from === trip.to ? 'A trip of one day' : `Trip, ${formatTripDays(trip)}`}</small></span>
-            {editable && !naming && <NameButton what="trip" named={Boolean(trip.name)} onClick={() => setNaming(true)} />}
+            {editable && <NameButton what="trip" named={Boolean(trip.name)} onClick={() => onName({ what: 'trip', of: trip })} />}
           </div>
-          {naming && <NameForm current={trip.name ?? ''} placeholder="Paris, March" label="Name of the trip" onSave={name => nameTrip(trip, name)} onDone={() => setNaming(false)} />}
           {trip.from !== trip.to && <button className="text-button" onClick={() => onTrip(day)}>See the whole trip</button>}
         </div>
       )}
@@ -114,16 +111,13 @@ function DayNotes({ model, day, onTrip }: { model: Model; day: DayKey; onTrip: (
   )
 }
 
-function Row({ entry, spots, later, onChoose, naming, onName, canName, onChange }: {
+function Row({ entry, later, onChoose, onName, canName, onChange }: {
   entry: Entry
-  /** All places, for the names they have. */
-  spots: Map<string, Spot>
   later: boolean
   onChoose: () => void
-  naming: boolean
-  onName: (open: boolean) => void
+  onName: (toName: ToName) => void
   canName: boolean
-  /** Leads to the times of a place that was added by hand. */
+  /** Leads to all that can be changed about a place that was added by hand: its name, its times, and whether it stays. */
   onChange: (added: AddedPlace) => void
 }) {
   return (
@@ -131,22 +125,22 @@ function Row({ entry, spots, later, onChoose, naming, onName, canName, onChange 
       <time>{formatClock(entry.minute)}</time>
       <i style={{ background: KIND_COLORS[entry.kind] }} />
       <div>
-        {/* The pencil stands beside a name, and the words below a place that has none. */}
-        <div className={entry.spot?.named ? 'split' : undefined}>
+        {/* A pencil stands beside the row, and the words for a missing name below it. */}
+        <div className={entry.added || entry.spot?.named ? 'split' : undefined}>
           <button className="plain-row" onClick={onChoose}>
             <h3>{entry.title}</h3>
-            <span className="small">{[entry.until !== undefined && `until ${formatClock(entry.until)}`, entry.kind === 'stop' && entry.spot && kindBeside(entry.spot), entry.detail].filter(Boolean).join(' · ')}</span>
+            <span className="small">{[entry.until !== undefined && `until ${formatClock(entry.until)}`, entry.kind === 'stop' && entry.spot && kindBeside(entry.spot), entry.detail, entry.added && 'Added by you'].filter(Boolean).join(' · ')}</span>
           </button>
-          {canName && entry.spot && !naming && <NameButton what="place" named={entry.spot.named} onClick={() => onName(true)} />}
+          {entry.added
+            ? <SymbolButton symbol="pencil" label="Change this place" onClick={() => onChange(entry.added!)} />
+            : canName && entry.spot && <NameButton what="place" named={entry.spot.named} onClick={() => onName({ what: 'place', of: entry.spot! })} />}
         </div>
-        {entry.added && <button className="text-button added" aria-label="Added by you, change or remove it" onClick={() => onChange(entry.added!)}>Added by you <Chevron to="right" /></button>}
-        {naming && entry.spot && <SpotForm spot={entry.spot} spots={spots} onDone={() => onName(false)} />}
       </div>
     </li>
   )
 }
 
-export function Day({ model, day, today, onDay, onOpen, onTrip, onAdd, notes }: {
+export function Day({ model, day, today, onDay, onOpen, onTrip, onName, onAdd, notes }: {
   model: Model
   day: DayKey
   /** Given when the newest day is shown, as when the app opens, or today itself. Then the memories are those of today. */
@@ -155,19 +149,17 @@ export function Day({ model, day, today, onDay, onOpen, onTrip, onAdd, notes }: 
   /** Opens another day on top of this one, from which someone can come back. */
   onOpen: (day: DayKey) => void
   onTrip: (day: DayKey) => void
+  onName: (toName: ToName) => void
   /** Adds a place that no shortcut has saved, or changes one that was added. */
   onAdd: (changed?: AddedPlace) => void
   notes?: ReactNode
 }) {
   const { data, spots, spotOf, openDays, lastLoaded } = model
   const story = useMemo(() => tellDay(data, day, spots, spotOf), [data, day, spots, spotOf])
-  const replay = useReplay(DAY_MINUTES, PLAY_STEP)
+  const replay = useReplay(day, DAY_MINUTES, PLAY_STEP)
   const { minute } = replay
   const [focus, setFocus] = useState<Entry['at']>()
   const open = useOpenStop(story)
-  // The row whose form is open, and its place. A new name can join the place with one nearby, which moves the rows up,
-  // and then the form must not stay open under another place.
-  const [naming, setNaming] = useState<{ row: string; spot: string }>()
 
   const [choosing, setChoosing] = useState(false)
   // The pressed day disappears with the calendar, so the date takes over. Otherwise VoiceOver starts again at the top.
@@ -182,11 +174,8 @@ export function Day({ model, day, today, onDay, onOpen, onTrip, onAdd, notes }: 
   const [shown, setShown] = useState(day)
   if (shown !== day) {
     setShown(day)
-    replay.moveTo(DAY_MINUTES)
-    setNaming(undefined)
     setFocus(undefined)
     setChoosing(false)
-    open.setNaming(false)
   }
 
   const before = openDays.findLast(d => d < day)
@@ -199,7 +188,7 @@ export function Day({ model, day, today, onDay, onOpen, onTrip, onAdd, notes }: 
   const sayNoMap = hasAnything ? 'No places were saved on this day, so there is no map.'
     : day > lastLoaded ? 'No files are loaded for this day yet.' : 'Nothing was saved on this day.'
 
-  const map = story.route.length > 0 && <DayMap story={story} minute={minute} focus={focus} open={open.stop?.spot.id} isNaming={open.isNaming} onStop={open.toggle} />
+  const map = story.route.length > 0 && <DayMap story={story} minute={minute} focus={focus} open={open.stop?.spot.id} onStop={open.toggle} />
   const dates = (
     <>
       <div className="day-picker glass">
@@ -218,7 +207,7 @@ export function Day({ model, day, today, onDay, onOpen, onTrip, onAdd, notes }: 
     <>
       <Stage map={map || undefined} top={dates}>
         {!map && <p className="small">{sayNoMap}</p>}
-        <OpenStop open={open} spots={spots} say={formatTimes} canName={!data.isSample} onNaming={() => setNaming(undefined)} />
+        <OpenStop open={open} say={formatTimes} onName={data.isSample ? undefined : spot => onName({ what: 'place', of: spot })} />
         {story.entries.length > 0 && <Replay replay={replay} beginning={story.entries[0]!.minute - 30} what="day" say={formatClock} />}
         {hasAnything && <Lanes story={story} minute={minute} />}
         {minute < DAY_MINUTES && <p className="card-note">{lastSeen(story, minute, formatClock)}</p>}
@@ -228,30 +217,33 @@ export function Day({ model, day, today, onDay, onOpen, onTrip, onAdd, notes }: 
 
       {hasAnything && <DayFacts story={story} isSample={data.isSample} />}
       <Different specials={specials} />
-      <DayNotes key={`notes of ${day}`} model={model} day={day} onTrip={onTrip} />
+      <DayNotes key={`notes of ${day}`} model={model} day={day} onTrip={onTrip} onName={onName} />
 
       {(story.entries.length > 0 || !data.isSample) && (
         <section className="card">
           <div className="card-head">
             <h2>What happened</h2>
-            {story.entries.some(e => e.hours) && <button className="text-button" onClick={() => setEachHour(!eachHour)}>{eachHour ? 'Show less' : 'Show each hour'}</button>}
+            <div className="card-tools">
+              {story.entries.some(e => e.hours) && <button className="text-button" onClick={() => setEachHour(!eachHour)}>{eachHour ? 'Show less' : 'Show each hour'}</button>}
+              {!data.isSample && entries.length > 0 && <SymbolButton symbol="plus" label="Add a place" onClick={() => onAdd()} />}
+            </div>
           </div>
-          {!entries.length && <p className="small">Were you somewhere that Traces doesn’t know about?</p>}
+          {!entries.length && (
+            <>
+              <p className="small">Were you somewhere that Traces doesn’t know about?</p>
+              <button className="text-button" onClick={() => onAdd()}>Add a place</button>
+            </>
+          )}
           <ol className="story">
             {entries.map(e => (
               <Row
                 key={e.id}
                 entry={e}
-                spots={spots}
                 later={e.minute > minute}
                 // Once for each place, where it comes up first. The same button under every visit would only repeat itself.
-                canName={e.kind === 'stop' && !data.isSample && entries.find(o => o.kind === 'stop' && o.spot?.id === e.spot?.id) === e}
-                naming={naming?.row === e.id && naming.spot === e.spot?.id}
-                onName={is => {
-                  // One form at a time. A second one for the same place would still hold what the first one has changed.
-                  open.setNaming(false)
-                  setNaming(is && e.spot ? { row: e.id, spot: e.spot.id } : undefined)
-                }}
+                // One that was added has a pencil of its own, which changes more than the name.
+                canName={e.kind === 'stop' && !data.isSample && entries.find(o => o.kind === 'stop' && !o.added && o.spot?.id === e.spot?.id) === e}
+                onName={onName}
                 onChange={onAdd}
                 onChoose={() => {
                   // The map goes there, so what is open below it must not be about another place.
@@ -263,7 +255,6 @@ export function Day({ model, day, today, onDay, onOpen, onTrip, onAdd, notes }: 
               />
             ))}
           </ol>
-          {!data.isSample && <button className="text-button" onClick={() => onAdd()}>Add a place</button>}
         </section>
       )}
 

@@ -365,11 +365,7 @@ test('the diary comes back to the same row, also after a name made the rows abov
   const top = (await row.boundingBox())!.y
   await row.tap()
   await expect(app.title).toHaveText('Day')
-  const name = page.getByRole('button', { name: 'Name this place' }).first()
-  await name.tap()
-  const form = page.locator('.name-form').filter({ has: page.getByLabel('Kind of place') })
-  await form.getByLabel('Name').fill('The place with a rather long name on the corner')
-  await form.getByRole('button', { name: 'Save' }).tap()
+  await app.giveName(page.getByRole('button', { name: 'Name this place' }).first(), 'The place with a rather long name on the corner')
   await expect(page.locator('.story')).toContainText('rather long name')
   await page.goBack()
   await expect(app.title).toHaveText('Diary')

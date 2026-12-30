@@ -2,7 +2,7 @@ import { cpSync, readFileSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { extname, join } from 'node:path'
-import { expect, test as base, type Page } from '@playwright/test'
+import { expect, test as base, type Locator, type Page } from '@playwright/test'
 
 /** The made-up files of someone in Amsterdam, up to 16 December 2026. */
 export const FOLDER = 'test-data/Traces'
@@ -80,6 +80,9 @@ export const refuse = (page: Page, full: boolean) => page.evaluate(is => {
   }
 }, full)
 
+/** The title of the page for a name. */
+const NAMING = /^(Rename|Add a name)$/
+
 type TabName = 'Day' | 'Diary' | 'Map' | 'Trends' | 'Data'
 type DataPageName = 'Shortcuts' | 'Loaded files' | 'Names and notes' | 'Settings' | 'About Traces'
 
@@ -126,6 +129,20 @@ function makeApp(page: Page, website: Website) {
       await page.locator('textarea').fill(text)
       await app.card('Notes').getByRole('button', { name: 'Save' }).tap()
       await expect(page.locator('.day-note')).toHaveText(text)
+    },
+    /** Opens the page for a name with a pencil or with "Name this place". A tap right after a page opened counts for the one before, and is ignored. */
+    openName: async (button: Locator) => {
+      await button.tap()
+      await expect(title).toHaveText(NAMING)
+      await page.waitForTimeout(400)
+    },
+    /** Gives something a name on that page, and a place its kind, and comes back from there. */
+    giveName: async (button: Locator, name: string, kind?: string) => {
+      await app.openName(button)
+      await page.getByLabel(/^Name( of the trip)?$/).fill(name)
+      if (kind !== undefined) await page.getByLabel('Kind of place').selectOption(kind)
+      await app.button('Save').tap()
+      await expect(title).not.toHaveText(NAMING)
     },
     /** Waits until the app has written down where someone is. It does so right after a page is drawn, and a check can reload before that. */
     noted: (what: string) => expect.poll(() => page.evaluate(() => localStorage.getItem('where-i-was'))).toContain(what),

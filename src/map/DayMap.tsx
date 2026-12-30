@@ -1,11 +1,13 @@
-import { Marker } from 'maplibre-gl'
-import { useEffect, useEffectEvent, useMemo, useRef } from 'react'
+import { Marker, type Map as MapView } from 'maplibre-gl'
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { distanceKm } from '../data/parse'
 import { placeAt, type DayStory, type RoutePoint, type Stop } from '../stats/day'
+import type { Camera } from '../stats/mapData'
 import { ignoreSecondTap } from '../ui/doubleTap'
+import { useKept } from '../ui/kept'
 import { MapFrame } from './MapFrame'
 import { together } from './together'
-import { boundsOf, collection, draw, drawPhotos, useBaseMap, type Position } from './useBaseMap'
+import { boundsOf, cameraOf, collection, draw, drawPhotos, hasSize, useBaseMap, type Position } from './useBaseMap'
 
 const CLOSEST = 15
 /** How close a tap on stops shown as one may zoom: as close as the map goes, so even stops a few steps apart come apart. */
@@ -23,25 +25,28 @@ interface DayMapProps {
   minute: number
   focus?: Position
   fine?: boolean
-  /** The place whose number is open, and whether its form is, too. Both make the panel below the map taller. */
+  /** The place whose number is open. That makes the panel below the map taller. */
   open?: string
-  isNaming: boolean
   /** A tap on the number of a place. */
   onStop: (stop: Stop) => void
 }
 
 /** The saves of a day or a trip in order. The line joins them; it is not the exact way that was taken. */
-export default function DayMap({ story, minute, focus, fine = false, open, isNaming, onStop }: DayMapProps) {
+export default function DayMap({ story, minute, focus, fine = false, open, onStop }: DayMapProps) {
   const { day, route, stops } = story
-  const base = useBaseMap(route, { closest: CLOSEST, scrollable: true })
+  const extent = useMemo(() => `${day}: ${route.length} places in ${boundsOf(route)}`, [day, route])
+  // Whoever comes back from the page for a name, or from any other one, sees the part of the map that they had moved to.
+  const [seen, setSeen] = useKept<{ extent: string; camera: Camera } | undefined>('part of the route', undefined)
+  const [left] = useState(seen?.extent === extent ? seen : undefined)
+  const base = useBaseMap(route, { closest: CLOSEST, scrollable: true, left: left?.camera })
   const { view, theme, fit, flyTo, reveal } = base
-  const fitted = useRef<string>(undefined)
+  const fitted = useRef(left?.extent)
   const visited = useRef<Position>(undefined)
   const focused = useRef<{ day: string; at: Position }>(undefined)
   const now = useRef<Marker>(null)
   const numbers = useRef<{ element: HTMLElement; id: string }[]>([])
   /** Whether someone looks at a part of the map. Until then, it shows the whole day. */
-  const moved = useRef(false)
+  const moved = useRef(left !== undefined)
   // Places visited twice keep one marker, with the number of the first visit.
   const places = useMemo(() => stops.filter((s, i) => stops.findIndex(other => other.spot.id === s.spot.id) === i), [stops])
 
@@ -54,6 +59,7 @@ export default function DayMap({ story, minute, focus, fine = false, open, isNam
     }
   })
   const choose = useEffectEvent((stop: Stop) => onStop(stop))
+  const remember = useEffectEvent((view: MapView) => { if (moved.current && hasSize(view)) setSeen({ extent, camera: cameraOf(view) }) })
 
   useEffect(() => {
     if (!view) return
@@ -66,7 +72,6 @@ export default function DayMap({ story, minute, focus, fine = false, open, isNam
     ])
     drawPhotos(view, theme, route.filter(p => p.photo))
     // The day is read again after any change, such as a new name. Only a different route moves the map.
-    const extent = `${day}: ${route.length} places in ${boundsOf(route)}`
     if (fitted.current !== extent) {
       fit(route, 0)
       moved.current = false
@@ -166,12 +171,15 @@ export default function DayMap({ story, minute, focus, fine = false, open, isNam
     view.on('move', arrange)
     const byHand = (event: { originalEvent?: unknown }) => { if (event.originalEvent) moved.current = true }
     view.on('movestart', byHand)
+    const rest = () => remember(view)
+    view.on('moveend', rest)
     return () => {
       view.off('move', arrange)
       view.off('movestart', byHand)
+      view.off('moveend', rest)
       for (const m of markers) m.marker.remove()
     }
-  }, [view, theme, day, route, places, fit, fine])
+  }, [view, theme, day, extent, route, places, fit, fine])
 
   useEffect(() => {
     if (!view) return
@@ -205,7 +213,7 @@ export default function DayMap({ story, minute, focus, fine = false, open, isNam
     // The panel below has just grown or shrunk. Every number stays in sight, or at least the open one once someone moved the map.
     if (!moved.current) fit(route, 300)
     else if (stop) reveal(stop)
-  }, [open, isNaming, places, route, day, fit, reveal])
+  }, [open, places, route, day, fit, reveal])
 
   return <MapFrame base={base} />
 }

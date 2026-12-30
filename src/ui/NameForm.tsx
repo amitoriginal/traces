@@ -1,38 +1,87 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
-import { KIND_NAMES, kindIn, KINDS, NAME_LENGTH, nameWithKind, NOTE_LENGTH } from '../data/entries'
+import { KIND_NAMES, kindIn, KINDS, kindWith, NAME_LENGTH, nameWithKind, NOTE_LENGTH } from '../data/entries'
 import type { PlaceKind } from '../data/types'
 import type { Spot } from '../stats/spots'
 import { ignoreSecondTap } from './doubleTap'
 import { keepDraft } from './drafts'
-import { Select } from './parts'
+import { Select, SymbolButton } from './parts'
 
 const KIND_OPTIONS: [string, string][] = [['', 'None'], ...KINDS.map((k): [string, string] => [k, KIND_NAMES[k]])]
 
-/** Opens the form for a name. A missing one is asked for in words. Beside a name the pencil is enough, as Apple draws Rename. */
+/** Opens the page for a name. A missing one is asked for in words. Beside a name the pencil is enough, as Apple draws Rename. */
 export function NameButton({ what, named, onClick }: { what: 'place' | 'area' | 'trip'; named: boolean; onClick: () => void }) {
   return named
-    ? <button className="text-button" aria-label="Rename" onClick={onClick}><svg className="pencil" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3.200 16.800 4 13.200l9.300-9.300a1.700 1.700 0 0 1 2.400 0l.4.4a1.700 1.700 0 0 1 0 2.400L6.800 16zM11.800 5.400l2.800 2.800" /></svg></button>
+    ? <SymbolButton symbol="pencil" label="Rename" onClick={onClick} />
     : <button className="text-button" onClick={onClick}>{`Name this ${what}`}</button>
 }
 
+/** What kind of place it is. Beside a name that says a kind by itself, None is no choice, and that kind counts until another is picked. */
+export function KindField({ name, kind, onPick }: { name: string; kind?: PlaceKind; onPick: (kind: PlaceKind | undefined) => void }) {
+  const said = kindIn(name)
+  return (
+    <div className="split">
+      <span className="small">Kind of place</span>
+      <Select label="Kind of place" options={said ? KIND_OPTIONS.slice(1) : KIND_OPTIONS} value={kind ?? said ?? ''} onChange={v => onPick((v || undefined) as PlaceKind | undefined)} />
+    </div>
+  )
+}
+
+/** A name that another place has already, with the picked kind that comes with it. */
+type KnownName = Pick<Spot, 'name' | 'kind'>
+
+/** Names that other places have already. A tap on one is all it takes. */
+export const KnownNames = ({ names, onPick }: { names: KnownName[]; onPick: (picked: KnownName) => void }) => names.length > 0 && (
+  <div className="known-names" role="group" aria-label="Used for other places">
+    {names.map(k => <button key={k.name} type="button" className="text-button" onClick={() => onPick(k)}>{k.name}</button>)}
+  </div>
+)
+
+/** A name, and for a single place also its kind, while someone changes them on a page that has Save. */
+export function useNaming(before = '', picked?: PlaceKind) {
+  // A place that is only called by its kind has no name of its own, so None takes that name away again.
+  const ownBefore = picked && before === KIND_NAMES[picked] ? '' : before
+  const [typed, setTyped] = useState(ownBefore)
+  const [kind, setKind] = useState(picked)
+  // An empty field changes nothing, and what is typed stays as it is.
+  const name = typed.trim() || nameWithKind(ownBefore, picked, kind)
+  return {
+    typed,
+    setTyped,
+    kind,
+    own: typed.trim() || ownBefore,
+    /** What it will be called. A place without a name of its own is called by its kind. */
+    name,
+    isChanged: name !== before || kind !== picked,
+    pickKind: (after?: PlaceKind) => {
+      setTyped(typed.trim() && nameWithKind(typed.trim(), kind, after))
+      setKind(after)
+    },
+    /** Takes a name that another place has. It also stands in the field then, so Save can try it again. */
+    take: (known: KnownName) => {
+      const after = kindWith(known, kind)
+      setTyped(known.name)
+      setKind(after)
+      return { name: known.name, kind: after }
+    },
+  }
+}
+
+/** The field for a name. While it is empty, it shows in gray the name that stays. */
+export const NameField = ({ naming, placeholder, label = 'Name', focus }: { naming: ReturnType<typeof useNaming>; placeholder: string; label?: string; focus?: boolean }) => (
+  <input value={naming.typed} onChange={e => naming.setTyped(e.target.value)} placeholder={naming.name || placeholder} aria-label={label} maxLength={NAME_LENGTH} enterKeyHint="done" autoFocus={focus} />
+)
+
 /**
- * A name, which needs Save, and for a single place also what kind of place it is, which saves as soon as it is picked,
- * like other menus. An empty name changes nothing. A kind alone is enough: the place is then called by its kind. Names that
- * other places have already are buttons, and a tap on one is all it takes.
+ * The name and the kind of a place in a row of many. The kind saves as soon as it is picked, and so does a name that another
+ * place has. An empty name changes nothing. A kind alone is enough: the place is then called by its kind.
  */
-export function NameForm({ current, currentKind, withKind = false, known = [], placeholder = 'Home, work, gym…', label = 'Name', focus = true, keep = false, onSave, onDone }: {
+export function NameForm({ current, currentKind, known, keep, onSave, onDone }: {
   current: string
   /** Only a kind that was picked. What the name says is worked out here. */
   currentKind?: PlaceKind
-  withKind?: boolean
-  /** Names to choose from, each with the picked kind that comes with it. */
-  known?: Pick<Spot, 'name' | 'kind'>[]
-  placeholder?: string
-  label?: string
-  /** Whether the keyboard comes up right away. Not where the map has to be seen first. */
-  focus?: boolean
-  /** Whether a typed name is also saved when the form is left. In a row of places, the arrow to the next one means done. */
-  keep?: boolean
+  known: KnownName[]
+  /** Whether a typed name is also saved when the form is left, because the arrow to the next place means done. */
+  keep: boolean
   onSave: (name: string, kind?: PlaceKind) => Promise<void>
   onDone: () => void
 }) {
@@ -40,8 +89,6 @@ export function NameForm({ current, currentKind, withKind = false, known = [], p
   const [kind, setKind] = useState(currentKind)
   /** The place's own name, or empty while it is only called by its kind. A field that was cleared falls back to it. */
   const [own, setOwn] = useState(current)
-  /** What the name says by itself. It counts until another kind is picked, so None is no choice then. */
-  const said = kindIn(typed.trim() || own)
   // Counted, so each time shows the form again. Then what stands in the field is what is tried next.
   const [failures, setFailures] = useState(0)
   const done = () => {
@@ -78,11 +125,10 @@ export function NameForm({ current, currentKind, withKind = false, known = [], p
     const name = typed.trim() || (kind ? KIND_NAMES[kind] : '')
     if (!name || await store(name, kind)) done()
   }
-  const pickName = async (picked: Pick<Spot, 'name' | 'kind'>) => {
+  const pickName = async (picked: KnownName) => {
     // It takes the place of what is typed, which would otherwise be saved over it when the form is left. And if it can't be
     // stored, it stands in the field, so Save tries it again.
-    // A name such as Home says its kind itself, and the one that this place had doesn't come along.
-    const after = picked.kind ?? (kindIn(picked.name) ? undefined : kind)
+    const after = kindWith(picked, kind)
     setTyped(picked.name)
     setKind(after)
     if (await store(picked.name, after)) done()
@@ -99,20 +145,11 @@ export function NameForm({ current, currentKind, withKind = false, known = [], p
   return (
     <form className="name-form" onSubmit={save}>
       <div className="name-row">
-        <input value={typed} onChange={e => setTyped(e.target.value)} placeholder={placeholder} aria-label={label} maxLength={NAME_LENGTH} autoFocus={focus} />
+        <input value={typed} onChange={e => setTyped(e.target.value)} placeholder="Home, work, gym…" aria-label="Name" maxLength={NAME_LENGTH} />
         <button className="button">Save</button>
       </div>
-      {known.length > 0 && (
-        <div className="known-names" role="group" aria-label="Used for other places">
-          {known.map(k => <button key={k.name} type="button" className="text-button" onClick={() => void pickName(k)}>{k.name}</button>)}
-        </div>
-      )}
-      {withKind && (
-        <div className="split">
-          <span className="small">Kind of place</span>
-          <Select label="Kind of place" options={said ? KIND_OPTIONS.slice(1) : KIND_OPTIONS} value={kind ?? said ?? ''} onChange={v => pickKind((v || undefined) as PlaceKind | undefined)} />
-        </div>
-      )}
+      <KnownNames names={known} onPick={picked => void pickName(picked)} />
+      <KindField name={typed.trim() || own} kind={kind} onPick={pickKind} />
       {failures > 0 && <NotStored />}
     </form>
   )

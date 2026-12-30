@@ -86,8 +86,9 @@ all of these pass there. So push only when the owner asks for it. It runs on the
   color of the page lies behind them. The chosen item in a row stays solid, or its word shows twice. Only the one main button of a
   screen is blue (`.button.main`). The look comes from the `--glass-*` and `--card-*` values in `src/styles.css`, so change it there
   and not on single buttons or cards.
-- **Words on buttons, a symbol only where everyone knows it.** A pencil beside a name is Rename, as in Apple's list (`NameButton`). The owner
-  chose that on 29 December 2026. A button without words needs an `aria-label`.
+- **Words on buttons, a symbol only where everyone knows it.** A pencil beside a name is Rename, as in Apple's list (`NameButton`), and a plus
+  is Add (both from `SymbolButton`). The owner chose the pencil on 29 and the plus on 30 December 2026. A button without words needs
+  an `aria-label`.
 - **The title of a card opens what is behind it** (`TitleRow`), with how many there are beside the arrow. No wide button below a card for that.
 - **Maps run behind the controls.** Day, Map, the page of a trip, and naming places show their map over the
   full width (`src/ui/Stage.tsx`), because glass only looks like glass with something behind it.

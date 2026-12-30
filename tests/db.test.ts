@@ -298,6 +298,13 @@ describe('names and notes', () => {
     await saveAddedPlace({ id: 'two', day: '2026-12-16', lat: 38.7330, lon: -9.13, from: '15:00' }, 'Boxing', gym)
     expect((await readEntries()).spotNames.map(s => s.id)).not.toContain('two')
     expect((await readEntries()).spotNames.find(s => s.id === 'g')?.name).toBe('Boxing')
+    await saveAddedPlace({ id: 'two', day: '2026-12-16', lat: 38.7330, lon: -9.13, from: '15:00' }, 'Boxing', gym, 'sport')
+    expect((await readEntries()).spotNames.find(s => s.id === 'g')?.kind).toBe('sport')
+    // Other times alone leave the name as it is. An empty name takes it away.
+    await saveAddedPlace({ id: 'two', day: '2026-12-16', lat: 38.7330, lon: -9.13, from: '15:10' }, undefined, gym)
+    expect((await readEntries()).spotNames.find(s => s.id === 'g')).toMatchObject({ name: 'Boxing', kind: 'sport' })
+    await saveAddedPlace({ id: 'two', day: '2026-12-16', lat: 38.7330, lon: -9.13, from: '15:10' }, '', gym)
+    expect((await readEntries()).spotNames.find(s => s.id === 'g')).toBeUndefined()
   })
 
   it('say nothing about a backup that is already in place', async () => {

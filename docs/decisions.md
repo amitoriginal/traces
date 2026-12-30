@@ -136,8 +136,8 @@ Only a picked kind is ever stored (`picked` of a spot). Otherwise a place called
 **A name given once is a button the next time** (`namesNear` in `src/stats/spots.ts`). The owner saw that in another app, called
 Timeline, and asked for it on 28 December 2026. A tap saves the name and the kind that comes with it, without Save.
 
-- **The four nearest names, each once.** Saves can be so far off that one home looks like two, and then the right name is next
-  door. More than four would push the rest away with large text.
+- **The three nearest names, each once.** Saves can be so far off that one home looks like two, and then the right name is next
+  door. The owner found four too many (30 December 2026). Who renames a place gets none of them, because they have a name in mind.
 - **Small and light, not like Save** (the owner, the same day). They look 32 px high and take a touch over 44, like all small buttons.
 - **A tapped name replaces what is typed.** Otherwise the row of places, which keeps what was typed, would save that over it.
 - **A page finds its place again** when the name joined it with one nearby (`joined`, `placeNow` in `src/stats/diary.ts`). One tap
@@ -145,10 +145,10 @@ Timeline, and asked for it on 28 December 2026. A tap saves the name and the kin
 - **Places that share a name are renamed together** (`pieces` in `src/stats/spots.ts`). Only the older one was, so after a wrong
   tap the real home got the name of the bakery next door, and one home that was saved as two fell apart again. In the row of
   places without a name, another name counts only for the place that is shown.
-- **Separate takes them apart again,** in the form behind Rename (`src/ui/SpotForm.tsx`). The place with the most saves keeps the name,
+- **Separate takes them apart again,** on the page behind Rename (`src/screens/NamePage.tsx`). The place with the most saves keeps the name,
   and the others have none. An Undo right after the tap was the other way, but it helps only someone who notices at once.
-- **The second tap of a double tap does nothing** where the form was (`src/ui/doubleTap.ts`). What stands below moves up there, and that
-  tap opened the form of the next place or started the replay. Elsewhere on the screen, taps count as always.
+- **The second tap of a double tap does nothing** where the name was (`src/ui/doubleTap.ts`). Another page or the next place stands there by
+  then, and that tap started the replay. Elsewhere on the screen, taps count as always.
 
 Not taken over from Timeline: **how long each stay was.** Nothing records when someone goes. Apart from Leave, which works only for
 the places where it is set up, a stay ends here with the last save, so "1h" could mean four. The panel names the times of the
@@ -478,17 +478,18 @@ and Save to Files puts it in the Traces folder. Loading the folder reads it like
   either, because of two backups the newest counts. Only an app that has never seen a backup says to cancel then and to
   load the folder first, because the one that is there holds things this app doesn't know.
 - **Deleting the loaded data deletes them too,** like the home city. The backup in the folder brings them back.
-- **A kind saves as soon as it is picked,** as the owner chose on 23 December 2026. It needed Save
-  before, and a kind picked without it was lost. A typed name still needs Save, but one that is typed when a kind is picked is
-  saved along with it. Of places that share a name, a kind given to one of them counts for all.
+- **In the row of places, a kind saves as soon as it is picked,** as the owner chose on 23 December 2026. It needed Save
+  before, and a kind picked without it was lost. A typed name still needs Save there, but one that is typed when a kind is picked is
+  saved along with it. On the page for a name, both wait for Save ([why](#a-name-is-given-on-a-page-of-its-own)). Of
+  places that share a name, a kind given to one of them counts for all.
 - **A note is kept when its field or its page is left,** or when the app is put away, because an iPhone may close it there
   without a word. The Update button waits until it is stored (`src/ui/drafts.ts`). Only Cancel throws away what was typed,
   and it brings back the note that was there when the form was opened. A draft of its own was the other way, but then there
   would be two versions of one note.
 - **A note keeps its day in the diary,** also when no file knows that day any more. Otherwise it would be counted, but
   nobody could find it.
-- **A place without a name is called by its kind.** That name follows to another kind, and None takes it away while the
-  form is open. A name the person gave always stays (`nameWithKind` in `src/data/entries.ts`).
+- **A place without a name is called by its kind.** That name follows to another kind, and None takes it away. A name the person
+  gave always stays (`nameWithKind` in `src/data/entries.ts`).
 
 ## Rename is a pencil, other buttons are words
 
@@ -498,10 +499,33 @@ this after seeing three versions side by side.
 - **A pencil means Rename** in Apple's own list of [standard icons](https://developer.apple.com/design/human-interface-guidelines/icons). It
   stands beside the name it changes, and VoiceOver reads "Rename". One button does it for places, areas and trips (`NameButton` in
   `src/ui/NameForm.tsx`).
+- **The row of a place that was added by hand has one pencil for everything** since 30 December 2026: its name, its kind, its times, and
+  removing it. The owner found two or three buttons there too many. VoiceOver reads "Change this place", since it is more than the name.
+- **A plus means Add** in the same list. It stands beside **Show each hour** at the top of What happened, for **Add a place**. On a day
+  with nothing saved, no list explains it, so there the button keeps its words. Both symbols are drawn by `SymbolButton` in `src/ui/parts.tsx`.
 - **A missing name is asked for in words,** as in **Name this place.** A pencil wouldn't say that something is missing.
 - **Everything else keeps its words.** Apple prefers symbols people know, except for
   [actions like edit](https://developer.apple.com/design/human-interface-guidelines/toolbars) that no symbol shows well. With a pencil for
   **Change days** too, a trip's page had two equal buttons that did different things.
+
+## A name is given on a page of its own
+
+The pencil opened a form right in the list or below the map: the name with a large Save, up to four names of other places, and the kind.
+On 30 December 2026 the owner found that too many buttons, with no way to close it again. They looked at three ways, and chose
+the page (`src/screens/NamePage.tsx`). It is the same for places, areas and trips, and what is added by hand is changed on one like it.
+
+- **Save is small and stands at the top right,** as Done does in Apple's apps. No keyboard covers it there. The titles are short, so both
+  fit in one line.
+- **Back and a swipe save nothing.** Before, only another name or a reload got rid of the form. So the kind also waits for Save here, while in
+  the row of places it is saved as soon as it is picked, because there the arrow means done.
+- **Nothing is lost on the way.** The list, the open place, the time on the slider, open menus and the part of the map are as they were,
+  also when the open place was moved out of sight. A review found the last three missing on the same day.
+- **The name counts for what is there now.** A swipe forward can lead to an old page of a trip whose days have changed since.
+- **A place that is only called by its kind** has an empty field, with that name in gray. None takes it away again.
+- **Not in a bottom sheet,** which was the other way. It looks more like an app, but since iOS 26 what is fixed to the bottom of a web app
+  can stay at the wrong height once the keyboard closes ([one of the reports](https://developer.apple.com/forums/thread/800125)). It would also
+  need a swipe down of its own, next to the one that scrolls.
+- **The row of places without a name keeps its form,** because it is a page for naming already, with the map above it.
 
 ## A mood is one face
 
@@ -764,8 +788,6 @@ two boxes left a third of the screen for the map itself. The owner asked for big
   need it. Whoever zooms in sees the others anyway.
 - **A place that is open covers the numbers,** so it closes with another tap on its circle, as on Day, with a tap beside it, or with
   another period. A double tap beside it zooms in and closes nothing, and one on the circle opens it and leaves it open.
-- **While its name is being typed, none of these close it.** A half-typed name was lost by a tap on the circle, or by choosing
-  another period.
 - **Where the map fades out, nothing has to be read.** Without a box, the scale, the credits and the lowest places stand above that part.
 - **A title of two rows makes the map lower,** by as much as it moves down. With larger text and an **Update** button, the box stood
   behind the tabs.
@@ -779,19 +801,17 @@ right below the map: its name and kind, when someone was there, and the button t
 - **Below the map and not in a bubble on it,** the same as on the Map. Apple advises against
   [popovers](https://developer.apple.com/design/human-interface-guidelines/popovers) on narrow screens, and on an iPhone its detailed
   [place cards](https://developer.apple.com/design/human-interface-guidelines/maps) come as a sheet. A bubble would also cover
-  other numbers, and have no room for a form. As Apple asks for, the open number has a ring, and it stays in sight.
+  other numbers. As Apple asks for, the open number has a ring, and it stays in sight.
 - **The slider stays where it is.** Someone can be at a place several times a day, so a tap on it picks no moment.
 - **A number with "+2" still zooms in first,** because nobody can know which of the three places is meant.
 - **Choosing something else in the list closes it.** The map goes there, and what stands below must not be about another place.
-- **One form at a time.** The same place can be named below the map and in the list. A second open form would still hold the
-  old kind, and Save there would bring it back.
 
 ## A place that no shortcut saved is added by hand
 
 The owner asked on 30 December 2026 how saving places could get better. A web page can't follow anyone, and the shortcuts only save at
 fixed times and at known places, so a café in between is easily missed. **Add a place** fills that gap afterwards (`src/screens/AddPlace.tsx`).
 
-- **It stands under What happened,** because that is where someone sees that a place is missing. Days with nothing saved open from the
+- **It is a plus at the top of What happened,** because that is where someone sees that a place is missing. Days with nothing saved open from the
   calendar for it, in gray and without a dot. Before the first known day and after today, nothing opens.
 - **Places with a name come first,** those around where someone was that day before all others. Most missed places are known ones, and this
   way takes a tap and a time, also without internet.
@@ -809,7 +829,11 @@ fixed times and at known places, so a café in between is easily missed. **Add a
 - **Its clock is that of the closest save there,** or else of that day. Someone who flew reads the time off the clock of the place.
 - **A name that was given along with it goes away with it,** unless something else is known at that spot. It belongs to nothing any more.
 - **Remove asks nothing,** as in the rest of the app. It is added again in a few taps.
-- **Added by you** stands on the row, so nobody takes it for a save. A tap there changes the times or takes it away.
+- **Added by you** stands on the row in gray, so nobody takes it for a save. The pencil beside it opens one page with the name, the kind,
+  the times and **Remove this place**. The name and the kind count for every day there, as with Rename. An empty name changes nothing.
+  Until 30 December 2026, the row had a button for the times and another one for the name. The owner tried it on the iPhone: it worked, but
+  there were too many buttons.
+- **A save there keeps a button of its own** for the name, on the first row that wasn't added by hand.
 - **It counts like a save everywhere:** on the maps, in cities, trips, hours at work and stars (`withAdded` in `src/stats/added.ts`). It is
   kept apart from what came from files, so loading the folder never removes it, and it goes into the backup (version 4). The Data tab
   leaves it out when it looks whether Save places still runs, or it would hide that it stopped.

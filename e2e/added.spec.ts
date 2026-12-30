@@ -4,7 +4,7 @@ import { type App, expect, refuse, test, withOldPhotos } from './app'
 
 // Places that no shortcut has saved, which someone adds to a day by hand.
 
-const mine = (page: Page) => page.getByRole('button', { name: /^Added by you/ })
+const mine = (page: Page) => page.getByRole('button', { name: 'Change this place' })
 /** The rows of a day that are about a place. The engines write a time in different ways, such as 15:00 and 3:00 PM. */
 const stops = (page: Page, name: string) => page.locator('.story li').filter({ has: page.locator('h3', { hasText: name }) })
 /** A tap this soon after one at the same spot counts as its second one, and is ignored. */
@@ -65,7 +65,7 @@ test('a known place is added to a day, is still there later, and can be changed 
   await app.button('Save').tap()
   await expect(app.title).toHaveText('Day')
   await expect(stops(page, 'Canal flat')).toHaveCount(before + 1)
-  await expect(stops(page, 'Canal flat').filter({ has: mine(page) })).toContainText(/(15:00|3:00\sPM)[^]*until (16:30|4:30\sPM)/)
+  await expect(stops(page, 'Canal flat').filter({ has: mine(page) })).toContainText(/(15:00|3:00\sPM)[^]*until (16:30|4:30\sPM)[^]*Added by you/)
   // The pages it was added on are done, so a swipe forward doesn't lead into the form again, where Save would add it twice.
   await page.goForward()
   await page.waitForTimeout(500)
@@ -79,7 +79,7 @@ test('a known place is added to a day, is still there later, and can be changed 
   // Later than when it was added, or a second place would get the same id and hide behind this one.
   await page.clock.setFixedTime(new Date('2026-12-17T09:05:00Z'))
   await mine(page).tap()
-  await expect(app.title).toHaveText('Change a place')
+  await expect(app.title).toHaveText('Change place')
   await expect(page.getByLabel('Arrived')).toHaveValue('15:00')
   await setTimes(page, '15:20', '')
   await wait(page)
@@ -92,6 +92,52 @@ test('a known place is added to a day, is still there later, and can be changed 
   await expect(app.title).toHaveText('Day')
   await expect(mine(page)).toHaveCount(0)
   await expect(stops(page, 'Canal flat')).toHaveCount(before)
+})
+
+test('one pencil changes the name, the kind and the times of an added place at once', async ({ app, page }) => {
+  await app.open()
+  await app.load()
+  await app.tab('Day')
+  const saved = await stops(page, 'Canal flat').count()
+  // At a minute before every save there, so the row that was added comes first.
+  await addFromList(app, page, 'Canal flat', '00:05', '01:00')
+  const row = stops(page, 'Canal flat').filter({ has: mine(page) })
+  await expect(row.getByRole('button')).toHaveCount(2)
+  await expect(row).toContainText('Added by you')
+  // The first row that a shortcut saved keeps its own one.
+  await expect(page.locator('.story').getByRole('button', { name: 'Rename' })).toHaveCount(1)
+  await mine(page).tap()
+  await expect(app.title).toHaveText('Change place')
+  await expect(page.getByLabel('Name')).toHaveValue('Canal flat')
+  await expect(page.getByLabel('Kind of place')).toHaveValue('home')
+  // Nothing is stored before Save, so Back leaves everything as it was.
+  await page.getByLabel('Name').fill('Harbor flat')
+  await wait(page)
+  await app.button('Back').tap()
+  await expect(stops(page, 'Canal flat')).toHaveCount(saved + 1)
+  await wait(page)
+  await mine(page).tap()
+  await expect(app.title).toHaveText('Change place')
+  await page.getByLabel('Name').fill('Harbor flat')
+  await page.getByLabel('Kind of place').selectOption('family')
+  await setTimes(page, '00:10', '01:00')
+  await wait(page)
+  await app.button('Save').tap()
+  await expect(app.title).toHaveText('Day')
+  // As everywhere, a name counts for each visit.
+  await expect(stops(page, 'Harbor flat')).toHaveCount(saved + 1)
+  await expect(stops(page, 'Canal flat')).toHaveCount(0)
+  await expect(stops(page, 'Harbor flat').filter({ has: mine(page) })).toContainText(/until 0?1:00(\sAM)? · Family/)
+  // An empty name changes nothing, and the times are saved all the same.
+  await wait(page)
+  await mine(page).tap()
+  await expect(app.title).toHaveText('Change place')
+  await page.getByLabel('Name').fill('')
+  await setTimes(page, '00:20', '')
+  await wait(page)
+  await app.button('Save').tap()
+  await expect(stops(page, 'Harbor flat').filter({ has: mine(page) })).toContainText(/0:20|12:20\sAM/)
+  await expect(stops(page, 'Harbor flat').filter({ has: mine(page) })).toContainText('Family')
 })
 
 test('a day with nothing saved opens from the calendar, and a place there counts everywhere', async ({ app, page }, info) => {
@@ -107,9 +153,12 @@ test('a day with nothing saved opens from the calendar, and a place there counts
   await page.locator('.calendar').getByRole('button', { name: /\b(9 August|August 9)\b.*, nothing saved$/ }).tap()
   await expect(page.locator('.day-title')).toContainText('2025')
   await expect(page.locator('main')).toContainText('Nothing was saved on this day.')
+  // Nothing else stands there, so the button says in words what it does. Beside a list, a plus is enough.
+  await expect(app.button('Add a place')).toHaveText('Add a place')
   await addFromList(app, page, 'Canal flat', '10:00', '12:00')
   await expect(page.locator('.day-title')).toContainText('2025')
   await expect(stops(page, 'Canal flat')).toHaveCount(1)
+  await expect(app.button('Add a place')).toHaveText('')
   await app.tab('Diary')
   await page.getByLabel('Month').selectOption('2025-08')
   // The only day of that month, right below its heading.

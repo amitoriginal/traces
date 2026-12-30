@@ -199,9 +199,9 @@ describe('single places', () => {
       spot(47.42, 'Gym'), spot(47.6, 'Lake'), spot(47.7, 'Farm'),
     ])
     const near = (name: string) => namesNear(spots, { lat: 47.38, lon: 8.54, name })
-    expect(near('Place in Zurich')).toEqual([{ name: 'home', kind: undefined }, { name: 'Office', kind: 'work' }, { name: 'Gym', kind: undefined }, { name: 'Lake', kind: undefined }])
+    expect(near('Place in Zurich')).toEqual([{ name: 'home', kind: undefined }, { name: 'Office', kind: 'work' }, { name: 'Gym', kind: undefined }])
     // Not the one it has already.
-    expect(near('Office').map(n => n.name)).toEqual(['home', 'Gym', 'Lake', 'Farm'])
+    expect(near('Office').map(n => n.name)).toEqual(['home', 'Gym', 'Lake'])
     expect(namesNear(new Map([spot(47.38, 'Place in Zurich', undefined, false)]), { lat: 47.38, lon: 8.54, name: '' })).toEqual([])
   })
 

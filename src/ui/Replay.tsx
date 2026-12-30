@@ -1,26 +1,37 @@
 import { useEffect, useState } from 'react'
+import { useKept } from './kept'
 
 const TICK_MS = 100
 
-/** A time that can be moved by hand, or that runs to the end by itself. At its end everything is shown. */
-export function useReplay(end: number, step: number) {
-  const [minute, setMinute] = useState(end)
+/**
+ * A time that can be moved by hand, or that runs to the end by itself. At its end everything is shown. Another day or trip (`of`)
+ * starts afresh. Whoever comes back to one from another page finds the time where they left it.
+ */
+export function useReplay(of: string, end: number, step: number) {
+  const [kept, keep] = useKept('time of the replay', { of, minute: end })
   const [playing, setPlaying] = useState(false)
+  const [shown, setShown] = useState(of)
+  if (shown !== of) {
+    setShown(of)
+    setPlaying(false)
+    if (kept.of !== of) keep({ of, minute: end })
+  }
+  const minute = kept.of === of ? Math.min(kept.minute, end) : end
   // Stops by itself at the end, so no timer keeps running in the background.
   const running = playing && minute < end
   useEffect(() => {
     if (!running) return
-    const timer = setInterval(() => setMinute(m => Math.min(end, m + step)), TICK_MS)
-    return () => clearInterval(timer)
-  }, [running, end, step])
+    const timer = setTimeout(() => keep({ of, minute: Math.min(end, minute + step) }), TICK_MS)
+    return () => clearTimeout(timer)
+  }, [running, of, end, step, minute, keep])
   const moveTo = (to: number) => {
     setPlaying(false)
-    setMinute(to)
+    keep({ of, minute: to })
   }
   /** Goes on from here, or from the beginning once the end is reached. */
   const play = (beginning: number) => {
     if (running) return setPlaying(false)
-    if (minute >= end) setMinute(Math.max(0, beginning))
+    if (minute >= end) keep({ of, minute: Math.max(0, beginning) })
     setPlaying(true)
   }
   return { minute, running, end, moveTo, play }

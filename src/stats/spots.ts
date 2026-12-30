@@ -39,7 +39,7 @@ export function placeAtPin(spots: Iterable<Spot>, pin: { lat: number; lon: numbe
 }
 
 /** So many names fit below a field without pushing the rest away, also with large text. */
-const MOST_NAMES = 4
+const MOST_NAMES = 3
 
 /**
  * The names the person already gave to other places, each once, the nearest first. Saves can be so far off that one place

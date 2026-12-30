@@ -26,8 +26,6 @@ interface DataMapProps {
   areas: (Position & { id: string })[]
   color: string
   chosen?: string
-  /** Whether the form of the chosen place is open, which makes the panel below the map taller. */
-  isNaming?: boolean
   /** Whether something stands below the map all the time. When that changes, the same places need to fit into another height. */
   hasPanel?: boolean
   /** The part that was on screen when someone left this map. It stays there until the areas change. */
@@ -45,7 +43,7 @@ interface DataMapProps {
 }
 
 /** Circles whose area shows the value, so twice the value looks twice as large. */
-export default function DataMap({ bubbles, areas, color, chosen, isNaming = false, hasPanel = false, left, focus, closest = CLOSEST, hasPin = false, photos, onChoose, onLeave, onMove }: DataMapProps) {
+export default function DataMap({ bubbles, areas, color, chosen, hasPanel = false, left, focus, closest = CLOSEST, hasPin = false, photos, onChoose, onLeave, onMove }: DataMapProps) {
   const base = useBaseMap(areas, { closest, left: left?.camera })
   const { view, theme, streets, fit, flyTo, reveal } = base
   const { pin, read } = usePin(view)
@@ -181,11 +179,11 @@ export default function DataMap({ bubbles, areas, color, chosen, isNaming = fals
     // The panel grows with the details of a place, and must not cover the circle they belong to. Opened again later, it can
     // have moved.
     if (!chosen) revealed.current = undefined
-    const place = bubbles.find(b => b.id === chosen), panel = `${chosen} ${isNaming}`
-    if (!view || !place || revealed.current === panel) return
-    revealed.current = panel
+    const place = bubbles.find(b => b.id === chosen)
+    if (!view || !place || revealed.current === chosen) return
+    revealed.current = chosen
     reveal(place)
-  }, [view, bubbles, chosen, isNaming, reveal])
+  }, [view, bubbles, chosen, reveal])
 
   useEffect(() => {
     // Once for each tap, and not again when the map is replaced.

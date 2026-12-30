@@ -17,6 +17,7 @@ import type { DiaryView } from '../ui/place'
 import { SearchField } from '../ui/SearchField'
 import { TripRows } from '../ui/TripRows'
 import { YearBars } from '../ui/YearBars'
+import type { ToName } from './NamePage'
 import { TripPage } from './Trip'
 
 /** So many months are drawn at first, and again each time the end of the list comes near. Ten years at once take seconds. */
@@ -37,6 +38,7 @@ interface DiaryProps {
   /** Opens a year or a month on the Map. */
   onPeriod: (period: Calendar) => void
   onDay: (day: DayKey) => void
+  onName: (toName: ToName) => void
   /** How far the list was scrolled, so it can be left for a day or a trip and found again as it was. */
   scrollRef: RefObject<number>
   notes: ReactNode
@@ -44,11 +46,11 @@ interface DiaryProps {
 
 /** All days as a list to scroll and search, or one trip. */
 export function Diary(props: DiaryProps) {
-  const { model, view, onView, onBack, onDay } = props
+  const { model, view, onView, onBack, onDay, onName } = props
   const diary = model.diary()
   const place = useMemo(() => placeNow(model, view.place), [model, view.place])
   const trip = view.trip ? model.tripOf(view.trip) : undefined
-  if (trip) return <TripPage model={model} diary={diary} trip={trip} onTrip={day => onView({ ...view, trip: day })} onBack={onBack} onDay={onDay} />
+  if (trip) return <TripPage model={model} diary={diary} trip={trip} onTrip={day => onView({ ...view, trip: day })} {...{ onBack, onDay, onName }} />
   // A list of its own for each place, so going back from one to all days finds the place where that one was left.
   return <DiaryList key={place ? `${place.kind} ${place.id}` : 'all'} {...props} view={{ ...view, place }} diary={diary} />
 }

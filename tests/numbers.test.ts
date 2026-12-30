@@ -10,7 +10,7 @@ import { mainCities, typicalDay, usualJourney, type Journey, type Save } from '.
 import { buckets, change, lastFullDay, period, photoSeries, weekdayPattern } from '../src/stats/daily'
 import { tellDay } from '../src/stats/day'
 import { inSight, mapBubbles } from '../src/stats/mapData'
-import { counted, formatDuration, knownFor, formatPercent, formatSpan, formatThousands, formatTimes, formatTripDays } from '../src/ui/format'
+import { counted, formatDuration, knownFor, formatPercent, formatSpan, formatThousands, formatTimes, formatTripDays, sayDays } from '../src/ui/format'
 import { at, dataset, GRAZ, HOME, modelOf, MORNING_NOON_NIGHT, OFFICE, photos, plain, run, said, saves, shot, track, VIENNA } from './madeUp'
 
 const DAY = '2026-03-04'
@@ -223,6 +223,10 @@ describe('numbers and times in words', () => {
     expect(years('2026-11-14', '2026-11-17')).toEqual([])
     expect(years('2026-11-14', '2026-11-17', true)).toEqual(['2026'])
     expect(years('2025-12-30', '2026-01-02')).toEqual(['2025', '2026'])
+    // In any order, as the days at a place come.
+    expect(sayDays(['2026-11-17', '2026-11-14', '2026-11-16'])).toBe(`3 days, ${formatTripDays({ from: '2026-11-14', to: '2026-11-17' }, true)}`)
+    expect(sayDays(new Set(['2026-11-14']))).toMatch(/^Once, on .*14/)
+    expect(sayDays([])).toBe('')
   })
 })
 

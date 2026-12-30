@@ -1,4 +1,4 @@
-import { dayFormat, formatClock, toDayKey } from '../data/dates'
+import { dayFormat, formatClock, formatFullDay, toDayKey } from '../data/dates'
 import type { DayKey } from '../data/types'
 
 /** Texts in one line, such as "Home, Work and Gym". Of a long list only the first ones are named. */
@@ -65,6 +65,13 @@ export function formatTripDays({ from, to }: { from: DayKey; to: DayKey }, withY
   const hasYear = withYear || from.slice(0, 4) !== to.slice(0, 4)
   const style = dayFormat({ day: 'numeric', month: 'short', ...(hasYear ? { year: 'numeric' } : {}) })
   return style.formatRange(new Date(`${from}T00:00:00Z`), new Date(`${to}T00:00:00Z`))
+}
+
+/** On how many days something was, and from the first to the last of them. Empty without one, as at a photo with a date in the future. */
+export function sayDays(days: Iterable<DayKey>) {
+  const all = [...days].sort()
+  if (!all.length) return ''
+  return all.length === 1 ? `Once, on ${formatFullDay(all[0]!)}` : `${counted(all.length, 'day')}, ${formatTripDays({ from: all[0]!, to: all.at(-1)! }, true)}`
 }
 
 /** A number and what it means. With a link, a tap on either of them opens another app, and `says` is its name for screen readers. */

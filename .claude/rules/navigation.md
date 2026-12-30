@@ -32,7 +32,8 @@ Why it works this way is in [docs/decisions.md](../../docs/decisions.md), under 
   appeared without it first and then jumped, also on the way back.
 - **What someone unfolds or picks on a page uses `useKept`** instead of `useState`, with a name of its own. Each opened page
   has a `Kept` that belongs to it, so a list is still unfolded on the way back, and the page as high as it was. The part of the
-  Map on screen is kept there, too.
+  Map on screen is kept there, too, and the time on the slider (`useReplay`). An arrow to another day or trip stays on the same page, so
+  what belongs to one of them is kept together with it, and starts afresh on the next.
 - **An entry in the browser's history holds only a number.** Days and places never go there, because it may be written down.
 - **Saving an added place closes all its pages at once** (`close(pages)`), so no swipe leads into a form that is done, backwards or
   forwards. The browser keeps an entry for each of them, and whoever goes forward to one is led back at once. With `back`, that swipe
@@ -44,6 +45,10 @@ Why it works this way is in [docs/decisions.md](../../docs/decisions.md), under 
   from another window. A form that keeps what was typed registers with `keepDraft`, and its function returns only once everything is stored, also from an earlier call.
 - **Whatever must not be cut off by the Update button registers with `keepDraft`,** and that includes a load of files. Its function
   returns once everything is stored.
+- **A page where something is entered uses `EditPage`** (`src/ui/EditPage.tsx`): Save at the top right, nothing stored before it, and Back
+  throws away what was entered. `useStoring` stores it and closes the page, `useNaming` holds a name and a kind until then. What it is
+  about is looked up when it is shown and not taken from when it was opened, because a swipe forward leads to it again. Keep its title
+  short, or Save moves below it, which `e2e/looks.spec.ts` checks.
 - **What could not be stored stays in its form,** which says so. A phone that is full must not cost a note that someone just wrote.
 - **What opens for a moment closes with `useCloseOutside`,** as the calendar and the five faces do. It listens
   for the tap and not for the finger coming down, or the page moves before the tap lands. When buttons make room for others at the

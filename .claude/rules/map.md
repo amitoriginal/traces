@@ -60,8 +60,7 @@ and is loaded only while its switch is on. It is on unless the person turns it o
 - **A place that was closed comes into sight again when it is opened again** (`revealed` in `DataMap`). The map can have been moved
   meanwhile, and what opens covers more of it.
 - **A tap beside every circle closes the open place** (`onLeave`), once it is clear that it wasn't the first of a double tap, which
-  zooms in. Nothing closes a place while its name is being typed: not that tap, which often only puts the keyboard away, nor one on
-  its circle, nor another period.
+  zooms in.
 - **A tap on a circle or a number calls `ignoreSecondTap`,** or a double tap would open the place and close it again. A key doesn't
   (`event.detail`): it has no position, and the next one can be on another number.
 - **Nothing that has to be read stands where the map fades out** (`--fade-out` in `styles.css`). The map's own signs stay above it, and
@@ -82,14 +81,15 @@ and is loaded only while its switch is on. It is on unless the person turns it o
 - **A number opens its place below the map,** on a day and on a trip (`src/ui/OpenStop.tsx`). A finger needs 44 px, so touch
   areas are larger than the numbers and can cover a neighbor. What is nearest to the finger wins and not what lies on top
   (`under`, here and for the circles in `DataMap.tsx`).
-- **The map makes room when the panel below it grows,** for a place or for its form. It shows the whole day again as long as
-  nobody moved the map (`moved`). After that it only keeps the open place in sight (`reveal`).
+- **The map makes room when the panel below it grows** for a place. It shows the whole day again as long as
+  nobody moved the map (`moved`). After that it only keeps the open place in sight (`reveal`), and whoever comes back from another page
+  sees the same part again (`useKept` in `DayMap`).
 - **An open place is kept together with its day,** and found again by its place, or by its time once a new name joined it with
   one nearby (`sameStop` in `src/stats/day.ts`).
 - **The place that is open on the Map,** and the one whose days the Diary lists, are kept by their id alone. `placeNow` in
   `src/stats/diary.ts` leads from there to the place that a common name joined them with.
-- **A new name goes to all `pieces` of a place** (`nameSpot` in `db.ts`), or it falls apart. Use `SpotForm.tsx` for the form of a
-  single place. It also has Separate.
+- **A new name goes to all `pieces` of a place** (`nameSpot` in `db.ts`), or it falls apart. Everything gets its name on
+  one page (`NamePage.tsx`, opened with `onName`), which also has Separate.
 - **Names look for a free side** (`names.ts`): below their circle, above, right or left, wherever the least of them is covered.
   The largest place comes first, and two names never cover each other. Cities near each other made both unreadable. On the day's
   map a name at the right edge stands to the left of its stop (`toLeft` in `together.ts`), or the screen cut it off.

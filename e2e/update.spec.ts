@@ -30,7 +30,7 @@ test('a new version waits until someone taps Update, and keeps everything', asyn
   await expect(page.locator('tbody tr').first()).toBeVisible()
 })
 
-test('a note that is still open is kept when another window switches to the new version', async ({ app, page }) => {
+test('a note and a name that are still open are kept when another window switches to the new version', async ({ app, page }) => {
   await app.open()
   await app.keptOffline()
   await app.load()
@@ -40,10 +40,18 @@ test('a note that is still open is kept when another window switches to the new 
   await page.locator('textarea').fill('Half a thought')
   // What the browser tells every open window once another version has taken over. With a real second window, that could take
   // longer than the four seconds the app waits for it, and then only that window was loaded again.
-  const loadedAgain = page.waitForEvent('load')
-  await page.evaluate(() => { navigator.serviceWorker.dispatchEvent(new Event('controllerchange')) })
-  await loadedAgain
+  const switchOver = async () => {
+    const loadedAgain = page.waitForEvent('load')
+    await page.evaluate(() => { navigator.serviceWorker.dispatchEvent(new Event('controllerchange')) })
+    await loadedAgain
+  }
+  await switchOver()
   await expect(page.locator('.day-note')).toHaveText('Half a thought')
+  await app.openName(page.locator('.story').getByRole('button', { name: 'Rename' }).first())
+  await page.getByLabel('Name', { exact: true }).fill('Harbor flat')
+  await switchOver()
+  await app.tab('Day')
+  await expect(page.locator('.story')).toContainText('Harbor flat')
 })
 
 test('a version that is only half published is not offered until all of it is there', async ({ app, page, website }) => {

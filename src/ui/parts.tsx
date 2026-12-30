@@ -70,6 +70,17 @@ export const Chevron = ({ to }: { to?: 'left' | 'right' }) => (
   <svg width={to ? 20 : 12} height={to ? 20 : 12} viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth={to ? 1.5 : 2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={to === 'left' ? 'M7.500 2.500 4 6l3.500 3.500' : to === 'right' ? 'M4.500 2.500 8 6l-3.500 3.500' : 'M2.500 4.500 6 8l3.500-3.500'} /></svg>
 )
 
+/** For small buttons without words, and only what everyone knows: Apple's lists of standard icons have them for changing and adding. */
+const SYMBOLS = {
+  pencil: 'M3.200 16.800 4 13.200l9.300-9.300a1.700 1.700 0 0 1 2.400 0l.4.4a1.700 1.700 0 0 1 0 2.400L6.800 16zM11.800 5.400l2.800 2.800',
+  plus: 'M10 3.500v13M3.500 10h13',
+}
+
+/** A small button that shows a symbol. A screen reader says the `label`. */
+export const SymbolButton = ({ symbol, label, onClick }: { symbol: keyof typeof SYMBOLS; label: string; onClick: () => void }) => (
+  <button className="text-button" aria-label={label} onClick={onClick}><svg className="symbol" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={SYMBOLS[symbol]} /></svg></button>
+)
+
 /**
  * The title of a card that is a button. It opens a page with all of what the card is about, or, with `isOpen`, shows more or
  * less of it right here. `says` stands before the arrow, such as how many there are.

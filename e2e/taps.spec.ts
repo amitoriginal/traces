@@ -41,9 +41,8 @@ test('the name of a trip and names of places are kept', async ({ app, page }) =>
   await app.button('Trips').tap()
   await page.locator('main .card .list .plain-row').first().tap()
   await expect(app.title).toHaveText('Trip')
-  await page.getByRole('button', { name: /^(Rename|Name this trip)$/ }).tap()
-  await page.getByLabel('Name of the trip').fill('With Lena')
-  await app.button('Save').tap()
+  await app.giveName(page.getByRole('button', { name: /^(Rename|Name this trip)$/ }), 'With Lena')
+  await expect(app.title).toHaveText('Trip')
   await expect(page.locator('.trip-title h2')).toHaveText('With Lena')
   await app.tab('Map')
   await app.row('Places without a name').tap()
@@ -255,7 +254,6 @@ test.describe('on the map', () => {
       const { x, y } = (await circle.boundingBox())!
       for (let i = 0; i < taps; i++) await page.touchscreen.tap(x - 60, y - 20)
     }
-    const typed = page.locator('.name-form input')
     await expect(numbers).toContainText('steps')
     await open()
     await circle.tap()
@@ -264,21 +262,15 @@ test.describe('on the map', () => {
     await open()
     await beside()
     await expect(numbers).toBeVisible()
-    // What is being typed isn't thrown out by a tap that only puts the keyboard away, nor by a month without this place.
+    // With a new name it is still open, and a month without this place closes it.
     await open()
-    await app.button('Rename').or(app.button('Name this area')).tap()
-    await typed.fill('Lena’s city')
-    for (const tap of [beside, () => circle.tap(), () => page.getByLabel('Month').selectOption('2026-02')]) {
-      await page.waitForTimeout(450)
-      await tap()
-      await page.waitForTimeout(450)
-      await expect(typed).toHaveValue('Lena’s city')
-    }
-    await page.locator('.name-form').getByRole('button', { name: 'Save' }).tap()
+    await app.giveName(app.button('Rename').or(app.button('Name this area')), 'Lena’s city')
+    await expect(page.locator('.stage-panel h2')).toHaveText('Lena’s city')
+    await page.getByLabel('Month').selectOption('2026-02')
     await expect(numbers).toBeVisible()
     await page.getByLabel('Month').selectOption('2026')
-    await expect(name).toHaveCount(0)
     await expect(page.locator('.bubble[aria-label^="Lena’s city"]')).toBeVisible()
+    await expect(numbers).toBeVisible()
   })
 
   test('a double tap opens a place, and one beside it zooms in and closes nothing', async ({ app, page }) => {

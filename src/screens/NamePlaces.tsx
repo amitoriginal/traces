@@ -1,5 +1,4 @@
 import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { formatFullDay } from '../data/dates'
 import { nameSpot, skipPlace } from '../data/db'
 import { distanceKm } from '../data/parse'
 import type { DayKey } from '../data/types'
@@ -8,7 +7,7 @@ import { tripTitle } from '../stats/diary'
 import { allPlaces, NEARBY_KM, type Bubble } from '../stats/mapData'
 import { namesNear } from '../stats/spots'
 import { unnamedPlaces, type Unnamed } from '../stats/unnamed'
-import { counted, formatCount, formatTripDays } from '../ui/format'
+import { counted, formatCount, sayDays } from '../ui/format'
 import { DOUBLE_TAP } from '../ui/doubleTap'
 import { DataMap } from '../ui/Maps'
 import { NameForm } from '../ui/NameForm'
@@ -108,7 +107,7 @@ function Places({ model, row, onRow, onBack, onDay }: { model: Model; row: Row; 
       {/* Read out by a screen reader when it changes: the next place, or the name that was just saved. */}
       <h2 ref={title} tabIndex={-1} aria-live="polite">{spot.name}</h2>
       <p className="small">
-        {days.length === 1 ? `Once, on ${formatFullDay(days[0]!)}` : `${counted(days.length, 'day')}, ${formatTripDays({ from: days[0]!, to: days.at(-1)! }, true)}`}
+        {sayDays(days)}
         {photos > 0 && `, with ${counted(photos, 'photo')}`}{trip && `. Trip: ${tripTitle(trip, model)}`}
       </p>
       {/* The next place has the same buttons in the same spots, so a double tap would answer for it too. */}
@@ -117,9 +116,7 @@ function Places({ model, row, onRow, onBack, onDay }: { model: Model; row: Row; 
           key={here.spot.id}
           current={spot.named ? spot.name : ''}
           currentKind={spot.picked}
-          withKind
           known={namesNear(model.spots, { ...here.spot, name: spot.name })}
-          focus={false}
           keep={!isAside}
           // Another name is for this place alone. A new kind also counts for the ones that share its name.
           onSave={(name, kind) => nameSpot(name === spot.name ? spot : here.spot, name, kind)}

@@ -35,6 +35,9 @@ export function nameWithKind(name: string, before: PlaceKind | undefined, after:
   return after && (!name || saysKind) ? KIND_NAMES[after] : name
 }
 
+/** The kind that comes with a name another place has. One like Home says it itself, and then the kind from before goes. */
+export const kindWith = ({ name, kind }: { name: string; kind?: PlaceKind }, before: PlaceKind | undefined) => kind ?? (kindIn(name) ? undefined : before)
+
 /** The kind of a place, unless its name already says it. */
 export const kindBeside = ({ name, kind }: { name: string; kind?: PlaceKind }) =>
   kind && kindIn(name) !== kind ? KIND_NAMES[kind] : undefined

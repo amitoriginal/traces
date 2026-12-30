@@ -34,7 +34,10 @@ const misfits = (page: Page) => page.evaluate(() => {
     pen.font = font
     return e.clientWidth > 0 && pen.measureText(e.selectedOptions[0]?.text ?? '').width > e.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight) + 1
   })
-  return [...cut.map(e => `cut off: ${name(e)}`), ...dotted.map(e => `ends in dots: ${e.selectedOptions[0]?.text}`), ...small.map(e => `too small: ${name(e)}`), ...(document.documentElement.scrollWidth > document.documentElement.clientWidth ? ['the page is wider than the screen'] : [])]
+  // The titles of pages with Save are short, so with normal text both stand in one line.
+  const save = document.querySelector('.head.back .head-tools')
+  const isBelow = save && parseFloat(getComputedStyle(document.documentElement).fontSize) < 20 && save.getBoundingClientRect().top >= document.querySelector('h1')!.getBoundingClientRect().bottom
+  return [...(isBelow ? ['Save stands below the title'] : []), ...cut.map(e => `cut off: ${name(e)}`), ...dotted.map(e => `ends in dots: ${e.selectedOptions[0]?.text}`), ...small.map(e => `too small: ${name(e)}`), ...(document.documentElement.scrollWidth > document.documentElement.clientWidth ? ['the page is wider than the screen'] : [])]
 })
 
 // The buttons on the maps belong to it.
@@ -73,8 +76,15 @@ const ROUNDS: Record<string, (app: App, page: Page, looksRight: Look) => Promise
   },
   'days, years, trips and the map': async (app, page, looksRight) => {
     await app.tab('Day')
+    await app.openName(page.locator('.story').getByRole('button', { name: 'Name this place' }).first())
+    await looksRight('Add a name')
+    await app.button('Back').tap()
+    await expect(app.title).toHaveText('Day')
     await page.locator('.stop-marker').first().tap()
-    await page.locator('.stage-panel').getByRole('button', { name: 'Rename' }).tap()
+    await app.openName(page.locator('.stage-panel').getByRole('button', { name: 'Rename' }))
+    await looksRight('Rename')
+    await app.button('Back').tap()
+    await expect(app.title).toHaveText('Day')
     await app.button('Add a note').tap()
     await app.button('Add a mood').tap()
     await looksRight('Day')
@@ -103,8 +113,9 @@ const ROUNDS: Record<string, (app: App, page: Page, looksRight: Look) => Promise
     await app.button('Save').tap()
     await expect(app.title).toHaveText('Day')
     await looksRight('Day, with a place that was added')
-    await page.getByRole('button', { name: /^Added by you/ }).tap()
-    await looksRight('Change a place')
+    await page.getByRole('button', { name: 'Change this place' }).tap()
+    await expect(app.title).toHaveText('Change place')
+    await looksRight('Change place')
     await app.button('Remove this place').tap()
     await expect(app.title).toHaveText('Day')
     await page.locator('.day-title').tap()
@@ -178,10 +189,10 @@ for (const colorScheme of ['light', 'dark'] as const) {
         await app.load(round.startsWith('days') ? withOldPhotos(info.outputPath('Traces')) : undefined)
         // A long name without a gap has to fit everywhere, such as the one of this town in Germany.
         await app.tab('Map')
+        // This notice comes a moment later and moves the list down, away from a finger that is about to tap it.
+        await expect(page.locator('.map-notice')).toBeVisible()
         await page.locator('.card .list .plain-row').first().tap()
-        await page.locator('.stage-panel').getByRole('button', { name: /^(Rename|Name this area)$/ }).tap()
-        await page.getByLabel('Name', { exact: true }).fill('Kirchheimbolanden')
-        await app.button('Save').tap()
+        await app.giveName(page.locator('.stage-panel').getByRole('button', { name: /^(Rename|Name this area)$/ }), 'Kirchheimbolanden')
         await expect(page.locator('.stage-panel h2')).toHaveText('Kirchheimbolanden')
         await app.tab('Data')
         await visit(app, page, looksRight)

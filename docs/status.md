@@ -12,7 +12,7 @@ The app is called Traces and lives at https://amitoriginal.github.io/traces/, la
 - The list of trips from the real photo files.
 - Loading all years of old photos at once, on 25 December 2026.
 - Swiping back from the left edge.
-- The kind of a place saves as soon as it is picked.
+- The kind of a place saves as soon as it is picked. Since 30 December 2026 only in the row of places without a name.
 - The blue-gray street map in dark mode, on 30 December 2026, and a whole year on the Map the day before.
 - Saving a backup of names and notes through the share menu to the folder in iCloud Drive.
 - **Run Save steps** in the Data tab starts the shortcut. Once the folder is loaded, the tab no longer asks for steps.
@@ -27,7 +27,7 @@ What would hurt most if it didn't work stands at the top.
 3. **What runs by itself:** Save screen time at 11:00 while the phone is locked, and Save photo places on Sundays.
 4. **Opening Traces from the Home Screen without internet.**
 5. **The Update button** and Check for updates, with a real new version.
-6. **Notes and names without Save:** they are stored when the page is left or the app is put away.
+6. **Notes without Save,** and names in the row of places: they are stored when the page is left or the app is put away.
 7. **A map after the app was in the background,** where an iPhone takes its graphics away, and how smoothly the street map, 3D and the
    bending glass run.
 8. **The other buttons of the Data tab:** Save steps year and its question for the year, Save screen time with the day it is handed, Save
@@ -39,11 +39,12 @@ What would hurt most if it didn't work stands at the top.
 11. **The taller maps,** and scrolling on the Map tab, where a finger on the map moves the map. In Edge, a swipe that starts at the title, the
     box, the edge of the card or the tabs scrolls the page. A place there closes with another tap on its circle or with one beside it, and a
     double tap beside it only zooms in.
-12. **A tap on a number on the map of a day or a trip,** which opens its place and the way to name it, there also with a tap on a name in use, and
+12. **A tap on a number on the map of a day or a trip,** which opens its place, and the page for a name behind its pencil: whether the keyboard
+    comes up by itself, whether Save stays in sight above it, and whether Back leads to the same spot. Also a tap on a name in use, and
     Separate for two places that share a name by mistake.
 13. **The mood of a day:** the blank face, the five faces, a tap beside them that closes them, and opening today before its files are loaded.
-14. **Adding a place:** the pin with the map moving under it, and the two fields for the times, which are the iPhone's own. Its field for a
-    date once did nothing there, when it lay invisible over a button. These two are plain to see.
+14. **Adding a place:** it worked there on 30 December 2026, before the row got its one pencil and the card its plus. Still to see are those two,
+    the pin with the map moving under it, and the two fields for the times, which are the iPhone's own.
 15. **Light or dark** chosen in the settings against the iPhone's own look: whether the time and the battery at the top can still be read,
     and what is shown while the app opens. Also **Always keep the map light**, the dark street map in bright sun, and whether pages
     still scroll smoothly with the frosted cards. In Trends › Movement › Show table, the rows have to be blurred where they scroll
