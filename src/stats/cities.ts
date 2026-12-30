@@ -1,5 +1,5 @@
-import { addDays, DAY_MINUTES, daysBetween, isWeekend, weekStart } from '../data/dates'
-import { distanceKm } from '../data/parse'
+import { addDays, DAY_MINUTES, daysBetween, isWeekend, minutesAt, weekStart } from '../data/dates'
+import { distanceKm, isSave } from '../data/parse'
 import type { DayKey, PlaceKind, PlacePoint } from '../data/types'
 import { AREA_KM, type Area } from './areas'
 import { minuteOf } from './day'
@@ -30,7 +30,12 @@ export interface Save {
   spot: string
   /** Only a photo knows it. It says where someone was at a moment, and not when they came or left. */
   photo?: true
+  /** They left here at this moment, as they said themselves. The save before it is their arrival. */
+  left?: true
 }
+
+/** A stay that was added by hand, from its arrival on. */
+interface Stay extends Save { until: number }
 
 /** A span of time at one place. Without a place, it lies between two saves at different places. */
 export interface Stretch { from: number; to: number; place?: string }
@@ -61,20 +66,50 @@ export const chosenHome = (areas: Area[], chosen?: { lat: number; lon: number })
     .filter(a => a.km <= AREA_KM)
     .sort((a, b) => a.km - b.km)[0]?.area
 
-/** All saves in order. A photo can come from someone else's phone, so photos only count on days without any other save. */
+/** Stays that don't overlap any more. Where two did, the one that began later counts, as lunch does during a day at work. */
+function inTurn(stays: Stay[]): Stay[] {
+  const inOrder = stays.toSorted((a, b) => a.at - b.at || b.until - a.until)
+  const edges = [...new Set(stays.flatMap(s => [s.at, s.until]))].sort((a, b) => a - b)
+  return edges.slice(1).flatMap((until, i) => {
+    const at = edges[i]!
+    const stay = inOrder.findLast(s => s.at <= at && until <= s.until)
+    return stay ? [{ ...stay, at, until, moment: stay.moment + (at - stay.at) * 60_000 }] : []
+  })
+}
+
+/**
+ * All saves in order, and the places added by hand. A photo can come from someone else's phone, so photos only count on days
+ * without any save. Between the arrival and the leaving that someone gave, they were there, whatever was saved meanwhile.
+ */
 export function savesOf(points: PlacePoint[], areaOfSave: Map<string, string>, spotOf: Map<string, string>): Save[] {
-  const saved = new Set(points.filter(p => p.source !== 'photo').map(p => p.day))
+  const saved = new Set(points.filter(isSave).map(p => p.day))
   const starts = new Map<DayKey, number>()
-  return points.filter(p => p.source !== 'photo' || !saved.has(p.day)).map(p => {
+  const found: Save[] = []
+  const added: Stay[] = []
+  for (const p of points) {
+    if (p.source === 'photo' && saved.has(p.day)) continue
     if (!starts.has(p.day)) starts.set(p.day, startOf(p.day))
-    return { at: starts.get(p.day)! + minuteOf(p), moment: Date.parse(p.time), day: p.day, area: areaOfSave.get(p.key)!, spot: spotOf.get(p.key)!, ...(p.source === 'photo' ? { photo: true as const } : {}) }
-  }).sort((a, b) => a.at - b.at)
+    const start = starts.get(p.day)!
+    const save: Save = { at: start + minuteOf(p), moment: Date.parse(p.time), day: p.day, area: areaOfSave.get(p.key)!, spot: spotOf.get(p.key)!, ...(p.source === 'photo' ? { photo: true } : {}) }
+    if (!p.added?.to) found.push(save)
+    // Its second point says nothing that the first one doesn't know.
+    else if (minuteOf(p) === minutesAt(p.added.from)) added.push({ ...save, until: start + minutesAt(p.added.to) })
+  }
+  const stays = inTurn(added)
+  const isMeanwhile = (save: Save) => stays.some(s => (s.spot === save.spot ? s.at <= save.at && save.at <= s.until : s.at < save.at && save.at < s.until))
+  // In the same minute, someone leaves first and arrives last, as in `withAdded`.
+  return [
+    ...stays.map(({ until, ...s }): Save => ({ ...s, at: until, moment: s.moment + (until - s.at) * 60_000, left: true })),
+    ...found.filter(save => !isMeanwhile(save)),
+    ...stays,
+  ].sort((a, b) => a.at - b.at)
 }
 
 /**
  * What is known between saves. Two saves at the same place mean that the time between them was spent there. Between two
  * different places someone was on the way at some point. After a long gap nothing is known, so nothing is claimed. Nor is
- * it between photos at two places, because nobody takes one right before leaving and right after arriving.
+ * it between photos at two places, because nobody takes one right before leaving and right after arriving. Who said when they
+ * left a place wasn't there any more until the next save, but they can still have been in the same city.
  */
 export function stretchesOf(saves: Save[], by: 'area' | 'spot'): Stretch[] {
   const found: Stretch[] = []
@@ -85,8 +120,8 @@ export function stretchesOf(saves: Save[], by: 'area' | 'spot'): Stretch[] {
   }
   saves.forEach((save, i) => {
     const before = saves[i - 1]
-    const stayed = before?.[by] === save[by]
-    if (before && save.at - before.at <= LONGEST_GAP && (stayed || !(before.photo || save.photo))) add(before.at, save.at, stayed ? save[by] : undefined)
+    const stayed = before?.[by] === save[by] && (by === 'area' || !before.left || before.at === save.at)
+    if (before && (save.left || save.at - before.at <= LONGEST_GAP) && (stayed || !(before.photo || save.photo))) add(before.at, save.at, stayed ? save[by] : undefined)
     add(save.at, save.at, save[by])
   })
   return found

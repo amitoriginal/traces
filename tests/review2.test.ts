@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { noEntries } from '../src/data/entries'
 import { mergeEvents } from '../src/data/merge'
 import { parseCalendar, parsePlaces, parseScreenTime } from '../src/data/parse'
 import type { Dataset } from '../src/data/types'
@@ -7,7 +8,7 @@ import { tellDay } from '../src/stats/day'
 import { mapBubbles } from '../src/stats/mapData'
 import { findSpots } from '../src/stats/spots'
 
-const dataset = (part: Partial<Dataset>): Dataset => ({ isSample: false, days: [], points: [], screen: [], events: [], areaNames: [], spotNames: [], dayNotes: [], tripDays: [], ...part })
+const dataset = (part: Partial<Dataset>): Dataset => ({ isSample: false, days: [], points: [], screen: [], events: [], ...noEntries(), ...part })
 const story = (events: string, day: string) => {
   const model = buildModel(dataset({ events: parseCalendar(events).events, points: parsePlaces('2026-12-14T09:00:00Z | 47.38 | 8.54 | Zurich', 'log').points }))!
   return tellDay(model.data, day, model.spots, model.spotOf)

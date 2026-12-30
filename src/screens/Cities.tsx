@@ -6,7 +6,7 @@ import { KIND_TIME, KINDS } from '../data/entries'
 import type { DayKey } from '../data/types'
 import type { Model } from '../model'
 import { areaList, inSentence, type Area } from '../stats/areas'
-import { journeysBetween, minutesByKind, minutesPer, partsOf, partsWithin, photosOn, savesOf, startOf, stretchesOf, typicalDay, usualJourney, weekendCity, weeksOf, wholeDays, type Journey, type Part, type TypicalPart, type Whereabouts } from '../stats/cities'
+import { journeysBetween, minutesByKind, minutesPer, partsOf, partsWithin, photosOn, startOf, stretchesOf, typicalDay, usualJourney, weekendCity, weeksOf, wholeDays, type Journey, type Part, type TypicalPart, type Whereabouts } from '../stats/cities'
 import { mean, type DayValue } from '../stats/daily'
 import { counted, formatCount, formatDuration, formatSpan, listed } from '../ui/format'
 import { useKept } from '../ui/kept'
@@ -99,8 +99,7 @@ function Direction({ to, journeys }: { to: Area; journeys: Journey[] }) {
 /** A life between two cities: every week in colors, both cities side by side, and the way between them. */
 export function Cities({ model, onDay }: { model: Model; onDay: (day: DayKey) => void }) {
   const [picked, setPicked] = useKept<DayKey | undefined>('week', undefined)
-  const { data, period: p, areas, areaOfDay, areaOfSave, spots, spotOf, home, city, third, homeChosen, lastPlaceDay, steps, screen, daysWithData, trips } = model
-  const saves = useMemo(() => savesOf(data.points, areaOfSave, spotOf), [data, areaOfSave, spotOf])
+  const { data, period: p, areas, areaOfDay, saves, spots, home, city, third, homeChosen, lastPlaceDay, steps, screen, daysWithData, trips } = model
   const journeys = useMemo(() => (home && city ? journeysBetween(saves, home.id, city.id) : []), [saves, home, city])
   const ids = useMemo(() => ({ home: home?.id ?? '', city: city?.id, third: third?.id }), [home, city, third])
   const parts = useMemo(() => partsOf(stretchesOf(saves, 'area'), journeys, ids), [saves, journeys, ids])

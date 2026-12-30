@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
-import { KIND_NAMES, KINDS, NAME_LENGTH, nameWithKind, NOTE_LENGTH } from '../data/entries'
+import { KIND_NAMES, kindIn, KINDS, NAME_LENGTH, nameWithKind, NOTE_LENGTH } from '../data/entries'
 import type { PlaceKind } from '../data/types'
 import type { Spot } from '../stats/spots'
 import { ignoreSecondTap } from './doubleTap'
@@ -22,9 +22,10 @@ export function NameButton({ what, named, onClick }: { what: 'place' | 'area' | 
  */
 export function NameForm({ current, currentKind, withKind = false, known = [], placeholder = 'Home, work, gym…', label = 'Name', focus = true, keep = false, onSave, onDone }: {
   current: string
+  /** Only a kind that was picked. What the name says is worked out here. */
   currentKind?: PlaceKind
   withKind?: boolean
-  /** Names to choose from, each with the kind that comes with it. */
+  /** Names to choose from, each with the picked kind that comes with it. */
   known?: Pick<Spot, 'name' | 'kind'>[]
   placeholder?: string
   label?: string
@@ -39,6 +40,8 @@ export function NameForm({ current, currentKind, withKind = false, known = [], p
   const [kind, setKind] = useState(currentKind)
   /** The place's own name, or empty while it is only called by its kind. A field that was cleared falls back to it. */
   const [own, setOwn] = useState(current)
+  /** What the name says by itself. It counts until another kind is picked, so None is no choice then. */
+  const said = kindIn(typed.trim() || own)
   // Counted, so each time shows the form again. Then what stands in the field is what is tried next.
   const [failures, setFailures] = useState(0)
   const done = () => {
@@ -78,7 +81,8 @@ export function NameForm({ current, currentKind, withKind = false, known = [], p
   const pickName = async (picked: Pick<Spot, 'name' | 'kind'>) => {
     // It takes the place of what is typed, which would otherwise be saved over it when the form is left. And if it can't be
     // stored, it stands in the field, so Save tries it again.
-    const after = picked.kind ?? kind
+    // A name such as Home says its kind itself, and the one that this place had doesn't come along.
+    const after = picked.kind ?? (kindIn(picked.name) ? undefined : kind)
     setTyped(picked.name)
     setKind(after)
     if (await store(picked.name, after)) done()
@@ -106,7 +110,7 @@ export function NameForm({ current, currentKind, withKind = false, known = [], p
       {withKind && (
         <div className="split">
           <span className="small">Kind of place</span>
-          <Select label="Kind of place" options={KIND_OPTIONS} value={kind ?? ''} onChange={v => pickKind((v || undefined) as PlaceKind | undefined)} />
+          <Select label="Kind of place" options={said ? KIND_OPTIONS.slice(1) : KIND_OPTIONS} value={kind ?? said ?? ''} onChange={v => pickKind((v || undefined) as PlaceKind | undefined)} />
         </div>
       )}
       {failures > 0 && <NotStored />}

@@ -1,8 +1,8 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react'
-import { DAY_MINUTES, formatClock, formatDay } from '../data/dates'
+import { DAY_MINUTES, formatClock, formatFullDay } from '../data/dates'
 import { nameTrip, writeNote } from '../data/db'
 import { kindBeside } from '../data/entries'
-import type { DayKey } from '../data/types'
+import type { AddedPlace, DayKey } from '../data/types'
 import type { Model } from '../model'
 import { lastSeen, tellDay, type DayStory, type Entry, type EntryKind } from '../stats/day'
 import { tripTitle } from '../stats/diary'
@@ -114,7 +114,7 @@ function DayNotes({ model, day, onTrip }: { model: Model; day: DayKey; onTrip: (
   )
 }
 
-function Row({ entry, spots, later, onChoose, naming, onName, canName }: {
+function Row({ entry, spots, later, onChoose, naming, onName, canName, onChange }: {
   entry: Entry
   /** All places, for the names they have. */
   spots: Map<string, Spot>
@@ -123,6 +123,8 @@ function Row({ entry, spots, later, onChoose, naming, onName, canName }: {
   naming: boolean
   onName: (open: boolean) => void
   canName: boolean
+  /** Leads to the times of a place that was added by hand. */
+  onChange: (added: AddedPlace) => void
 }) {
   return (
     <li className={later ? 'later' : undefined}>
@@ -137,13 +139,14 @@ function Row({ entry, spots, later, onChoose, naming, onName, canName }: {
           </button>
           {canName && entry.spot && !naming && <NameButton what="place" named={entry.spot.named} onClick={() => onName(true)} />}
         </div>
+        {entry.added && <button className="text-button added" aria-label="Added by you, change or remove it" onClick={() => onChange(entry.added!)}>Added by you <Chevron to="right" /></button>}
         {naming && entry.spot && <SpotForm spot={entry.spot} spots={spots} onDone={() => onName(false)} />}
       </div>
     </li>
   )
 }
 
-export function Day({ model, day, today, onDay, onOpen, onTrip, notes }: {
+export function Day({ model, day, today, onDay, onOpen, onTrip, onAdd, notes }: {
   model: Model
   day: DayKey
   /** Given when the newest day is shown, as when the app opens, or today itself. Then the memories are those of today. */
@@ -152,6 +155,8 @@ export function Day({ model, day, today, onDay, onOpen, onTrip, notes }: {
   /** Opens another day on top of this one, from which someone can come back. */
   onOpen: (day: DayKey) => void
   onTrip: (day: DayKey) => void
+  /** Adds a place that no shortcut has saved, or changes one that was added. */
+  onAdd: (changed?: AddedPlace) => void
   notes?: ReactNode
 }) {
   const { data, spots, spotOf, openDays, lastLoaded } = model
@@ -200,7 +205,7 @@ export function Day({ model, day, today, onDay, onOpen, onTrip, notes }: {
       <div className="day-picker glass">
         <Arrow to="left" label="Earlier day" isEnd={!before} onClick={() => onDay(before!)} />
         <button ref={title} className="day-title" onClick={() => setChoosing(c => !c)} aria-expanded={choosing}>
-          <span>{formatDay(day, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}</span>
+          <span>{formatFullDay(day)}</span>
           <Chevron />
         </button>
         <Arrow to="right" label="Later day" isEnd={!after} onClick={() => onDay(after!)} />
@@ -221,54 +226,52 @@ export function Day({ model, day, today, onDay, onOpen, onTrip, notes }: {
       {notes}
       {today && <OnThisDay key={`memories of ${today}`} model={model} date={today} onDay={onOpen} />}
 
-      {!hasAnything && <DayNotes key={`notes of ${day}`} model={model} day={day} onTrip={onTrip} />}
-      {hasAnything && (
-        <>
-          <DayFacts story={story} isSample={data.isSample} />
-          <Different specials={specials} />
-          <DayNotes key={`notes of ${day}`} model={model} day={day} onTrip={onTrip} />
+      {hasAnything && <DayFacts story={story} isSample={data.isSample} />}
+      <Different specials={specials} />
+      <DayNotes key={`notes of ${day}`} model={model} day={day} onTrip={onTrip} />
 
-          {story.entries.length > 0 && (
-            <section className="card">
-              <div className="card-head">
-                <h2>What happened</h2>
-                {story.entries.some(e => e.hours) && <button className="text-button" onClick={() => setEachHour(!eachHour)}>{eachHour ? 'Show less' : 'Show each hour'}</button>}
-              </div>
-              <ol className="story">
-                {entries.map(e => (
-                  <Row
-                    key={e.id}
-                    entry={e}
-                    spots={spots}
-                    later={e.minute > minute}
-                    // Once for each place, where it comes up first. The same button under every visit would only repeat itself.
-                    canName={e.kind === 'stop' && !data.isSample && entries.find(o => o.kind === 'stop' && o.spot?.id === e.spot?.id) === e}
-                    naming={naming?.row === e.id && naming.spot === e.spot?.id}
-                    onName={is => {
-                      // One form at a time. A second one for the same place would still hold what the first one has changed.
-                      open.setNaming(false)
-                      setNaming(is && e.spot ? { row: e.id, spot: e.spot.id } : undefined)
-                    }}
-                    onChoose={() => {
-                      // The map goes there, so what is open below it must not be about another place.
-                      if (e.spot?.id !== open.stop?.spot.id) open.close()
-                      replay.moveTo(e.minute)
-                      if (e.at) setFocus({ ...e.at })
-                      glideTo(0)
-                    }}
-                  />
-                ))}
-              </ol>
-            </section>
-          )}
+      {(story.entries.length > 0 || !data.isSample) && (
+        <section className="card">
+          <div className="card-head">
+            <h2>What happened</h2>
+            {story.entries.some(e => e.hours) && <button className="text-button" onClick={() => setEachHour(!eachHour)}>{eachHour ? 'Show less' : 'Show each hour'}</button>}
+          </div>
+          {!entries.length && <p className="small">Were you somewhere that Traces doesn’t know about?</p>}
+          <ol className="story">
+            {entries.map(e => (
+              <Row
+                key={e.id}
+                entry={e}
+                spots={spots}
+                later={e.minute > minute}
+                // Once for each place, where it comes up first. The same button under every visit would only repeat itself.
+                canName={e.kind === 'stop' && !data.isSample && entries.find(o => o.kind === 'stop' && o.spot?.id === e.spot?.id) === e}
+                naming={naming?.row === e.id && naming.spot === e.spot?.id}
+                onName={is => {
+                  // One form at a time. A second one for the same place would still hold what the first one has changed.
+                  open.setNaming(false)
+                  setNaming(is && e.spot ? { row: e.id, spot: e.spot.id } : undefined)
+                }}
+                onChange={onAdd}
+                onChoose={() => {
+                  // The map goes there, so what is open below it must not be about another place.
+                  if (e.spot?.id !== open.stop?.spot.id) open.close()
+                  replay.moveTo(e.minute)
+                  if (e.at) setFocus({ ...e.at })
+                  glideTo(0)
+                }}
+              />
+            ))}
+          </ol>
+          {!data.isSample && <button className="text-button" onClick={() => onAdd()}>Add a place</button>}
+        </section>
+      )}
 
-          {!story.hourly && story.topApps.length > 0 && (
-            <section className="card">
-              <div className="card-head"><h2>Most used apps</h2></div>
-              <p className="small">{story.topApps.map(a => `${a.app} ${formatDuration(a.seconds)}`).join(', ')}</p>
-            </section>
-          )}
-        </>
+      {!story.hourly && story.topApps.length > 0 && (
+        <section className="card">
+          <div className="card-head"><h2>Most used apps</h2></div>
+          <p className="small">{story.topApps.map(a => `${a.app} ${formatDuration(a.seconds)}`).join(', ')}</p>
+        </section>
       )}
       {!today && <OnThisDay key={`memories of ${day}`} model={model} date={day} withOrdinary onDay={onOpen} />}
     </>

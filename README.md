@@ -18,7 +18,8 @@ you can look around before telling it anything about yourself.
 ## What you get
 
 - **Day:** replay any day on a map, with its meetings, photos, sleep and screen time. Press play and watch yourself go to
-  work and come back. The plot is thin, but the lead is excellent.
+  work and come back. The plot is thin, but the lead is excellent. If your phone missed a scene, add the place yourself: pick
+  one that you've named before, or put a pin on the map and say when you were there.
 - **Diary:** every day you've had, in one long list that you never had to write. Scroll through your months, or ask it
   when you were last in Madrid. Each trip gets a page with its own map, and pressing play on that is cheaper than going
   again. Next to each other, the years show which of them had the most new cities, and which had the most sofa. Old photos

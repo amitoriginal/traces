@@ -70,6 +70,9 @@ export function minutesOf(time: string, isUtc = false) {
   return m ? Number(m[1]) * 60 + Number(m[2]) : 0
 }
 
+/** The minutes since midnight of a time such as 13:05. */
+export const minutesAt = (clock: string) => minutesOf(`T${clock}`)
+
 export const formatClock = (minutes: number) =>
   // Without a place to break, or "PM" ends up alone on the next line.
   new Date(Date.UTC(2000, 0, 1, 0, minutes)).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' }).replace(/\s/g, '\u00a0')
@@ -87,6 +90,9 @@ export function dayFormat(options: Intl.DateTimeFormatOptions) {
 
 export const formatDay = (day: DayKey, options: Intl.DateTimeFormatOptions = { weekday: 'short', day: 'numeric', month: 'short' }) =>
   dayFormat(options).format(new Date(`${day}T00:00:00Z`))
+
+/** With the year and the weekday, where a day stands alone. */
+export const formatFullDay = (day: DayKey) => formatDay(day, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
 
 /** The names of the weekdays from Monday on, in full or short, as the phone writes them. */
 export const weekdayNames = (weekday: 'long' | 'short' | 'narrow') => Array.from({ length: 7 }, (_, i) => formatDay(addDays('2024-01-01', i), { weekday }))

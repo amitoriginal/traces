@@ -2,6 +2,7 @@ import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { addDays, formatClock, toDayKey } from '../src/data/dates'
 import { db, deleteEverything, loadFiles, nameSpot, separateSpot } from '../src/data/db'
+import { noEntries } from '../src/data/entries'
 import { parseCalendar, parsePlaces, parseScreenTime } from '../src/data/parse'
 import { makeSample } from '../src/data/sample'
 import type { Dataset, PlaceKind } from '../src/data/types'
@@ -13,7 +14,7 @@ import { findSpots, namesNear } from '../src/stats/spots'
 import { formatDuration, formatSpan } from '../src/ui/format'
 import { plain } from './madeUp'
 
-const dataset = (part: Partial<Dataset>): Dataset => ({ isSample: false, days: [], points: [], screen: [], events: [], areaNames: [], spotNames: [], dayNotes: [], tripDays: [], ...part })
+const dataset = (part: Partial<Dataset>): Dataset => ({ isSample: false, days: [], points: [], screen: [], events: [], ...noEntries(), ...part })
 const file = (name: string, text: string) => new File([text], name)
 const yesterday = addDays(toDayKey(new Date()), -1)
 
@@ -158,7 +159,7 @@ describe('single places', () => {
     it('are one also when a letter is large in one name and small in the other', async () => {
       await nameSpot(once, 'Home')
       await nameSpot(often, 'home')
-      expect(await shown()).toEqual([['Home', undefined], ['', undefined]])
+      expect(await shown()).toEqual([['Home', 'home'], ['', undefined]])
     })
 
     it('have the kind that one of them has, and the first one if both have one', async () => {
@@ -168,16 +169,37 @@ describe('single places', () => {
       await nameSpot(once, 'Rowing club', 'work')
       expect((await shown())[0]).toEqual(['Rowing club', 'work'])
     })
+
+    it('have the kind that their name says, unless another one was picked for any of them', async () => {
+      await nameSpot(once, 'Home')
+      await nameSpot(often, 'Home', 'family')
+      expect((await shown())[0]).toEqual(['Home', 'family'])
+      for (const [name, kind] of [['work', 'work'], ['Home office', undefined], ['Homestead', undefined]] as const) {
+        await nameSpot(await joined(), name)
+        expect((await shown())[0]).toEqual([name, kind])
+      }
+    })
+
+    it('have only a picked kind stored, so one that the name said is gone with the name', async () => {
+      await nameSpot(once, 'Home')
+      await nameSpot(often, 'Home')
+      expect(await joined()).toMatchObject({ name: 'Home', kind: 'home' })
+      expect((await joined()).picked).toBeUndefined()
+      await separateSpot(await joined())
+      expect((await db.spotNames.toArray()).map(n => [n.name, n.kind])).toEqual([['Home', undefined]])
+      await nameSpot(often, 'Home', 'family')
+      expect([...(await now()).spots.values()].find(s => s.named)).toMatchObject({ kind: 'family', picked: 'family' })
+    })
   })
 
-  it('offer the names of other places, each once and the nearest first', () => {
-    const spot = (lat: number, name: string, kind?: PlaceKind, named = true) => [name + lat, { id: name + lat, lat, lon: 8.54, name, named, kind }] as const
+  it('offer the names of other places, each once and the nearest first, with a kind only if it was picked', () => {
+    const spot = (lat: number, name: string, picked?: PlaceKind, named = true, kind = picked) => [name + lat, { id: name + lat, lat, lon: 8.54, name, named, kind, picked }] as const
     const spots = new Map([
-      spot(47.5, 'Home', 'family'), spot(47.38, 'Place in Zurich', undefined, false), spot(47.39, 'Office', 'work'), spot(47.381, 'home', 'home'),
+      spot(47.5, 'Home', 'family'), spot(47.38, 'Place in Zurich', undefined, false), spot(47.39, 'Office', 'work'), spot(47.381, 'home', undefined, true, 'home'),
       spot(47.42, 'Gym'), spot(47.6, 'Lake'), spot(47.7, 'Farm'),
     ])
     const near = (name: string) => namesNear(spots, { lat: 47.38, lon: 8.54, name })
-    expect(near('Place in Zurich')).toEqual([{ name: 'home', kind: 'home' }, { name: 'Office', kind: 'work' }, { name: 'Gym', kind: undefined }, { name: 'Lake', kind: undefined }])
+    expect(near('Place in Zurich')).toEqual([{ name: 'home', kind: undefined }, { name: 'Office', kind: 'work' }, { name: 'Gym', kind: undefined }, { name: 'Lake', kind: undefined }])
     // Not the one it has already.
     expect(near('Office').map(n => n.name)).toEqual(['home', 'Gym', 'Lake', 'Farm'])
     expect(namesNear(new Map([spot(47.38, 'Place in Zurich', undefined, false)]), { lat: 47.38, lon: 8.54, name: '' })).toEqual([])

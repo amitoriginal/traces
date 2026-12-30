@@ -202,5 +202,5 @@ export function makeSample(today: DayKey = toDayKey(new Date()), length = 420): 
   said.set(newest, { ...said.get(newest), day: newest, mood: 'good', note: 'Tried the new café by the market.' })
   const dayNotes = [...said.values()]
   const tripDays = [{ day: addDays(today, -TRIPS[0]!.startsAgo + 1), name: 'Madrid, the conference' }]
-  return { isSample: true, days, points, screen, events, areaNames: [], spotNames, dayNotes, tripDays, home: HOME, savedAt: `${today}T16:00:00Z` }
+  return { isSample: true, days, points, screen, events, areaNames: [], spotNames, dayNotes, tripDays, addedPlaces: [], home: HOME, savedAt: `${today}T16:00:00Z` }
 }

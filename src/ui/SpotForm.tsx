@@ -26,7 +26,7 @@ export function SpotForm({ spot, spots, onDone }: {
   }
   return (
     <>
-      <NameForm current={spot.named ? spot.name : ''} currentKind={spot.kind} withKind known={namesNear(spots, spot)} onSave={(name, kind) => nameSpot(spot, name, kind)} onDone={onDone} />
+      <NameForm current={spot.named ? spot.name : ''} currentKind={spot.picked} withKind known={namesNear(spots, spot)} onSave={(name, kind) => nameSpot(spot, name, kind)} onDone={onDone} />
       {spot.pieces && (
         <div className="split trip-title">
           <span className="small">{counted(spot.pieces.length, 'place')} close together share this name.</span>

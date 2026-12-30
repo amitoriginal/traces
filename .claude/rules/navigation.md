@@ -34,6 +34,9 @@ Why it works this way is in [docs/decisions.md](../../docs/decisions.md), under 
   has a `Kept` that belongs to it, so a list is still unfolded on the way back, and the page as high as it was. The part of the
   Map on screen is kept there, too.
 - **An entry in the browser's history holds only a number.** Days and places never go there, because it may be written down.
+- **Saving an added place closes all its pages at once** (`close(pages)`), so no swipe leads into a form that is done, backwards or
+  forwards. The browser keeps an entry for each of them, and whoever goes forward to one is led back at once. With `back`, that swipe
+  opened the form again, and Save there added the place twice. Its steps are pages of their own (`adding` in `View`), and `depth` counts them.
 - **Going back takes the browser a moment** (`asked`). Until it answers, a page that is opened from a tab has to wait, or it
   would land in the wrong place. A tab that is tapped during a step back goes the rest of the way after it: both at once
   can lead out of the app. If the browser never answers, the app goes on after a moment.

@@ -2,17 +2,18 @@
 
 Last updated on 30 December 2026. Correct this file whenever something below changes.
 
-The app is called Traces and lives at https://amitoriginal.github.io/traces/, last published on 29 December 2026.
+The app is called Traces and lives at https://amitoriginal.github.io/traces/, last published on 30 December 2026.
 
 ## Seen on the iPhone
 
 - Opening Traces from its address and from the Home Screen, and loading the owner's real folder there. A later update opened well.
-- The look of the glass before 30 December 2026, the Cities view, and the short Data tab with its rows.
+- The look of the glass, since 30 December 2026 with frosted cards and a lighter bar at the bottom, the Cities view, and the short
+  Data tab with its rows.
 - The list of trips from the real photo files.
 - Loading all years of old photos at once, on 25 December 2026.
 - Swiping back from the left edge.
 - The kind of a place saves as soon as it is picked.
-- The dark street map in its first, brown colors, and a whole year on the Map, on 29 December 2026.
+- The blue-gray street map in dark mode, on 30 December 2026, and a whole year on the Map the day before.
 - Saving a backup of names and notes through the share menu to the folder in iCloud Drive.
 - **Run Save steps** in the Data tab starts the shortcut. Once the folder is loaded, the tab no longer asks for steps.
 
@@ -21,7 +22,7 @@ The app is called Traces and lives at https://amitoriginal.github.io/traces/, la
 What would hurt most if it didn't work stands at the top.
 
 1. **Save places while the iPhone is locked,** at its fixed times, with the charger, with Arrive and Leave, and in Airplane Mode.
-   A place that isn't saved is gone for good.
+   A place that isn't saved is missing until someone adds it on the Day tab.
 2. **Bringing names and notes back** from a backup, on a new phone or after deleting everything.
 3. **What runs by itself:** Save screen time at 11:00 while the phone is locked, and Save photo places on Sundays.
 4. **Opening Traces from the Home Screen without internet.**
@@ -41,14 +42,15 @@ What would hurt most if it didn't work stands at the top.
 12. **A tap on a number on the map of a day or a trip,** which opens its place and the way to name it, there also with a tap on a name in use, and
     Separate for two places that share a name by mistake.
 13. **The mood of a day:** the blank face, the five faces, a tap beside them that closes them, and opening today before its files are loaded.
-14. **Light or dark** chosen in the settings against the iPhone's own look: whether the time and the battery at the top can still be read,
-    and what is shown while the app opens. And the blue-gray street map of 30 December 2026, outdoors too, and
-    **Always keep the map light**. Also the frosted cards and the lighter bar at the bottom of the same day, and whether pages still
-    scroll smoothly with them. In Trends › Movement › Show table, the rows have to be blurred where they scroll under the heading: Safari's
-    engine on Windows draws no blur, so no check here can tell.
-15. **VoiceOver,** the iPhone's own larger text, and Reduce Motion.
-16. **Photo files from a trip to another time zone.** That Shortcuts writes a photo's time in the phone's current zone is assumed.
-17. **The step-by-step guides** in the app. All that works was built from the descriptions for Siri.
+14. **Adding a place:** the pin with the map moving under it, and the two fields for the times, which are the iPhone's own. Its field for a
+    date once did nothing there, when it lay invisible over a button. These two are plain to see.
+15. **Light or dark** chosen in the settings against the iPhone's own look: whether the time and the battery at the top can still be read,
+    and what is shown while the app opens. Also **Always keep the map light**, the dark street map in bright sun, and whether pages
+    still scroll smoothly with the frosted cards. In Trends › Movement › Show table, the rows have to be blurred where they scroll
+    under the heading: Safari's engine on Windows draws no blur, so no check here can tell.
+16. **VoiceOver,** the iPhone's own larger text, and Reduce Motion.
+17. **Photo files from a trip to another time zone.** That Shortcuts writes a photo's time in the phone's current zone is assumed.
+18. **The step-by-step guides** in the app. All that works was built from the descriptions for Siri.
 
 ## The shortcuts
 
@@ -152,13 +154,13 @@ all day. Research and reviews of other apps speak against each of them.
   rules name. The owner chose this on 21 December 2026.
 - Names and notes live only in the app until a backup is saved. A web page can't write into iCloud Drive by itself,
   so the backup goes through the share menu, and it is saved only when the person taps the button.
+- A place can only be added with a time, and by its spot on the map or its name. There is no search for shops or addresses, because the app has
+  no list of them and asks nobody else.
 - The number of photos counts only those with a location. Photos can show more for the same day, such as pictures that
   someone sent.
 - The diary's search finds a single place only once it has a name, or by its town.
 - In the first seconds of a very first visit, a tab that wasn't opened yet can't be shown when the connection goes. The app then says
   so and offers to open again.
-- In Safari's engine on a laptop, about one of 40 quick taps on a number on the map of a day did nothing (30 December 2026). The
-  click reaches the page and is stopped on its way to the number. The version before did the same, and the cause isn't known yet.
 - In Safari's engine on a laptop, a new version took over by itself right after a page load, in one of eight tries, instead
   of waiting for a tap on Update. The page loaded again and showed the new version. A note that was open is kept.
 - After the app was closed or updated, a swipe back does nothing on a page that was open before. Its Back button works.

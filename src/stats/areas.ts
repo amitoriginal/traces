@@ -1,4 +1,4 @@
-import { distanceKm } from '../data/parse'
+import { distanceKm, isSave } from '../data/parse'
 import type { NameNear } from '../data/cityNames'
 import type { AreaName, DayKey, PlacePoint } from '../data/types'
 import { listed } from '../ui/format'
@@ -57,6 +57,7 @@ export function findAreas(points: PlacePoint[], names: AreaName[], nameNear?: Na
 
   const closest = new Map<string, number>()
   const savedIn = new Map<DayKey, Set<number>>()
+  const savedDays = new Set<DayKey>()
   for (const p of points) {
     let best = 0
     let bestKm = Infinity
@@ -65,14 +66,15 @@ export function findAreas(points: PlacePoint[], names: AreaName[], nameNear?: Na
       if (km < bestKm) [best, bestKm] = [i, km]
     })
     closest.set(p.key, best)
+    if (isSave(p)) savedDays.add(p.day)
     if (p.source !== 'photo') savedIn.set(p.day, (savedIn.get(p.day) ?? new Set()).add(best))
   }
 
   const groups = centres.map(() => ({ days: new Map<DayKey, number>(), cities: new Map<string, number>() }))
   for (const p of points) {
     const g = groups[closest.get(p.key)!]!
-    // A photo can come from someone else's phone, so on a day with saves it only counts where one of them was made too.
-    if (savedIn.get(p.day)?.has(closest.get(p.key)!) ?? true) g.days.set(p.day, (g.days.get(p.day) ?? 0) + 1)
+    // A photo can come from someone else's phone, so on a day with saves it only counts where they were for sure.
+    if (!savedDays.has(p.day) || savedIn.get(p.day)!.has(closest.get(p.key)!)) g.days.set(p.day, (g.days.get(p.day) ?? 0) + 1)
     if (p.city) g.cities.set(p.city, (g.cities.get(p.city) ?? 0) + 1)
   }
 

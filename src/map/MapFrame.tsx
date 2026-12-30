@@ -1,11 +1,12 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { setSetting, useSetting } from '../data/settings'
 import type { BaseMap } from './useBaseMap'
 
 /** What the map service learns. It stands next to the switch for streets, and where a map offers to turn them on. */
 export const STREETS_NOTE = 'Streets come from OpenFreeMap, a free map service. It receives the areas you look at, your IP address and the address of this app. Your steps, photos, calendar and exact places are never sent.'
 
-export function MapFrame({ base }: { base: BaseMap }) {
+/** `children` lie on the map, below its buttons and messages. */
+export function MapFrame({ base, children }: { base: BaseMap; children?: ReactNode }) {
   const { box, theme, message, streets, unavailable, retry } = base
   const wanted = useSetting('streets')
   const flat = useSetting('flat')
@@ -14,6 +15,7 @@ export function MapFrame({ base }: { base: BaseMap }) {
     <div className={streets ? 'map streets' : 'map'}>
       {/* What stands on a light map needs light colors too. An attribute, because the map library adds classes of its own. */}
       <div ref={box} className="map-canvas" data-look={theme.dark ? undefined : 'light'} />
+      {children}
       {message && <p className="map-message">{message}</p>}
       <div className="map-buttons">
         {wanted === false && !asking && <button className="glass" onClick={() => setAsking(true)}>Show streets</button>}

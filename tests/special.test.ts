@@ -2,15 +2,16 @@ import { describe, expect, it } from 'vitest'
 import { addDays, daysBetween, formatClock, formatDay } from '../src/data/dates'
 import { parsePlaces } from '../src/data/parse'
 import { makeSample } from '../src/data/sample'
-import type { Dataset, DayKey, DayRecord, PlacePoint, ScreenRecord } from '../src/data/types'
+import type { AddedPlace, Dataset, DayKey, DayRecord, PlacePoint, ScreenRecord } from '../src/data/types'
 import { buildModel } from '../src/model'
 import { randomFrom } from '../src/stats/daily'
 import { findDays, specialFor } from '../src/stats/diary'
 import { lastLike } from '../src/stats/special'
 import type { NameNear } from '../src/data/cityNames'
+import { noEntries } from '../src/data/entries'
 import { modelOf, plain } from './madeUp'
 
-const dataset = (part: Partial<Dataset>): Dataset => ({ isSample: false, days: [], points: [], screen: [], events: [], areaNames: [], spotNames: [], dayNotes: [], tripDays: [], ...part })
+const dataset = (part: Partial<Dataset>): Dataset => ({ isSample: false, days: [], points: [], screen: [], events: [], ...noEntries(), ...part })
 
 const VIENNA = '48.2082 | 16.3738 | Vienna'
 const OFFICE = '48.2300 | 16.4100 | Vienna'
@@ -179,8 +180,34 @@ describe('places that a shortcut saves', () => {
     const cafe = { id: 'c', lat: 48.2, lon: 16.36, name: 'Café Süd' }
     const visits = run('2026-01-01', 120, (day, i) => (i % 9 === 0 ? [...stay(day), `${day}T14:00:00Z | 48.2000 | 16.3600 | Vienna`] : stay(day))).flat()
     const counted = (kind?: 'work') => Object.entries(told({ points: saves(...visits), spotNames: [HOME, { ...cafe, ...(kind ? { kind } : {}) }] })).filter(([, t]) => t.some(x => x.includes('day at Café')))
-    expect(counted()).toEqual([[addDays('2026-01-01', 81), [`10th day at Café Süd in Traces | First on ${date('2026-01-01')}`]]])
+    expect(counted()).toEqual([[addDays('2026-01-01', 81), [`10th day at Café Süd since ${date('2026-01-01')}`]]])
     expect(counted('work')).toEqual([])
+  })
+
+  it('count a visit that someone added by hand like any other', () => {
+    const cafe = { id: 'c', lat: 48.2, lon: 16.36, name: 'Café Süd' }
+    const isVisit = (i: number) => i % 9 === 0
+    const visits = run('2026-01-01', 120, (day, i) => (isVisit(i) && i !== 18 ? [...stay(day), `${day}T14:00:00Z | 48.2000 | 16.3600 | Vienna`] : stay(day))).flat()
+    const tenth = (addedPlaces: AddedPlace[]) => Object.entries(told({ points: saves(...visits), spotNames: [HOME, cafe], addedPlaces })).filter(([, t]) => t.some(x => x.startsWith('10th day at Café'))).map(([day]) => day)
+    expect(tenth([])).toEqual([addDays('2026-01-01', 90)])
+    expect(tenth([{ id: 'a', day: addDays('2026-01-01', 18), lat: 48.2, lon: 16.36, from: '14:00' }])).toEqual([addDays('2026-01-01', 81)])
+  })
+
+  it('count no day before places were saved, and none at a place called Home', () => {
+    const place = { id: 'c', lat: 48.2, lon: 16.36, name: 'Café Süd' }
+    const there = '48.2000 | 16.3600 | Vienna'
+    // Photos on every fifth day of 2025. The first of 2026 is saved, and then a visit follows every fifth day.
+    const before = run('2025-01-01', 365, (day, i) => (i % 5 === 0 ? shot(day, 1, there) : [])).flat()
+    const since = run('2026-01-01', 60, (day, i) => (i % 5 === 0 ? [...stay(day), `${day}T14:00:00Z | ${there}`] : stay(day))).flat()
+    const counted = (name: string, ...points: PlacePoint[]) => Object.entries(told({ points, spotNames: [HOME, { ...place, name }] })).flatMap(([day, all]) => all.filter(s => s.includes('day at')).map(s => `${day} ${s}`))
+    expect(counted('Café Süd', ...photos(...before))).toEqual([])
+    expect(counted('Café Süd', ...photos(...before), ...saves(...since))).toEqual([`2026-02-15 10th day at Café Süd since ${date('2026-01-01')}`])
+    expect(counted('home', ...photos(...before), ...saves(...since))).toEqual([])
+    // A single save years ago, such as a track from another app, doesn't make the photos after it count.
+    expect(counted('Café Süd', ...saves(...stay('2024-12-31')), ...photos(...before))).toEqual([])
+    // A day without a save could have been one more visit, so the count starts again after it.
+    const missed = since.filter(line => !line.startsWith('2026-01-02'))
+    expect(counted('Café Süd', ...saves(...missed))).toEqual([`2026-02-20 10th day at Café Süd since ${date('2026-01-06')}`])
   })
 
   it('tell the most places in one day', () => {

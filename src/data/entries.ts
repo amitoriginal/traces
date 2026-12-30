@@ -1,6 +1,6 @@
 import { counted, listed } from '../ui/format'
 import { isIsoDate } from './dates'
-import type { AreaName, Backup, DayKey, DayNote, Entries, Mood, PlaceKind, TripDay, TripPart } from './types'
+import type { AddedPlace, AreaName, Backup, DayKey, DayNote, Entries, Mood, PlaceKind, TripDay, TripPart } from './types'
 
 /** Written into every backup, so a file from another app is never taken for one. */
 const MARKER = 'Traces'
@@ -10,10 +10,11 @@ const OLD_MARKERS = ['My Dashboard']
  * Raise it when a backup can hold something new. An older version of the app then asks for an update, because it would save its
  * next backup without that. `READER` in `parse.ts` goes up too, so the app reads the refused backup once it is updated.
  */
-const VERSION = 3
-/** Backups can hold moods since the first of these versions, and the chosen days of trips since the second. */
+const VERSION = 4
+/** Since when backups can hold moods, the chosen days of trips, and places that were added by hand. */
 const MOODS_SINCE = 2
 const TRIP_DAYS_SINCE = 3
+const ADDED_SINCE = 4
 export const NAME_LENGTH = 60
 export const NOTE_LENGTH = 500
 
@@ -22,18 +23,21 @@ export const KIND_NAMES: Record<PlaceKind, string> = { home: 'Home', work: 'Work
 export const KIND_TIME: Record<PlaceKind, string> = { home: 'At home', work: 'At work', family: 'With family', friends: 'With friends', sport: 'Sport' }
 export const KINDS = Object.keys(KIND_NAMES) as PlaceKind[]
 
+/** The kind that a name says by itself. So a place called Home is one, without picking that as well. */
+export const kindIn = (name: string) => KINDS.find(k => KIND_NAMES[k].toLowerCase() === name.toLowerCase())
+
 /**
  * The name a place gets when its kind is picked. A place without a name is called by its kind, and a name that only says
  * the old kind follows to the new one. Any other name stays. Empty means that the place has no name.
  */
 export function nameWithKind(name: string, before: PlaceKind | undefined, after: PlaceKind | undefined) {
-  const saysKind = before !== undefined && name.toLowerCase() === KIND_NAMES[before].toLowerCase()
+  const saysKind = before !== undefined && kindIn(name) === before
   return after && (!name || saysKind) ? KIND_NAMES[after] : name
 }
 
 /** The kind of a place, unless its name already says it. */
 export const kindBeside = ({ name, kind }: { name: string; kind?: PlaceKind }) =>
-  kind && KIND_NAMES[kind].toLowerCase() !== name.toLowerCase() ? KIND_NAMES[kind] : undefined
+  kind && kindIn(name) !== kind ? KIND_NAMES[kind] : undefined
 
 /** The moods from the best to the worst, as every screen shows them. Their names are for the search and for screen readers. */
 export const MOOD_NAMES: Record<Mood, string> = { great: 'Great', good: 'Good', okay: 'Okay', low: 'Low', bad: 'Bad' }
@@ -75,28 +79,30 @@ export function joinNotes(first: string | undefined, second: string | undefined)
   return second ?? first
 }
 
-export const noEntries = (): Entries => ({ areaNames: [], spotNames: [], dayNotes: [], tripDays: [] })
+export const noEntries = (): Entries => ({ areaNames: [], spotNames: [], dayNotes: [], tripDays: [], addedPlaces: [] })
 
-/** Each name, note and mood counts once, and so do the home city and each chosen day of a trip. */
+/** Each name, note, mood and added place counts once, and so do the home city and each chosen day of a trip. */
 export const countEntries = (e: Entries) =>
-  e.spotNames.length + e.areaNames.length + (e.home ? 1 : 0) + countDays(e).reduce((sum, { count }) => sum + count, 0)
+  e.spotNames.length + e.areaNames.length + e.addedPlaces.length + (e.home ? 1 : 0) + countDays(e).reduce((sum, { count }) => sum + count, 0)
 
 /** The entries in words, such as "4 place names, your home city and 2 notes". */
 export function describeEntries(e: Entries) {
   return listed([
     e.spotNames.length > 0 && counted(e.spotNames.length, 'place name'),
     e.areaNames.length > 0 && counted(e.areaNames.length, 'area name'),
+    e.addedPlaces.length > 0 && counted(e.addedPlaces.length, 'added place'),
     e.home && 'your home city',
     ...countDays(e).map(({ what, count }) => count > 0 && counted(count, what)),
   ].filter(t => typeof t === 'string'))
 }
 
-/** What a backup knows nothing about, because it is older than moods or chosen trip days are. That it has none takes none away. */
+/** What a backup knows nothing about, because it is older than moods, chosen trip days or added places are. That it has none takes none away. */
 export const unknownTo = ({ version }: Backup, here: Entries): Entries => ({
   ...noEntries(),
   dayNotes: version < MOODS_SINCE ? here.dayNotes.filter(d => d.mood).map(({ day, mood }) => ({ day, mood })) : [],
   // The name of a trip moves when its first day is taken out, so it stays with the day that it moved to.
   tripDays: version < TRIP_DAYS_SINCE ? here.tripDays.filter(d => d.part).map(({ day, part, name }) => ({ day, part, ...(name && part !== 'none' ? { name } : {}) })) : [],
+  addedPlaces: version < ADDED_SINCE ? here.addedPlaces : [],
 })
 
 /** The backup as a file. Plain JSON, so it can be read and checked in any text app. */
@@ -110,6 +116,7 @@ export function toBackupText(e: Entries, savedAt: string) {
     areas: e.areaNames,
     days: e.dayNotes,
     trips: e.tripDays,
+    added: e.addedPlaces,
   }
   return `${JSON.stringify(backup, null, 1)}\n`
 }
@@ -135,6 +142,15 @@ function readDay(v: unknown): DayNote | undefined {
 
 const readTrip = (v: unknown): TripDay | undefined =>
   isObject(v) && isDay(v.day) ? dayWith<TripDay>(v.day, { name: isText(v.name, NAME_LENGTH) ? v.name.trim() : undefined, part: oneOf(TRIP_PARTS, v.part) }) : undefined
+
+/** A time of a day such as 09:30. Written like this, times can be compared as they are. */
+export const isClock = (v: unknown): v is string => typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v)
+
+function readAdded(v: unknown): AddedPlace | undefined {
+  if (!isObject(v) || !isPosition(v) || !isText(v.id, 40) || !isDay(v.day) || !isClock(v.from)) return undefined
+  // Without a time to leave that makes sense, the arrival still counts.
+  return { id: v.id, day: v.day, lat: v.lat as number, lon: v.lon as number, from: v.from, ...(isClock(v.to) && v.to > v.from ? { to: v.to } : {}) }
+}
 
 /** Reads a backup. What cannot be read is counted and reported, never dropped without a word. */
 export function parseBackup(text: string): { backup?: Backup; problems: string[] } {
@@ -166,6 +182,7 @@ export function parseBackup(text: string): { backup?: Backup; problems: string[]
     areaNames: all(raw.areas, v => readName(v, false)),
     dayNotes: all(raw.days, readDay),
     tripDays: all(raw.trips, readTrip),
+    addedPlaces: all(raw.added, readAdded),
     // Backups from 23 and 24 December 2026 can also have `hidden`, for an option that is gone. It is left alone.
   }
   return { backup, problems: skipped ? [`${counted(skipped, 'entry', 'entries')} could not be read and ${skipped === 1 ? 'was' : 'were'} skipped.`] : [] }

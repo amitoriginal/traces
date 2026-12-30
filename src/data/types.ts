@@ -10,7 +10,8 @@ export interface DayRecord {
   inProgress?: true
 }
 
-export type PointSource = 'log' | 'photo' | 'track'
+/** `added` is a place that the person added to a day by hand. */
+export type PointSource = 'log' | 'photo' | 'track' | 'added'
 
 export interface PlacePoint {
   /** Unique per moment and position, so loading the same file twice adds nothing. */
@@ -27,6 +28,8 @@ export interface PlacePoint {
   song?: string
   /** What happened, in the words another shortcut handed on, such as "sleep" or "Car connected". */
   event?: string
+  /** For a place that was added by hand: what the person entered. */
+  added?: AddedPlace
 }
 
 export interface CalendarEvent {
@@ -112,6 +115,18 @@ export interface TripDay {
   part?: TripPart
 }
 
+/** A place that no file knows, added to a day by hand, with times such as 13:05 by the clock of that place. */
+export interface AddedPlace {
+  /** When it was added. It stays the same when the times are changed. */
+  id: string
+  day: DayKey
+  lat: number
+  lon: number
+  from: string
+  /** When they left. Without it, only the arrival is known. */
+  to?: string
+}
+
 /** Everything the person entered in the app, as opposed to what came from files. */
 export interface Entries {
   home?: { lat: number; lon: number }
@@ -119,6 +134,7 @@ export interface Entries {
   spotNames: AreaName[]
   dayNotes: DayNote[]
   tripDays: TripDay[]
+  addedPlaces: AddedPlace[]
 }
 
 /** The entries as saved in a backup file, and when that was. */

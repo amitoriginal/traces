@@ -1,5 +1,5 @@
-import { addDays, DAY_MINUTES, minutesOf } from '../data/dates'
-import type { CalendarEvent, Dataset, DayKey, DayRecord, PlacePoint, ScreenRecord } from '../data/types'
+import { addDays, DAY_MINUTES, minutesAt, minutesOf } from '../data/dates'
+import type { AddedPlace, CalendarEvent, Dataset, DayKey, DayRecord, PlacePoint, ScreenRecord } from '../data/types'
 import { distanceKm } from '../data/parse'
 import { counted, formatDuration } from '../ui/format'
 import { momentsOf } from './moments'
@@ -19,6 +19,8 @@ export interface Stop {
   lon: number
   from: number
   to: number
+  /** What the person entered, for a place that they added by hand. */
+  added?: AddedPlace
 }
 
 export type EntryKind = 'moment' | 'stop' | 'event' | 'photos' | 'screen'
@@ -33,6 +35,7 @@ export interface Entry {
   detail?: string
   spot?: Spot
   at?: { lat: number; lon: number }
+  added?: AddedPlace
   /** For a stretch of hours on screen: each of its busy hours. */
   hours?: Entry[]
 }
@@ -103,33 +106,44 @@ function joinHours(entries: Entry[], records: ScreenRecord[]) {
 
 /** Everything known about one day, put in order. */
 export function tellDay(data: DaySource, day: DayKey, spots: Map<string, Spot>, spotOf: Map<string, string>): DayStory {
-  const points = data.points.filter(p => p.day === day).map(p => ({ ...p, minute: minuteOf(p), spot: spots.get(spotOf.get(p.key)!)! })).sort((a, b) => a.minute - b.minute)
+  const points = data.points.filter(p => p.day === day).map(p => ({ ...p, minute: minuteOf(p), spot: spots.get(spotOf.get(p.key)!)! }))
+    .sort((a, b) => a.minute - b.minute)
   const screen = data.screen.filter(r => r.date === day).sort((a, b) => b.seconds - a.seconds)
   const dayEvents = data.events.filter(e => e.day <= day && day <= lastDayOf(e))
   const events = dayEvents.filter(e => !e.allDay).map(e => eventTimes(e, day)).sort((a, b) => a.from - b.from)
   const entries: Entry[] = []
 
-  // Two saves at one place mean that the time between them was spent there, unless a photo says otherwise.
+  // Two saves at one place mean that the time between them was spent there, unless a photo or they themselves say otherwise.
   const stops: Stop[] = []
+  const stays = points.filter(p => p.added).map(({ spot, added }) => ({ spot, from: minutesAt(added!.from), to: minutesAt(added!.to ?? added!.from) }))
   let left = false
   for (const p of points) {
     const last = stops.at(-1)
+    if (p.added) {
+      // It is a stay of its own, with the times that the person gave. Its second point says when they left.
+      const { from, to = from } = p.added
+      left = p.minute > minutesAt(from)
+      if (!left) stops.push({ spot: p.spot, lat: p.lat, lon: p.lon, from: p.minute, to: minutesAt(to), added: p.added })
+      continue
+    }
     if (p.source === 'photo') {
       if (last && distanceKm(last.lat, last.lon, p.lat, p.lon) > ELSEWHERE_KM) left = true
       continue
     }
-    if (last && last.spot.id === p.spot.id && !left) last.to = p.minute
+    // During such a stay, a save there says nothing new.
+    if (stays.some(s => s.spot.id === p.spot.id && s.from <= p.minute && p.minute <= s.to)) continue
+    if (last && last.spot.id === p.spot.id && !left) last.to = Math.max(last.to, p.minute)
     else stops.push({ spot: p.spot, lat: p.lat, lon: p.lon, from: p.minute, to: p.minute })
     left = false
   }
   stops.forEach((s, i) => {
-    const here = points.filter(p => p.source !== 'photo' && p.minute >= s.from && p.minute <= s.to)
+    const here = points.filter(p => p.source !== 'photo' && p.spot.id === s.spot.id && p.minute >= s.from && p.minute <= s.to)
     const weather = here.find(p => p.weather)?.weather
     const song = here.find(p => p.song)?.song
     const battery = here.find(p => p.battery)?.battery
     entries.push({
       id: `stop-${i}`, kind: 'stop', minute: s.from, until: s.to > s.from ? s.to : undefined,
-      title: s.spot.name, spot: s.spot, at: { lat: s.lat, lon: s.lon },
+      title: s.spot.name, spot: s.spot, at: { lat: s.lat, lon: s.lon }, ...(s.added ? { added: s.added } : {}),
       detail: [weather, song && `Playing ${song}`, battery && `Battery ${battery.replace(/%$/, '')}%`].filter(Boolean).join(' · ') || undefined,
     })
   })

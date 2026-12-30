@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
 import Dexie from 'dexie'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { backupSaved, chooseHome, db, deleteEverything, loadFiles, nameSpot, nameTrip, readEntries, readHome, readLoaded, readNotes, readSkipped, setMood, setTripDays, skipPlace, writeNote } from '../src/data/db'
+import { backupSaved, chooseHome, db, deleteEverything, loadFiles, nameSpot, nameTrip, readEntries, readHome, readLoaded, readNotes, readSkipped, readStored, removeAddedPlace, saveAddedPlace, setMood, setTripDays, skipPlace, writeNote } from '../src/data/db'
 import { READER } from '../src/data/parse'
 import { formatDay } from '../src/data/dates'
 import { countEntries, noEntries, toBackupText } from '../src/data/entries'
@@ -230,6 +230,76 @@ describe('names and notes', () => {
     expect((await readEntries()).tripDays.find(d => d.part === 'first')).toEqual({ day: '2026-11-12', name: 'Vienna', part: 'first' })
   })
 
+  it('keep the added places beside a backup from before there were any, and give one a name along with it', async () => {
+    const later = (hours: number) => new Date(Date.now() + hours * 3_600_000).toISOString()
+    const cafe = { id: 'one', day: '2026-12-16', lat: 38.73, lon: -9.13, from: '13:00' }
+    await saveAddedPlace(cafe, 'Café Lena')
+    await saveAddedPlace({ ...cafe, id: 'two', from: '18:00' })
+    // The same one again changes it.
+    await saveAddedPlace({ ...cafe, to: '14:30' })
+    expect((await readEntries()).addedPlaces).toEqual([{ ...cafe, to: '14:30' }, { ...cafe, id: 'two', from: '18:00' }])
+    expect((await readEntries()).spotNames.map(s => s.name)).toEqual(['Café Lena'])
+    await removeAddedPlace('two')
+    await backupSaved(new Date().toISOString())
+    const old = file('backup.json', JSON.stringify({ backup: 'Traces', version: 3, savedAt: later(1), days: [{ day: '2026-12-16', note: 'Coffee' }] }))
+    expect((await loadFiles([old])).backup).toMatchObject({ used: true, joined: true })
+    expect(await readEntries()).toEqual({ ...noEntries(), dayNotes: [{ day: '2026-12-16', note: 'Coffee' }], addedPlaces: [{ ...cafe, to: '14:30' }] })
+    await backupSaved(later(2))
+    // In a backup that can have them, none means that they were removed.
+    await loadFiles([file('backup.json', toBackupText(noEntries(), later(3)))])
+    expect(await readEntries()).toEqual(noEntries())
+  })
+
+  it('are newer than the backup as soon as a place was added, changed or removed', async () => {
+    const isNewer = async () => {
+      const { changedAt, backupAt } = await readStored()
+      return Boolean(changedAt && backupAt && changedAt > backupAt)
+    }
+    const cafe = { id: 'one', day: '2026-12-16', lat: 38.73, lon: -9.13, from: '13:00' }
+    for (const change of [() => saveAddedPlace(cafe), () => saveAddedPlace({ ...cafe, from: '14:00' }), () => removeAddedPlace('one')]) {
+      await backupSaved(new Date(Date.now() - 1000).toISOString())
+      await db.meta.delete('entriesChangedAt')
+      await change()
+      expect(await isNewer()).toBe(true)
+    }
+  })
+
+  it('take the name of an added place away with it, unless something else is there', async () => {
+    const cafe = { id: 'one', day: '2026-12-16', lat: 38.73, lon: -9.13, from: '13:00' }
+    const names = async () => (await readEntries()).spotNames.map(s => s.name)
+    await saveAddedPlace(cafe, 'Café Lena')
+    await saveAddedPlace({ ...cafe, id: 'two', lat: 38.7305 })
+    await removeAddedPlace('one')
+    // The second one is 55 meters away, so it goes by the same name.
+    expect(await names()).toEqual(['Café Lena'])
+    await removeAddedPlace('two')
+    expect(await names()).toEqual(['Café Lena'])
+    await saveAddedPlace(cafe)
+    await removeAddedPlace('one')
+    expect(await names()).toEqual([])
+    // A shortcut saved something there, so the place stays without the one that was added.
+    await loadFiles([file('places-2026-12.txt', '2026-12-17T10:00:00Z | 38.73050 | -9.13000 | Lisbon')])
+    await saveAddedPlace(cafe, 'Café Lena')
+    await removeAddedPlace('one')
+    expect(await names()).toEqual(['Café Lena'])
+    // Nothing happens to one that is gone already.
+    await removeAddedPlace('one')
+    expect(await names()).toEqual(['Café Lena'])
+  })
+
+  it('leave every other name alone when a new place gets one', async () => {
+    // Both names stand within 200 meters of the new place, but it belongs to neither of them.
+    const [home, gym] = [{ id: 'h', lat: 38.7300, lon: -9.13 }, { id: 'g', lat: 38.7330, lon: -9.13 }]
+    await nameSpot(home, 'Home', 'home')
+    await nameSpot(gym, 'Gym')
+    await saveAddedPlace({ id: 'one', day: '2026-12-16', lat: 38.7315, lon: -9.13, from: '13:00' }, 'Rowing club')
+    expect((await readEntries()).spotNames.map(s => [s.name, s.kind]).sort()).toEqual([['Gym', undefined], ['Home', 'home'], ['Rowing club', undefined]])
+    // A place that is known already is renamed as everywhere else.
+    await saveAddedPlace({ id: 'two', day: '2026-12-16', lat: 38.7330, lon: -9.13, from: '15:00' }, 'Boxing', gym)
+    expect((await readEntries()).spotNames.map(s => s.id)).not.toContain('two')
+    expect((await readEntries()).spotNames.find(s => s.id === 'g')?.name).toBe('Boxing')
+  })
+
   it('say nothing about a backup that is already in place', async () => {
     expect((await loadFiles([backup('backup.json', '2026-12-16T21:00:00Z', 'Moved in.')])).backup?.used).toBe(true)
     expect((await loadFiles([backup('backup.json', '2026-12-16T21:00:00Z', 'Moved in.')])).backup).toBeUndefined()
@@ -339,5 +409,5 @@ it('keeps everything else when the table of hidden days goes, which the version 
   expect(await storedScreen()).toEqual(hours)
   expect(await db.days.toArray()).toEqual([{ date: '2026-12-16', steps: 5321 }])
   expect(await Promise.all([db.points.count(), db.files.count()])).toEqual([1, 1])
-  expect(await readEntries()).toEqual({ areaNames: [], spotNames: [{ id: 'office', lat: 38.72, lon: -9.14, name: 'Office', kind: 'work' }], dayNotes: [{ day: '2026-12-16', note: 'A walk' }], tripDays: [{ day: '2026-12-16', name: 'With Lena' }] })
+  expect(await readEntries()).toEqual({ ...noEntries(), spotNames: [{ id: 'office', lat: 38.72, lon: -9.14, name: 'Office', kind: 'work' }], dayNotes: [{ day: '2026-12-16', note: 'A walk' }], tripDays: [{ day: '2026-12-16', name: 'With Lena' }] })
 })

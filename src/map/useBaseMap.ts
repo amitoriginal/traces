@@ -1,4 +1,4 @@
-import type { FeatureCollection } from 'geojson'
+import type { Feature, FeatureCollection } from 'geojson'
 import { addProtocol, AttributionControl, LngLat, LngLatBounds, Map as MapView, ScaleControl, setWorkerUrl, type GeoJSONSource, type LayerSpecification, type MapOptions, type StyleSpecification } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
@@ -49,6 +49,8 @@ addProtocol(VIA_PAGE, async ({ url, type }, { signal }) => {
 })
 
 export interface Position { lat: number; lon: number }
+
+export const collection = (features: Feature[]): FeatureCollection => ({ type: 'FeatureCollection', features })
 
 let world: Promise<FeatureCollection> | undefined
 
@@ -373,6 +375,9 @@ export function useBaseMap(places: Position[], { closest, scrollable = false, le
   }
 }
 
+/** A page that closes takes the size of its map away first. The map reports that as a move, but without a size it shows no place at all. */
+export const hasSize = (view: MapView) => view.getContainer().clientHeight > 0
+
 /** Puts features on the map, or replaces them when they are already there. */
 export function draw(view: MapView, id: string, data: FeatureCollection, layers: Omit<LayerSpecification, 'id' | 'source'>[]) {
   // Without its graphics, the map has no style or an unfinished one. Adding to it would start an empty one, or throw. The glass
@@ -386,3 +391,9 @@ export function draw(view: MapView, id: string, data: FeatureCollection, layers:
   view.addSource(id, { type: 'geojson', data })
   layers.forEach((layer, i) => view.addLayer({ ...layer, id: `${id}-${i}`, source: id } as LayerSpecification, view.getLayer(BEND) && BEND))
 }
+
+/** A dot for each photo. */
+export const drawPhotos = (view: MapView, theme: Theme, photos: Position[]) =>
+  draw(view, 'photos', collection(photos.map(({ lat, lon }): Feature => ({ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: [lon, lat] } }))), [
+    { type: 'circle', paint: { 'circle-color': theme.photos, 'circle-radius': 6, 'circle-stroke-color': theme.surface, 'circle-stroke-width': 2 } } as never,
+  ])

@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { addDays, isWeekend } from '../src/data/dates'
+import { noEntries } from '../src/data/entries'
 import { parsePlaces } from '../src/data/parse'
 import type { Dataset, DayKey } from '../src/data/types'
 import { buildModel } from '../src/model'
 import { change, changeOf, period, photoSeries, yearBefore, yearOfWeeksBefore, type DayValue } from '../src/stats/daily'
 import { onThisDay, sameDateIn } from '../src/stats/onThisDay'
 
-const dataset = (part: Partial<Dataset>): Dataset => ({ isSample: false, days: [], points: [], screen: [], events: [], areaNames: [], spotNames: [], dayNotes: [], tripDays: [], ...part })
+const dataset = (part: Partial<Dataset>): Dataset => ({ isSample: false, days: [], points: [], screen: [], events: [], ...noEntries(), ...part })
 const run = <T>(from: DayKey, count: number, make: (day: DayKey, i: number) => T): T[] => Array.from({ length: count }, (_, i) => make(addDays(from, i), i))
 
 const VIENNA = '48.2082 | 16.3738 | Vienna'

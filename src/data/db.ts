@@ -6,7 +6,7 @@ import { addDays, daysFrom, formatDay } from './dates'
 import { mergeDays, mergeEvents, mergePhotos } from './merge'
 import { distanceKm, fileKind, parseFile, READER } from './parse'
 import { countEntries, dayWith, describeEntries, joinNotes, noteWithMark, unknownTo } from './entries'
-import type { AreaName, Backup, CalendarEvent, Dataset, DayKey, DayNote, DayRecord, Entries, FileNote, Mood, PlaceKind, PlacePoint, ScreenRecord, TripDay } from './types'
+import type { AddedPlace, AreaName, Backup, CalendarEvent, Dataset, DayKey, DayNote, DayRecord, Entries, FileNote, Mood, PlaceKind, PlacePoint, ScreenRecord, TripDay } from './types'
 
 const MAX_FILE_BYTES = 40_000_000
 /** So many files are read at the same time. One after the other, a large folder takes about four times as long. */
@@ -31,6 +31,7 @@ class TracesDb extends Dexie {
   dayNotes!: Table<DayNote, string>
   /** What was said about the days of trips. The name is from when that was only what they are called. */
   tripNames!: Table<TripDay, string>
+  addedPlaces!: Table<AddedPlace, string>
   meta!: Table<{ key: string; value: string }, string>
 
   constructor() {
@@ -64,6 +65,7 @@ class TracesDb extends Dexie {
       const marked = await notes.filter(d => d.mark !== undefined).toArray()
       await notes.bulkPut(marked.flatMap(({ day, note, mood, mark }) => dayWith<DayNote>(day, { note: noteWithMark(note, mark), mood }) ?? []))
     })
+    this.version(9).stores({ addedPlaces: 'id' })
   }
 }
 
@@ -264,7 +266,7 @@ export async function loadFiles(files: ReadableFile[], { again = false, whole = 
 }
 
 /** The tables that hold what the person entered, as opposed to what came from files. */
-const ENTRY_TABLES = () => [db.areaNames, db.spotNames, db.dayNotes, db.tripNames]
+const ENTRY_TABLES = () => [db.areaNames, db.spotNames, db.dayNotes, db.tripNames, db.addedPlaces]
 
 /**
  * Remembers when the entries last changed, so an older backup never undoes a newer change. Always later than the last backup,
@@ -293,7 +295,7 @@ export const nameArea = (area: Position, name: string) => rename(db.areaNames, A
 export const nameSpot = (spot: Position & Pick<Spot, 'pieces'>, name: string, kind?: PlaceKind) => rename(db.spotNames, SPOT_KM, spot.pieces ?? [spot], name, kind)
 
 /** Takes places apart that share a name but are not the same. The one with the most saves keeps it, and the others have none. */
-export const separateSpot = ({ pieces = [], name, kind }: Spot) => rename(db.spotNames, SPOT_KM, pieces, name, kind, pieces.slice(0, 1))
+export const separateSpot = ({ pieces = [], name, picked }: Spot) => rename(db.spotNames, SPOT_KM, pieces, name, picked, pieces.slice(0, 1))
 
 /** Remembers which city is home. */
 export const chooseHome = ({ lat, lon }: { lat: number; lon: number }) =>
@@ -328,6 +330,30 @@ export const nameTrip = ({ from, to }: { from: string; to: string }, name: strin
 
 /** Gives a trip other days, as `changeTrip` in `trips.ts` worked them out. */
 export const setTripDays = (changes: Map<DayKey, Partial<TripDay>>) => changeDays(db.tripNames, changes)
+
+/**
+ * Adds a place to a day by hand, or changes one that has the same `id`. A place without a name can get one along with it.
+ * `known` is the place that it counts as. Without one, it is new, and no name nearby is about it.
+ */
+export const saveAddedPlace = (place: AddedPlace, name = '', known?: Position & Pick<Spot, 'pieces'>) =>
+  db.transaction('rw', db.addedPlaces, db.spotNames, db.meta, async () => {
+    await db.addedPlaces.put(place)
+    if (name) await (known ? nameSpot(known, name) : db.spotNames.put({ id: place.id, lat: place.lat, lon: place.lon, name }))
+    await touch()
+  })
+
+/** Removes one, and the name that was given at its spot, unless something else is known there. */
+export const removeAddedPlace = (id: string) =>
+  db.transaction('rw', db.addedPlaces, db.spotNames, db.points, db.meta, async () => {
+    const place = await db.addedPlaces.get(id)
+    if (!place) return
+    await db.addedPlaces.delete(id)
+    const isThere = ({ lat, lon }: { lat: number; lon: number }) => distanceKm(lat, lon, place.lat, place.lon) <= SPOT_KM
+    if (!await db.addedPlaces.filter(isThere).first() && !await db.points.filter(isThere).first()) {
+      await db.spotNames.filter(({ lat, lon }) => lat === place.lat && lon === place.lon).delete()
+    }
+    await touch()
+  })
 
 /**
  * The places that someone chose not to name, so nobody asks about them again. That is no entry of theirs and needs no
@@ -373,10 +399,10 @@ export async function readLoaded(): Promise<Omit<Dataset, 'isSample' | keyof Ent
   return { days, points, screen: screenDays.flatMap(({ date, apps }) => apps.map(app => ({ date, ...app }))), events, savedAt: saved?.value }
 }
 
-/** What the person entered about places and trips. It decides what they are called, and what counts as a trip. */
+/** What the person entered about places and trips: what they are called, what counts as a trip, and places of their own. */
 export async function readNames(): Promise<Omit<Entries, 'dayNotes'>> {
-  const [areaNames, spotNames, tripDays, home] = await Promise.all([db.areaNames.toArray(), db.spotNames.toArray(), db.tripNames.toArray(), readHome()])
-  return { areaNames, spotNames, tripDays, ...(home ? { home } : {}) }
+  const [areaNames, spotNames, tripDays, addedPlaces, home] = await Promise.all([db.areaNames.toArray(), db.spotNames.toArray(), db.tripNames.toArray(), db.addedPlaces.toArray(), readHome()])
+  return { areaNames, spotNames, tripDays, addedPlaces, ...(home ? { home } : {}) }
 }
 
 /** What the person wrote about days. */
@@ -403,13 +429,14 @@ function join(first: Entries, second: Entries): Entries {
   return {
     areaNames: names(AREA_KM, first.areaNames, second.areaNames), spotNames: names(SPOT_KM, first.spotNames, second.spotNames),
     dayNotes, tripDays: byDay(first.tripDays, second.tripDays), ...(home ? { home } : {}),
+    addedPlaces: [...new Map([...first.addedPlaces, ...second.addedPlaces].map(p => [p.id, p])).values()],
   }
 }
 
 /** Puts the entries of a backup in place of the ones on this device. It counts as a backup that is already saved. */
-async function restore({ areaNames, spotNames, dayNotes, tripDays, home }: Entries, savedAt: string) {
+async function restore({ areaNames, spotNames, dayNotes, tripDays, addedPlaces, home }: Entries, savedAt: string) {
   await Promise.all(ENTRY_TABLES().map(t => t.clear()))
-  await Promise.all([db.areaNames.bulkPut(areaNames), db.spotNames.bulkPut(spotNames), db.dayNotes.bulkPut(dayNotes), db.tripNames.bulkPut(tripDays)])
+  await Promise.all([db.areaNames.bulkPut(areaNames), db.spotNames.bulkPut(spotNames), db.dayNotes.bulkPut(dayNotes), db.tripNames.bulkPut(tripDays), db.addedPlaces.bulkPut(addedPlaces)])
   if (home) await db.meta.put({ key: 'home', value: `${home.lat},${home.lon}` })
   else await db.meta.delete('home')
   await db.meta.bulkPut([{ key: 'entriesChangedAt', value: savedAt }, { key: 'backupSavedAt', value: savedAt }])

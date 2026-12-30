@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react'
-import { daysOfMonth, formatDay, monthsOf, weekday, weekdayNames } from '../data/dates'
+import { daysFrom, daysOfMonth, formatDay, monthsOf, weekday, weekdayNames } from '../data/dates'
 import type { DayKey } from '../data/types'
 import { useCloseOutside } from './closeOutside'
 import { Arrow, Select } from './parts'
@@ -21,12 +21,13 @@ export const MonthGrid = ({ month, children }: { month: string; children: (day: 
 }
 
 /**
- * One month at a time, where only days that have something can be chosen, and those that are not loaded yet. It replaces the phone's own date control, which
- * did not work on an iPhone and cannot show which days have something to see.
+ * One month at a time, from the first day with something to the last one. Days with nothing are gray, but they can be chosen
+ * too, to add a place or a note. It replaces the phone's own date control, which cannot show which days have something.
  */
 export function Calendar({ day, days, withMap, onPick, onClose }: { day: DayKey; days: DayKey[]; withMap: Set<DayKey>; onPick: (day: DayKey) => void; onClose: (byKey: boolean) => void }) {
   const [month, setMonth] = useState(day.slice(0, 7))
-  const months = useMemo(() => monthsOf(days), [days])
+  const [first, last] = [days[0]!, days.at(-1)!]
+  const months = useMemo(() => monthsOf(daysFrom(first, last)), [first, last])
   const hasData = useMemo(() => new Set(days), [days])
   const today = useToday()
   const at = months.indexOf(month)
@@ -46,10 +47,10 @@ export function Calendar({ day, days, withMap, onPick, onClose }: { day: DayKey;
         {(d, number) => (
           <button
             key={d}
-            className={d === today ? 'today' : undefined}
-            aria-label={`${formatDay(d, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}${withMap.has(d) ? ', with a map' : ''}`}
+            className={d === today ? 'today' : hasData.has(d) ? undefined : 'nothing'}
+            aria-label={`${formatDay(d, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}${withMap.has(d) ? ', with a map' : hasData.has(d) || d < first || d > last ? '' : ', nothing saved'}`}
             aria-pressed={d === day}
-            disabled={!hasData.has(d)}
+            disabled={d < first || d > last}
             onClick={() => onPick(d)}
           >
             {number}
@@ -57,7 +58,7 @@ export function Calendar({ day, days, withMap, onPick, onClose }: { day: DayKey;
           </button>
         )}
       </MonthGrid>
-      <p className="card-note">Days with a dot have a map.</p>
+      <p className="card-note">Days with a dot have a map. Gray days have nothing yet.</p>
     </section>
   )
 }

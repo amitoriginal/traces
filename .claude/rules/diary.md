@@ -57,6 +57,8 @@ day different* and *On this day*.
 - `tests/review4.test.ts` to `tests/review6.test.ts` hold what independent reviews found here. Each test fails without its
   fix. `tests/limits.test.ts` holds the limits below which a star says nothing, and `tests/madeUp.ts` the made-up person.
 - A test that passes says little until it fails with the code broken on purpose. Break the line and look.
+- What a place is comes from `kind` of a spot in `findSpots`, never from the stored names: there a kind can be missing that the name says.
+  Whatever saves a name or a kind takes `picked` instead, or a kind that only the name said would outlive it.
 - The days at a place must be the ones the Map counts. `tests/diary.test.ts` compares the two for every place of the sample.
 - Everything that leads into the diary goes through `showTrip`, `showPlace` or `onOpen` in `src/App.tsx`, so a swipe leads
   back. A tap on the open Diary tab leaves a trip or a place first, and goes to the top after that.
@@ -65,7 +67,8 @@ day different* and *On this day*.
   bar with its numbers. Diary, trips, the days at a place and the Map all use them. The colors stand in `:root` as `--mood-…`, and
   `tests/rules.test.ts` watches their contrast. No screen writes a mood's name, and the Notes card not even the word Mood, so a `Face`
   that nothing around it names gets `named`, for screen readers.
-- **`daysWithData` are the days that a file or the person knows, and `openDays` the ones that can be opened,** which go on up to today.
+- **`daysWithData` are the days that a file or the person knows, and `openDays` the ones that the arrows lead to,** which go on up to today.
+  The calendar opens the days in between as well, to add a place there.
   `lastLoaded` is the newest day of the files, so a day after it can say that its files are missing.
 - A day stays short: a line with its areas, one with its named places and numbers, and the note cut to a few lines. Of many names only four are
   listed, and the rest is counted.

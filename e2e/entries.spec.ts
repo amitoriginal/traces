@@ -36,6 +36,42 @@ test('a place that is only called by its kind has no name any more once the kind
   await expect(page.locator('.story h3').filter({ hasText: before }).first()).toBeVisible()
 })
 
+test('a place called Home is one, without picking its kind', async ({ app, page }) => {
+  await app.tab('Day')
+  await page.locator('.story').getByRole('button', { name: 'Name this place' }).first().tap()
+  const form = page.locator('.name-form').filter({ has: page.getByLabel('Kind of place') })
+  const kind = form.getByLabel('Kind of place')
+  await expect(kind).toHaveValue('')
+  await form.getByLabel('Name', { exact: true }).fill('home')
+  await expect(kind).toHaveValue('home')
+  // None would change nothing here, so it isn't offered.
+  await expect(kind.getByRole('option')).toHaveText(['Home', 'Work', 'Family', 'Friends', 'Sport'])
+  await form.getByRole('button', { name: 'Save' }).tap()
+  await expect(form).toHaveCount(0)
+  await page.reload()
+  const row = page.locator('.story li').filter({ has: page.locator('h3', { hasText: /^home$/ }) }).first()
+  await row.getByRole('button', { name: 'Rename' }).tap()
+  await expect(kind).toHaveValue('home')
+  // The kind that the old name said is gone with it.
+  await form.getByLabel('Name', { exact: true }).fill('Work')
+  await expect(kind).toHaveValue('work')
+  await form.getByLabel('Name', { exact: true }).fill('Café Süd')
+  await expect(kind).toHaveValue('')
+  await form.getByRole('button', { name: 'Save' }).tap()
+  await expect(form).toHaveCount(0)
+  const renamed = page.locator('.story li').filter({ has: page.locator('h3', { hasText: 'Café Süd' }) }).first()
+  await expect(renamed).not.toContainText('Home')
+  // A picked kind wins over what the name says, and the typed name stays. A second tap on Save in the same spot has to wait.
+  await page.waitForTimeout(400)
+  await renamed.getByRole('button', { name: 'Rename' }).tap()
+  await form.getByLabel('Name', { exact: true }).fill('Home')
+  await kind.selectOption('family')
+  await expect(form.getByLabel('Name', { exact: true })).toHaveValue('Home')
+  await form.getByRole('button', { name: 'Save' }).tap()
+  await expect(form).toHaveCount(0)
+  await expect(page.locator('.story li').filter({ has: page.locator('h3', { hasText: /^Home$/ }) }).first()).toContainText('Family')
+})
+
 test('in the row of places, a name that was tapped wins over one that was only typed', async ({ app, page }) => {
   await app.tab('Map')
   await app.row('Places without a name').tap()

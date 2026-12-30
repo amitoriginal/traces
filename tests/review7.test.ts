@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { deleteEverything, loadFiles, readStored, skipPlace, writeNote } from '../src/data/db'
-import { toBackupText } from '../src/data/entries'
+import { noEntries, toBackupText } from '../src/data/entries'
 import { lastVisit } from '../src/stats/mapData'
 
 // What an independent review found in the short Data tab and in the list below the Map, on 24 December 2026.
@@ -30,7 +30,7 @@ describe('what the question before deleting knows', () => {
   })
 
   it('doesn\'t mind a file without anything in it, nor a backup, whose entries are all here', async () => {
-    const backup = file('backup.json', toBackupText({ areaNames: [], spotNames: [], dayNotes: [{ day: '2026-12-14', note: 'A walk' }], tripDays: [] }, '2026-12-14T20:00:00Z'))
+    const backup = file('backup.json', toBackupText({ ...noEntries(), dayNotes: [{ day: '2026-12-14', note: 'A walk' }] }, '2026-12-14T20:00:00Z'))
     await load([monday, empty, backup])
     expect((await readStored()).files.map(f => f.found)).toEqual([expect.any(String), 'Nothing', expect.any(String)])
     await load([monday])

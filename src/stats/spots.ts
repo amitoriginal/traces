@@ -1,3 +1,4 @@
+import { kindIn } from '../data/entries'
 import { distanceKm } from '../data/parse'
 import type { AreaName, PlaceKind, PlacePoint } from '../data/types'
 
@@ -17,10 +18,24 @@ export interface Spot {
   lon: number
   name: string
   named: boolean
-  /** What the place is to the person, if they said so when naming it. */
+  /** What the place is to the person: what they picked, or else what its name says. */
   kind?: PlaceKind
+  /** Only what they picked. Forms save this one, or a kind that the name said would stay after the name has changed. */
+  picked?: PlaceKind
   /** Every place that the same name joined here, this one included, the one with the most saves first. */
   pieces?: Position[]
+}
+
+/** Where a pin on the map belongs: the nearest place that it counts as, and the exact position to keep, so it stays with that place. */
+export function placeAtPin(spots: Iterable<Spot>, pin: { lat: number; lon: number }) {
+  let nearest: { spot: Spot; at: Position; km: number } | undefined
+  for (const spot of spots) {
+    for (const at of spot.pieces ?? [spot]) {
+      const km = distanceKm(pin.lat, pin.lon, at.lat, at.lon)
+      if (km <= (nearest?.km ?? SPOT_KM)) nearest = { spot, at, km }
+    }
+  }
+  return nearest
 }
 
 /** So many names fit below a field without pushing the rest away, also with large text. */
@@ -28,13 +43,13 @@ const MOST_NAMES = 4
 
 /**
  * The names the person already gave to other places, each once, the nearest first. Saves can be so far off that one place
- * looks like two, and then the right name is next door. A name comes with the kind of its nearest place.
+ * looks like two, and then the right name is next door. A name comes with the kind that was picked for its nearest place.
  */
 export function namesNear(spots: Map<string, Spot>, { lat, lon, name: own }: Pick<Spot, 'lat' | 'lon' | 'name'>) {
   const names = new Map<string, Pick<Spot, 'name' | 'kind'>>()
   const named = [...spots.values()].filter(s => s.named && s.name.toLowerCase() !== own.toLowerCase())
-  for (const { name, kind } of named.map(s => ({ ...s, km: distanceKm(lat, lon, s.lat, s.lon) })).sort((a, b) => a.km - b.km)) {
-    if (!names.has(name.toLowerCase())) names.set(name.toLowerCase(), { name, kind })
+  for (const { name, picked } of named.map(s => ({ ...s, km: distanceKm(lat, lon, s.lat, s.lon) })).sort((a, b) => a.km - b.km)) {
+    if (!names.has(name.toLowerCase())) names.set(name.toLowerCase(), { name, kind: picked })
   }
   return [...names.values()].slice(0, MOST_NAMES)
 }
@@ -76,15 +91,16 @@ class NearbyIndex<T extends { lat: number; lon: number }> {
 }
 
 /**
- * Groups saves into single places. Each save is compared with places found so far, oldest first. A place whose saves came
- * without a city is called by where it lies, if `nearOf` knows that.
+ * Groups saves into single places. Each save is compared with places found so far, oldest first. Places added by hand come
+ * last, so they never draw saves away from a place that the files know. A place whose saves came without a city is called by
+ * where it lies, if `nearOf` knows that.
  */
 export function findSpots(points: PlacePoint[], names: AreaName[], nearOf?: (spot: Spot, firstSave: string) => string | undefined) {
   type Found = Spot & { cities: Map<string, number>; first: string; saves: number }
   const index = new NearbyIndex<Found>()
   const spots: Found[] = []
   const spotOf = new Map<string, string>()
-  for (const p of points) {
+  for (const p of [...points.filter(p => !p.added), ...points.filter(p => p.added)]) {
     let spot = index.nearest(p.lat, p.lon)
     if (!spot) {
       spot = { id: `${p.lat.toFixed(4)},${p.lon.toFixed(4)}`, lat: p.lat, lon: p.lon, name: '', named: false, cities: new Map(), first: p.key, saves: 0 }
@@ -111,13 +127,18 @@ export function findSpots(points: PlacePoint[], names: AreaName[], nearOf?: (spo
       joined.set(spot.id, twin.id)
       pieces.get(twin.id)!.push(found)
       // Said about one of them, it counts for both.
-      if (!twin.kind && own.kind) twin.kind = own.kind
+      if (!twin.picked && own.kind) twin.picked = own.kind
       continue
     }
     const city = [...cities].sort((a, b) => b[1] - a[1])[0]?.[0]
     const near = name ? undefined : city ? `in ${city}` : nearOf?.(spot, first)
-    finished.set(spot.id, { ...spot, name: name ?? (near ? `Place ${near}` : 'Unnamed place'), named: Boolean(name), ...(own?.kind ? { kind: own.kind } : {}) })
+    finished.set(spot.id, { ...spot, name: name ?? (near ? `Place ${near}` : 'Unnamed place'), named: Boolean(name), ...(own?.kind ? { picked: own.kind } : {}) })
     pieces.set(spot.id, [found])
+  }
+  // Only now, because a kind that was picked for any of the places that share a name counts more than the name.
+  for (const spot of finished.values()) {
+    const kind = spot.picked ?? (spot.named ? kindIn(spot.name) : undefined)
+    if (kind) spot.kind = kind
   }
   for (const [main, all] of pieces) {
     if (all.length > 1) finished.get(main)!.pieces = all.sort((a, b) => b.saves - a.saves).map(({ id, lat, lon }) => ({ id, lat, lon }))

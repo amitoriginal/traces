@@ -19,6 +19,8 @@ export interface WayBack<T> {
   open: (change: () => void, below?: T) => void
   /** Leaves an opened page, like a swipe from the left edge. */
   back: () => void
+  /** Leaves so many pages at once because what they were about is done. No swipe leads into them any more. */
+  close: (pages: number) => void
   /** Goes to a first page, such as a tab. Nothing lies below it, so a swipe over its map leads nowhere by accident. */
   home: (change: () => void) => void
   /** Drops what was shown before, because it is gone. A step back then only closes the page that is open. */
@@ -39,8 +41,8 @@ export function makeWayBack<T>(app: App<T>, browser: Pick<Window, 'history' | 'a
   /** What was shown at each entry when it was left. */
   const left: (T | undefined)[] = []
   let at = numberOf(history.state)
-  /** What the browser was asked for and hasn't done yet: one step back, or the way to the first entry. */
-  let asked: 'back' | 'home' | undefined
+  /** What the browser was asked for and hasn't done yet: a step back, one past all pages that are done, or the way to the first entry. */
+  let asked: 'back' | 'close' | 'home' | undefined
   let timer: number | undefined
   /** Whether Back was tapped a moment ago. */
   let tapped = false
@@ -56,7 +58,7 @@ export function makeWayBack<T>(app: App<T>, browser: Pick<Window, 'history' | 'a
     waiting = []
     for (const open of pages) open()
   }
-  const ask = (what: 'back' | 'home') => {
+  const ask = (what: NonNullable<typeof asked>) => {
     asked = what
     browser.clearTimeout(timer)
     // Never deaf for good, even if the answer doesn't come.
@@ -69,9 +71,17 @@ export function makeWayBack<T>(app: App<T>, browser: Pick<Window, 'history' | 'a
       if (to) return history.go(-to)
       return done()
     }
+    const isOver = asked === 'close'
     done()
+    if (to === at) return
+    // A swipe forward found a page that is done or gone, so it leads nowhere.
+    if (to > at && !left[to]) {
+      ask('back')
+      return history.go(at - to)
+    }
     left[at] = app.now()
     at = to
+    if (isOver) left.length = at + 1
     const place = left[at]
     if (place) app.goTo(place)
     else app.up()
@@ -89,22 +99,24 @@ export function makeWayBack<T>(app: App<T>, browser: Pick<Window, 'history' | 'a
     history.pushState({ at }, '')
     change()
   }
+  const leave = (what: 'back' | 'close', pages: number) => {
+    // The page below has its own Back button at the same place, so a double tap would skip that page.
+    if (asked || tapped) return
+    tapped = true
+    browser.setTimeout(() => { tapped = false }, DOUBLE_TAP)
+    if (at < pages) return app.up()
+    ask(what)
+    history.go(-pages)
+  }
   return {
     open,
-    back: () => {
-      // The page below has its own Back button at the same place, so a double tap would skip that page.
-      if (asked || tapped) return
-      tapped = true
-      browser.setTimeout(() => { tapped = false }, DOUBLE_TAP)
-      if (!at) return app.up()
-      ask('back')
-      history.back()
-    },
+    back: () => leave('back', 1),
+    close: pages => leave('close', pages),
     home: change => {
       // A page that still waits belongs to the tab that is being left.
       waiting = []
       // With a step back still on its way, the rest follows once that is done. Both at once could lead out of the app.
-      const isLeaving = asked === 'back'
+      const isLeaving = Boolean(asked)
       if (at) ask('home')
       if (at && !isLeaving) history.go(-at)
       at = 0
@@ -126,5 +138,5 @@ export function useWayBack<T>(app: App<T>): Omit<WayBack<T>, 'stop'> {
     way.current = made
     return made.stop
   }, [])
-  return useMemo(() => ({ open: (change, below) => way.current!.open(change, below), back: () => way.current!.back(), home: change => way.current!.home(change), forget: () => way.current!.forget() }), [])
+  return useMemo(() => ({ open: (change, below) => way.current!.open(change, below), back: () => way.current!.back(), close: pages => way.current!.close(pages), home: change => way.current!.home(change), forget: () => way.current!.forget() }), [])
 }

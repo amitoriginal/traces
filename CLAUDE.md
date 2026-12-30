@@ -70,7 +70,7 @@ all of these pass there. So push only when the owner asks for it. It runs on the
   route. A value based on few days says so. A pattern is never called a cause.
 - **Plain words on screen.** Simple and professional: short sentences, no jargon and no jokes. A *save* is one entry from a shortcut, a *place* is a
   single spot, and an *area* is about the size of a city. *Names and notes* are everything the person enters in the
-  app: names and kinds of places, notes, moods, trip names, chosen days of trips and the home city.
+  app: names and kinds of places, places added to a day by hand, notes, moods, trip names, chosen days of trips and the home city.
 - **One row of tabs per screen.** Tabs choose what to look at. A setting such as the period is a menu at the top right.
 - **Loading lives in the Data tab only.** The other screens have no Load button.
 - **The Data tab stays short.** It holds what is needed every week. Everything else belongs on one of the five pages behind
@@ -116,6 +116,9 @@ all of these pass there. So push only when the owner asks for it. It runs on the
 - `npm run test:browser` covers what a person does: opening, also without a connection, loading, the way back, names and
   notes, updates, that nothing is sent anywhere else, and on every screen contrast, sizes and what fits, light and dark and with
   double text (`e2e/`). A new screen belongs into `e2e/looks.spec.ts`. Look at screens yourself as well.
+- Before publishing, run all browser checks in Edge (`npx playwright test --project=chrome`). In Safari's engine, run only those for
+  what changed (`--project=safari -g "…"`). All of them take ten minutes on Windows, and GitHub runs them again before it publishes
+  anything. The owner chose that on 30 December 2026.
 - Offline use, updates and the security rule exist only in the built app. Test them on the computer itself, with
   `npm run preview` or any server that serves `dist`. On an iPhone, only the published app has the first two.
 - Check maps in a normal or headless browser such as Edge or Chrome. The Browser pane in the Claude app draws no

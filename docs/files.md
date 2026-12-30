@@ -205,18 +205,21 @@ Written by the app itself, not by a shortcut. **Save a backup**, under Names and
 Files puts it in the Traces folder. It holds everything the person entered: the home city, names and kinds of places
 (`home`, `work`, `family`, `friends` or `sport`), names of areas, notes, moods (`great`, `good`, `okay`, `low` or `bad`)
 and trip names, each kept with one day of its trip. For a trip whose first or last day was chosen, each day says what it is
-(`part`): the `first` one, a `later` one, or `none` for a day that was taken out.
+(`part`): the `first` one, a `later` one, or `none` for a day that was taken out. `added` are the places that the person
+added to a day by hand, with the time they arrived (`from`) and, if they know it, the time they left (`to`), both by the
+clock of that place. Between the two, the person was there, whatever was saved elsewhere.
 
 ```json backup.json
 {
  "backup": "Traces",
- "version": 3,
+ "version": 4,
  "savedAt": "2026-12-16T21:00:00.000Z",
  "home": { "lat": 52.3672, "lon": 4.9046 },
  "places": [{ "id": "52.3672,4.9046", "lat": 52.3672, "lon": 4.9046, "name": "Canal flat", "kind": "home" }],
  "areas": [],
  "days": [{ "day": "2026-12-10", "note": "Ice skating after work.", "mood": "great" }, { "day": "2026-12-11", "mood": "low" }],
- "trips": [{ "day": "2026-12-05", "name": "Berlin, a long weekend", "part": "first" }, { "day": "2026-12-06", "part": "later" }]
+ "trips": [{ "day": "2026-12-05", "name": "Berlin, a long weekend", "part": "first" }, { "day": "2026-12-06", "part": "later" }],
+ "added": [{ "id": "2026-12-16T20:15:00.000Z", "day": "2026-12-14", "lat": 52.3731, "lon": 4.8926, "from": "19:30", "to": "21:00" }]
 }
 ```
 
@@ -231,6 +234,6 @@ and trip names, each kept with one day of its trip. For a trip whose first or la
   of the day's note, unless the note begins with it or would become longer than 500 letters.
 - An entry that can't be read is counted and reported, and the rest is still used. A backup from a newer version of the
   app is not used at all. The app asks for an update then, and reads the backup once it has it.
-- **Version 3 can have chosen days of trips, and version 2 moods.** An older one can't have them, so it never takes away the
+- **Version 4 can have added places, version 3 chosen days of trips, and version 2 moods.** An older one can't have them, so it never takes away the
   ones in the app. Version 1 is from before 29 December 2026.
 - Backups saved before 21 December 2026 say `"backup": "My Dashboard"`, the app's old name. They still load.

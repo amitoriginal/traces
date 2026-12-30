@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { addDays, formatDay, startOfDay, toDayKey } from '../src/data/dates'
+import { noEntries } from '../src/data/entries'
 import { parseCalendar, parsePlaces } from '../src/data/parse'
 import { makeSample } from '../src/data/sample'
 import type { Dataset } from '../src/data/types'
@@ -10,7 +11,7 @@ import { mapBubbles } from '../src/stats/mapData'
 import { listed } from '../src/ui/format'
 import { plain } from './madeUp'
 
-const dataset = (part: Partial<Dataset>): Dataset => ({ isSample: false, days: [], points: [], screen: [], events: [], areaNames: [], spotNames: [], dayNotes: [], tripDays: [], ...part })
+const dataset = (part: Partial<Dataset>): Dataset => ({ isSample: false, days: [], points: [], screen: [], events: [], ...noEntries(), ...part })
 const VIENNA = '48.2082 | 16.3738 | Vienna'
 const OFFICE = '48.2300 | 16.4100 | Vienna'
 const GRAZ = '47.0707 | 15.4395 | Graz'

@@ -987,7 +987,8 @@ button[aria-disabled='true'] {
 }
 
 /* These words stand on the soft color of the page itself. */
-.about p {
+.about p,
+.map-message {
   color: var(--ink-2-on-glass);
 }
 
@@ -1819,7 +1820,7 @@ td:first-child {
 
 .finding {
   display: grid;
-  grid-template-columns: 1.2rem 1fr;
+  grid-template-columns: 1.2rem minmax(0, 1fr);
   gap: 10px;
 }
 
@@ -1903,6 +1904,18 @@ td:first-child {
   margin-right: calc(var(--round-button) + 8px);
 }
 
+/* A date that is only said, and not chosen, in the same place and as tall as one that can be. */
+.stage-top > .day-title {
+  display: grid;
+  place-items: center;
+  min-height: 48px;
+  padding: 0 16px;
+  border-radius: 999px;
+  font-size: 0.94rem;
+  font-weight: 600;
+  text-align: center;
+}
+
 .stage-panel.glass {
   z-index: 3;
   grid-row: 3;
@@ -1957,7 +1970,6 @@ td:first-child {
   padding: 24px;
   text-align: center;
   font-size: 0.86rem;
-  color: var(--ink-2);
 }
 
 .maplibregl-ctrl-scale {
@@ -2123,6 +2135,31 @@ html:not(.native-switch) .switch input:checked {
 
 html:not(.native-switch) .switch input:checked::after {
   transform: translateX(20px);
+}
+
+/* Its tip is the spot. The button that takes the spot has the same color. */
+.map-pin {
+  position: absolute;
+  left: 50%;
+  z-index: 2;
+  width: 32px;
+  height: 42px;
+  translate: -50% -96.5%;
+  pointer-events: none;
+}
+
+.map-pin svg {
+  display: block;
+  overflow: visible;
+  fill: var(--main);
+  stroke: #ffffff;
+  stroke-width: 2;
+  filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.35));
+}
+
+.map-pin circle {
+  fill: #ffffff;
+  stroke: none;
 }
 
 .stop-marker {
@@ -2333,6 +2370,11 @@ html:not(.native-switch) .switch input:checked::after {
   justify-items: center;
 }
 
+/* The longest month still fits between the arrows with this size. Larger, it would lie on top of them. */
+.calendar-head .select select {
+  font-size: clamp(16px, 0.94rem, 23px);
+}
+
 .calendar-head .button {
   display: grid;
   place-items: center;
@@ -2365,8 +2407,14 @@ html:not(.native-switch) .switch input:checked::after {
   font-variant-numeric: tabular-nums;
 }
 
+/* Nothing is known about these days yet, but they can be chosen. */
+.calendar-grid button.nothing {
+  color: var(--ink-2);
+}
+
+/* After the ones above, because nothing is known about these either. */
 .calendar-grid button:disabled {
-  color: color-mix(in srgb, var(--ink-2) 60%, transparent);
+  color: color-mix(in srgb, var(--ink-2) 40%, transparent);
   cursor: default;
 }
 
@@ -2637,6 +2685,23 @@ html:not(.native-switch) .switch input:checked::after {
 
 .story .split > .plain-row {
   flex: 1 1 min(100%, 6rem);
+}
+
+.story + .text-button {
+  margin-top: 6px;
+}
+
+/* Who said so stands below the row, as a small button that leads to its times. */
+.story .added {
+  display: flex;
+  align-items: center;
+  margin-top: -2px;
+  gap: 4px;
+}
+
+.story .added svg {
+  width: 16px;
+  height: 16px;
 }
 
 .story .plain-row {
@@ -3052,6 +3117,26 @@ p:focus {
 /* The kind of a place sits below its name, as a value at the right edge like other settings. */
 .name-form .split {
   margin-top: 6px;
+}
+
+/* A time is as wide as it needs to be, at the right edge like a menu. With large text it gets a row of its own. */
+.time-field {
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.name-form .time-field input {
+  flex: none;
+  width: auto;
+  min-width: 8.5rem;
+  max-width: 100%;
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.name-form > .button,
+.name-form > .small {
+  margin-top: 12px;
 }
 
 /* A label and its menu share a row while they fit. With large text the menu gets a row of its own, so its value is never cut. */

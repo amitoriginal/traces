@@ -37,7 +37,11 @@ Why they exist is in [docs/decisions.md](../../docs/decisions.md), under *What g
 - Contrast, sizes and what fits are looked at in one engine only (`e2e/looks.spec.ts`), because it makes no difference there. Axe says nothing
   about text on a see-through card or on the soft color of the page, so this check makes both solid, in the least favorable color.
   `tests/rules.test.ts` works out which one that is, and measures bars and dots on all of them.
+- The two engines write a time in different ways, such as 15:00 and 3:00 PM, with a space that doesn't break. A check has to take both.
 - Safari's engine on Windows draws no blur behind glass, so its checks say nothing about words on glass. Edge does.
+- Leave the mouse alone while Safari's engine runs on Windows. Now and then a tap on the map did nothing there, at the moments
+  when the laptop's own pointer moved: the map library took the tap for a drag and stopped the click (30 December 2026). Edge had none
+  of that. Run such a check again before blaming the app.
 - Safari's engine is slow on Windows, above all next to other work. Use `--workers=2` there before blaming the app.
 - A check that passes says little until it fails with the app broken on purpose. Break it and look. Seven of the first ones still
   passed when what they are named after was broken, and so did ten of the later ones: they measured against the wrong part of

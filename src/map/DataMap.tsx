@@ -1,10 +1,11 @@
-import { Marker } from 'maplibre-gl'
+import { Marker, type Map as MapView } from 'maplibre-gl'
 import { useEffect, useEffectEvent, useRef } from 'react'
 import type { Bubble, MapWindow } from '../stats/mapData'
 import { DOUBLE_TAP, ignoreSecondTap } from '../ui/doubleTap'
 import { MapFrame } from './MapFrame'
 import { placeNames, type Box } from './names'
-import { cameraOf, covered, useBaseMap, type Position } from './useBaseMap'
+import { usePin } from './pin'
+import { cameraOf, covered, drawPhotos, hasSize, useBaseMap, type Position } from './useBaseMap'
 
 /** From this zoom on, a city no longer fits on the screen, so single places are more useful than whole areas. */
 const CLOSE_ZOOM = 8.5
@@ -34,6 +35,9 @@ interface DataMapProps {
   focus?: { lat: number; lon: number }
   /** How far the map zooms in on a single one of them. */
   closest?: number
+  /** Whether a pin stands in the middle, to choose any spot by moving the map. `onMove` tells where it is. */
+  hasPin?: boolean
+  photos?: Position[]
   onChoose: (bubble: Bubble) => void
   /** A tap beside every circle. */
   onLeave?: () => void
@@ -41,10 +45,14 @@ interface DataMapProps {
 }
 
 /** Circles whose area shows the value, so twice the value looks twice as large. */
-export default function DataMap({ bubbles, areas, color, chosen, isNaming = false, hasPanel = false, left, focus, closest = CLOSEST, onChoose, onLeave, onMove }: DataMapProps) {
+export default function DataMap({ bubbles, areas, color, chosen, isNaming = false, hasPanel = false, left, focus, closest = CLOSEST, hasPin = false, photos, onChoose, onLeave, onMove }: DataMapProps) {
   const base = useBaseMap(areas, { closest, left: left?.camera })
-  const { view, streets, fit, flyTo, reveal } = base
-  const moved = useEffectEvent(onMove)
+  const { view, theme, streets, fit, flyTo, reveal } = base
+  const { pin, read } = usePin(view)
+  const report = useEffectEvent((view: MapView) => {
+    const b = view.getBounds()
+    onMove({ close: view.getZoom() >= CLOSE_ZOOM, west: b.getWest(), south: b.getSouth(), east: b.getEast(), north: b.getNorth(), camera: cameraOf(view), ...(hasPin && { pin: read(view) }) })
+  })
   const choose = useEffectEvent(onChoose)
   /** Until it is clear that a tap beside the circles wasn't the first one of a double tap. */
   const leaving = useRef<ReturnType<typeof setTimeout>>(undefined)
@@ -56,12 +64,9 @@ export default function DataMap({ bubbles, areas, color, chosen, isNaming = fals
 
   useEffect(() => {
     if (!view) return
-    const report = () => {
-      const b = view.getBounds()
-      moved({ close: view.getZoom() >= CLOSE_ZOOM, west: b.getWest(), south: b.getSouth(), east: b.getEast(), north: b.getNorth(), camera: cameraOf(view) })
-    }
-    report()
-    view.on('moveend', report)
+    const moved = () => { if (hasSize(view)) report(view) }
+    moved()
+    view.on('moveend', moved)
     // The circles keep their taps to themselves, so this is one beside them. A double tap zooms in, and that closes nothing.
     const stay = () => clearTimeout(leaving.current)
     const beside = () => {
@@ -72,7 +77,7 @@ export default function DataMap({ bubbles, areas, color, chosen, isNaming = fals
     view.on('zoomstart', stay)
     return () => {
       stay()
-      view.off('moveend', report)
+      view.off('moveend', moved)
       view.off('click', beside)
       view.off('zoomstart', stay)
     }
@@ -189,5 +194,7 @@ export default function DataMap({ bubbles, areas, color, chosen, isNaming = fals
     flyTo(focus, closest)
   }, [view, focus, flyTo, closest])
 
-  return <MapFrame base={base} />
+  useEffect(() => { if (view && photos) drawPhotos(view, theme, photos) }, [view, theme, photos])
+
+  return <MapFrame base={base}>{hasPin && <div ref={pin} className="map-pin" aria-hidden="true"><svg viewBox="0 0 32 42"><path d="M16 1.500C8 1.500 1.500 8 1.500 16 1.500 26.500 16 40.500 16 40.500S30.500 26.500 30.500 16C30.500 8 24 1.500 16 1.500z" /><circle cx="16" cy="16" r="5" /></svg></div>}</MapFrame>
 }

@@ -3,6 +3,7 @@ import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { addDays, formatDay, toDayKey } from '../src/data/dates'
 import { db, deleteEverything, loadFiles } from '../src/data/db'
+import { noEntries } from '../src/data/entries'
 import { mergePhotos } from '../src/data/merge'
 import { parseCalendar, parsePlaces } from '../src/data/parse'
 import type { Dataset } from '../src/data/types'
@@ -12,7 +13,7 @@ import { daysAt, eventsFound, findDays, tellTrip } from '../src/stats/diary'
 import { mapBubbles } from '../src/stats/mapData'
 import { plain } from './madeUp'
 
-const dataset = (part: Partial<Dataset>): Dataset => ({ isSample: false, days: [], points: [], screen: [], events: [], areaNames: [], spotNames: [], dayNotes: [], tripDays: [], ...part })
+const dataset = (part: Partial<Dataset>): Dataset => ({ isSample: false, days: [], points: [], screen: [], events: [], ...noEntries(), ...part })
 const file = (name: string, text: string) => new File([text], name)
 const VIENNA = '48.2082 | 16.3738 | Vienna'
 const saves = (...lines: string[]) => parsePlaces(lines.join('\n'), 'log').points

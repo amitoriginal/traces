@@ -14,7 +14,7 @@ it('raises READER when a file is read differently, or phones keep what the old r
   const found = JSON.stringify([...examples, ...files].map(([name, text]) => parseFile(name, text)))
   // Another value here means that READER in src/data/parse.ts has to go up, and then both numbers change. After a change to an
   // example alone, only the second one does. To be sure of that, run this with the old example first.
-  expect([READER, createHash('sha256').update(found).digest('hex').slice(0, 12)]).toEqual([9, 'ff540f1c7fe2'])
+  expect([READER, createHash('sha256').update(found).digest('hex').slice(0, 12)]).toEqual([10, '1c4c66602547'])
 })
 
 it('asks for light or dark only where a choice in the settings can answer', () => {

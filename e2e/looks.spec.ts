@@ -42,6 +42,26 @@ test.use({ withMap: true })
 
 type Look = (screen: string) => Promise<void>
 
+/** Gives a page what makes every measurement come out the same, and returns the one for contrast, names and sizes. */
+async function measuring(page: Page, size: number): Promise<Look> {
+  // Arial is as wide as its stand-in on Linux, and close to the font of an iPhone. So every computer comes to the same result.
+  // Axe can't measure text on a see-through card or on the soft color of the page, and says nothing about it. So the page gets
+  // the least favorable of its colors, and the cards what shines through them there. tests/rules.test.ts makes sure that it is this one.
+  const ground = 'color-mix(in srgb, var(--events) var(--glow), var(--page))'
+  const card = `color-mix(in srgb, #fff var(--card-light), color-mix(in srgb, var(--card-color, var(--surface)) var(--card-fill), ${ground}))`
+  // The page's own security rule lets nobody add styles as text, so they come as an object.
+  await page.evaluate(css => {
+    const sheet = new CSSStyleSheet()
+    sheet.replaceSync(css)
+    document.adoptedStyleSheets = [sheet]
+  }, `html { font-size: ${size}px !important } * { font-family: Arial, 'Liberation Sans' !important } .card, .tile, .notice { background: ${card} !important } body::before { content: none !important } body { background: ${ground} !important }`)
+  return async screen => {
+    const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()
+    expect.soft(violations.map(v => `${v.id}: ${v.nodes.map(n => n.target.join(' ')).slice(0, 3).join(', ')}`), `${screen}, accessibility`).toEqual([])
+    expect.soft(await misfits(page), `${screen}, sizes`).toEqual([])
+  }
+}
+
 /** Every screen, in three rounds, so they can be looked at side by side. Only the page about a closed storage is missing. */
 const ROUNDS: Record<string, (app: App, page: Page, looksRight: Look) => Promise<void>> = {
   'the Data tab and its pages': async (app, _, looksRight) => {
@@ -64,6 +84,32 @@ const ROUNDS: Record<string, (app: App, page: Page, looksRight: Look) => Promise
     await app.button('Mood: Good. Change').tap()
     await looksRight('Day, another mood')
     await app.button('Cancel').tap()
+    // A place that no shortcut has saved: the list, the map with a pin, the times, and changing them later.
+    await app.button('Add a place').tap()
+    await expect(app.title).toHaveText('Add a place')
+    await looksRight('Add a place')
+    await app.row('Choose on the map').tap()
+    await app.button('Zoom in here').tap()
+    await expect(app.button('Use this spot')).toBeVisible()
+    await looksRight('Choose on the map')
+    await app.button('Use this spot').tap()
+    await expect(app.title).toHaveText('Set the times')
+    await page.waitForTimeout(400)
+    await app.button('Save').tap()
+    await expect(page.getByRole('alert')).toBeVisible()
+    await looksRight('Set the times')
+    await page.getByLabel('Arrived').fill('13:00')
+    await page.waitForTimeout(400)
+    await app.button('Save').tap()
+    await expect(app.title).toHaveText('Day')
+    await looksRight('Day, with a place that was added')
+    await page.getByRole('button', { name: /^Added by you/ }).tap()
+    await looksRight('Change a place')
+    await app.button('Remove this place').tap()
+    await expect(app.title).toHaveText('Day')
+    await page.locator('.day-title').tap()
+    await looksRight('Calendar')
+    await page.locator('.day-title').tap()
     await app.tab('Diary')
     await looksRight('Diary')
     await app.button('Trips').tap()
@@ -127,22 +173,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       test(`${round}, ${colorScheme}, with text at ${size} px`, async ({ app, page }, info) => {
         await page.emulateMedia({ colorScheme })
         await app.open()
-        // Arial is as wide as its stand-in on Linux, and close to the font of an iPhone. So every computer comes to the same result.
-        // Axe can't measure text on a see-through card or on the soft color of the page, and says nothing about it. So the page gets
-        // the least favorable of its colors, and the cards what shines through them there. tests/rules.test.ts makes sure that it is this one.
-        const ground = 'color-mix(in srgb, var(--events) var(--glow), var(--page))'
-        const card = `color-mix(in srgb, #fff var(--card-light), color-mix(in srgb, var(--card-color, var(--surface)) var(--card-fill), ${ground}))`
-        // The page's own security rule lets nobody add styles as text, so they come as an object.
-        await page.evaluate(css => {
-          const sheet = new CSSStyleSheet()
-          sheet.replaceSync(css)
-          document.adoptedStyleSheets = [sheet]
-        }, `html { font-size: ${size}px !important } * { font-family: Arial, 'Liberation Sans' !important } .card, .tile, .notice { background: ${card} !important } body::before { content: none !important } body { background: ${ground} !important }`)
-        const looksRight = async (screen: string) => {
-          const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()
-          expect.soft(violations.map(v => `${v.id}: ${v.nodes.map(n => n.target.join(' ')).slice(0, 3).join(', ')}`), `${screen}, accessibility`).toEqual([])
-          expect.soft(await misfits(page), `${screen}, sizes`).toEqual([])
-        }
+        const looksRight = await measuring(page, size)
         if (round === 'Trends') await looksRight('Welcome')
         await app.load(round.startsWith('days') ? withOldPhotos(info.outputPath('Traces')) : undefined)
         // A long name without a gap has to fit everywhere, such as the one of this town in Germany.
@@ -158,3 +189,17 @@ for (const colorScheme of ['light', 'dark'] as const) {
     }
   }
 }
+
+test.describe('where a map can’t be drawn', () => {
+  test.use({ withMap: false })
+  for (const colorScheme of ['light', 'dark'] as const) {
+    // These words stand on the soft color of the page and not on a card.
+    test(`the words in its place can be read, ${colorScheme}`, async ({ app, page }) => {
+      await page.emulateMedia({ colorScheme })
+      await app.open()
+      const looksRight = await measuring(page, 17)
+      await expect(page.locator('.map-message')).toContainText('could not be shown')
+      await looksRight('Without a map')
+    })
+  }
+})

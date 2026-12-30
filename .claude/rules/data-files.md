@@ -62,7 +62,7 @@ paths:
 - `db.meta` also holds settings, and deleting the loaded data keeps those. The home city, the places that need no name
   and whether files are gone from the folder are there too, but they belong to the data, so they are deleted with it. Compare tables by name, because
   `db.tables` does not contain the same object as `db.meta`.
-- Names and notes (`areaNames`, `spotNames`, `dayNotes`, `tripDays` and the home city) change only through the writers
+- Names and notes (`areaNames`, `spotNames`, `dayNotes`, `tripDays`, `addedPlaces` and the home city) change only through the writers
   in `db.ts`. Each one calls `touch()`, and the time it keeps (`entriesChangedAt`) says whether something here is in no
   backup yet. Then a backup from elsewhere is joined with it (`join`), and never takes its place. They are deleted with the
   loaded data, and so are both of their times.
@@ -70,7 +70,15 @@ paths:
   the words of a backup and whether anything is left of a day. The moods, their order and their names stand there as well.
   A day of a trip (`TripDay`) works the same way, with `SAID_OF_TRIPS`: a name, and what the day was chosen to be. Its table is still
   called `tripNames`, because renaming one means copying it on every phone.
+- **A place that was added by hand is no line of a file** (`addedPlaces`). `withAdded` in `src/stats/added.ts` puts it among the saves when the
+  model is made, as one or two points with the source `added`. So whatever asks for points counts it, and only what asks how the
+  shortcuts are doing (`CatchUpLines` in `src/screens/DataScreen.tsx`) must leave it out.
+- **Who asks how long someone was where asks `model.saves`** (`savesOf` in `src/stats/cities.ts`), and never the points. Only there, a
+  stay that was added ends when they left, overlaps nothing, and gives no hour to a save elsewhere. The day itself tells its own
+  story in `tellDay`, by the same rules.
+- **In the same minute, someone leaves first and arrives last.** `withAdded` puts the points in that order, and sorting by minute keeps
+  it. Times that people enter are often round ones, so two things in one minute are normal.
 - **What an older backup can't know is no news** (`unknownTo`). Whatever is new in the format goes there, or such a backup takes it away.
-- `backup.json` is a file format like the others: a change to it also changes `docs/files.md`, `test-data/Traces`
-  and `parseBackup`, which must keep reading older backups, also the ones with the old name, My Dashboard, and
-  with marks of days, which `noteWithMark` turns into words of the note.
+- `backup.json` is a file format like the others: a change to it also changes `docs/files.md` and `parseBackup`, which must
+  keep reading older backups, also the ones with the old name, My Dashboard, and with marks of days, which `noteWithMark`
+  turns into words of the note. The one in `test-data/Traces` stays at version 1, so every check in a browser reads an old one.

@@ -2,6 +2,7 @@ import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { addDays, toDayKey } from '../src/data/dates'
 import { db, deleteEverything, loadFiles, nameArea } from '../src/data/db'
+import { noEntries } from '../src/data/entries'
 import { mergeDays } from '../src/data/merge'
 import { makePoint, parseHealth, parseNumber, parsePlaces, parseScreenTime } from '../src/data/parse'
 import type { Dataset } from '../src/data/types'
@@ -11,7 +12,7 @@ import { lastFullDay } from '../src/stats/daily'
 
 const today = toDayKey(new Date())
 const yesterday = addDays(today, -1)
-const dataset = (part: Partial<Dataset>): Dataset => ({ isSample: false, days: [], points: [], screen: [], events: [], areaNames: [], spotNames: [], dayNotes: [], tripDays: [], ...part })
+const dataset = (part: Partial<Dataset>): Dataset => ({ isSample: false, days: [], points: [], screen: [], events: [], ...noEntries(), ...part })
 const place = (day: string, lat = 47.38, lon = 8.54) => makePoint(`${day}T09:00:00Z`, day, lat, lon, 'log', 'Zurich')
 
 beforeEach(deleteEverything)

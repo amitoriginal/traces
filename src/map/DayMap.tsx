@@ -1,4 +1,3 @@
-import type { Feature, FeatureCollection } from 'geojson'
 import { Marker } from 'maplibre-gl'
 import { useEffect, useEffectEvent, useMemo, useRef } from 'react'
 import { distanceKm } from '../data/parse'
@@ -6,7 +5,7 @@ import { placeAt, type DayStory, type RoutePoint, type Stop } from '../stats/day
 import { ignoreSecondTap } from '../ui/doubleTap'
 import { MapFrame } from './MapFrame'
 import { together } from './together'
-import { boundsOf, draw, useBaseMap, type Position } from './useBaseMap'
+import { boundsOf, collection, draw, drawPhotos, useBaseMap, type Position } from './useBaseMap'
 
 const CLOSEST = 15
 /** How close a tap on stops shown as one may zoom: as close as the map goes, so even stops a few steps apart come apart. */
@@ -14,7 +13,6 @@ const APART = 18
 /** Between a name and the edge of the map, in px. */
 const MARGIN = 4
 const at = (p: { lat: number; lon: number }) => [p.lon, p.lat]
-const collection = (features: Feature[]): FeatureCollection => ({ type: 'FeatureCollection', features })
 const line = (route: RoutePoint[]) => collection(route.length > 1 ? [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: route.map(at) } }] : [])
 
 /** What the map needs of a day, or of a whole trip, whose days run on in one line of time. */
@@ -66,9 +64,7 @@ export default function DayMap({ story, minute, focus, fine = false, open, isNam
       { type: 'line', paint: { 'line-color': '#ffffff', 'line-width': fine ? 5 : 8 }, layout: round } as never,
       { type: 'line', paint: { 'line-color': theme.places, 'line-width': fine ? 2.5 : 5 }, layout: round } as never,
     ])
-    draw(view, 'photos', collection(route.filter(p => p.photo).map((p): Feature => ({ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: at(p) } }))), [
-      { type: 'circle', paint: { 'circle-color': theme.photos, 'circle-radius': 6, 'circle-stroke-color': theme.surface, 'circle-stroke-width': 2 } } as never,
-    ])
+    drawPhotos(view, theme, route.filter(p => p.photo))
     // The day is read again after any change, such as a new name. Only a different route moves the map.
     const extent = `${day}: ${route.length} places in ${boundsOf(route)}`
     if (fitted.current !== extent) {

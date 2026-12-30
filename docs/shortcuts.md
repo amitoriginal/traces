@@ -66,7 +66,7 @@ These all happened on 22 and 24 December 2026, and the descriptions below are wr
 2. Load the Traces folder. Everything comes back, with the names and notes of the last backup.
 3. The shortcuts come along through iCloud, but [whatever runs by itself arrives turned
    off](https://support.apple.com/guide/shortcuts/intro-to-automation-shortcuts-apd690170742/ios). Turn it on for Save places
-   first, because a missed place can't be saved later, then for Save screen time and Save photo places. Check the switches in
+   first, because no shortcut can save a missed place later, then for Save screen time and Save photo places. Check the switches in
    step 5 above, and run each of them once by hand, so it can ask for its permissions.
 
 ## Save places

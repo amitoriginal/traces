@@ -14,6 +14,7 @@ import { KeptHere } from '../ui/kept'
 import { MoodSummary } from '../ui/Mood'
 import { Chevron, Choice, DIARY_PARTS, Facts, Head, Select, TitleRow } from '../ui/parts'
 import type { DiaryView } from '../ui/place'
+import { SearchField } from '../ui/SearchField'
 import { TripRows } from '../ui/TripRows'
 import { YearBars } from '../ui/YearBars'
 import { TripPage } from './Trip'
@@ -121,7 +122,6 @@ function DiaryList({ model, diary, view, onView, onOpen, onPeriod, onDay, scroll
   const showsDays = view.part === 'days'
 
   const list = useRef<HTMLDivElement>(null)
-  const field = useRef<HTMLInputElement>(null)
   // Another search starts with the newest months again.
   const [drawn, setDrawn] = useState({ of: days, most: MONTHS })
   if (drawn.of !== days) setDrawn({ of: days, most: MONTHS })
@@ -207,15 +207,7 @@ function DiaryList({ model, diary, view, onView, onOpen, onPeriod, onDay, scroll
         {showsDays && months.length > 1 && <Select floating label="Month" value={month!} options={months.map(([m]) => [m, formatDay(`${m}-01`, { month: 'short', year: 'numeric' })])} onChange={goTo} />}
       </Head>
       {notes}
-      <form className="search glass" role="search" onSubmit={e => { e.preventDefault(); field.current?.blur() }}>
-        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="8.500" cy="8.500" r="5.500" /><path d="m13 13 4 4" /></svg>
-        <input ref={field} type="search" enterKeyHint="search" autoComplete="off" autoCorrect="off" spellCheck={false} value={view.text} onChange={e => onView({ ...view, text: e.target.value })} placeholder="Places, trips, notes" aria-label="Search the diary" />
-        {view.text && (
-          <button type="button" aria-label="Clear the search" onClick={() => { onView({ ...view, text: '' }); field.current?.focus() }}>
-            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="m5.500 5.500 9 9m0-9-9 9" /></svg>
-          </button>
-        )}
-      </form>
+      <SearchField label="Search the diary" placeholder="Places, trips, notes" value={view.text} onChange={text => onView({ ...view, text })} />
       <Choice label="What to list" options={DIARY_PARTS} value={view.part} onChange={part => onView({ ...view, part })} />
 
       {(place !== undefined || text) && (

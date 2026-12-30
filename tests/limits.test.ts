@@ -70,7 +70,7 @@ describe('what is too little for a star', () => {
     const every = (n: number) => Object.values(stars({ spotNames, points: saves(...daily(80), ...run(START, 80, (day, i) => (i % n === 0 ? at(day, ['18'], gym) : [])).flat()) })).flat().filter(s => s.includes('day at'))
     // The 25th day comes after 48 days with every other day, and that is too soon. The 10th after 18 days is as well.
     expect(every(2)).toEqual([])
-    expect(every(4)).toEqual([`10th day at Gym in Traces | First on ${date(START)}`])
+    expect(every(4)).toEqual([`10th day at Gym since ${date(START)}`])
   })
 })
 

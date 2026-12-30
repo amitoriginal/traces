@@ -4,7 +4,6 @@ import type { DayKey, DayNote, DayRecord, Mood } from '../data/types'
 import type { Model } from '../model'
 import { formatCount } from '../ui/format'
 import { areaList, type Area } from './areas'
-import { savesOf } from './cities'
 import { lastDayOf, tellDay, type RoutePoint, type Stop } from './day'
 import { specialsOf, type Special } from './special'
 import type { Spot } from './spots'
@@ -32,7 +31,7 @@ export type ToldDay = Omit<DiaryDay, Exclude<keyof DayNote, 'day'>>
 /** Letters that are no other letter with an accent, though people who don't have them type one. */
 const LETTERS: Record<string, string> = { ø: 'o', ł: 'l', đ: 'd', ð: 'd', ı: 'i', ß: 'ss', æ: 'ae', œ: 'oe', þ: 'th' }
 /** Text as it is compared, so "cafe" finds "Café", "tromso" finds "Tromsø", and "anna's" finds the "Anna’s" that an iPhone writes. */
-const plain = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[\u2018\u2019]/g, "'").toLowerCase().replace(/[øłđðıßæœþ]/g, letter => LETTERS[letter]!)
+export const plain = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[\u2018\u2019]/g, "'").toLowerCase().replace(/[øłđðıßæœþ]/g, letter => LETTERS[letter]!)
 
 /** Quotes, brackets and the dot after "12." or "Dez." belong to the text around a word. Letters keep their signs, and so do "€20" and "100%". */
 const bare = (word: string) => word.replace(/^[^\p{L}\p{N}\p{Sc}#]+|[^\p{L}\p{N}\p{M}\p{Sc}%°]+$/gu, '')
@@ -53,10 +52,10 @@ const dateWords = (day: DayKey) => [
 
 /** Every day that something from a file belongs to, oldest first. */
 export function daysOf(model: Omit<Model, 'diary' | 'insights' | 'notes' | 'openDays' | 'range' | 'period'>): ToldDay[] {
-  const { data, areaOfSave, spotOf, spots, tripOf } = model
+  const { data, spots, tripOf } = model
   const areas = new Map(model.areas.map(a => [a.id, a]))
   const records = new Map(data.days.map(d => [d.date, d]))
-  const saves = Map.groupBy(savesOf(data.points, areaOfSave, spotOf), s => s.day)
+  const saves = Map.groupBy(model.saves, s => s.day)
   const photos = new Map<DayKey, number>()
   for (const p of data.points) if (p.source === 'photo') photos.set(p.day, (photos.get(p.day) ?? 0) + 1)
   const cities = new Map<DayKey, Set<string>>()

@@ -2,6 +2,7 @@ import { useContext, type ReactNode } from 'react'
 import { BUILT } from '../built'
 import { catchUp, PHOTO_DAYS, type CatchUp } from '../data/catchUp'
 import { addDays, daysBetween, formatDay, toDayKey } from '../data/dates'
+import { isSave } from '../data/parse'
 import type { DayKey } from '../data/types'
 import type { Model } from '../model'
 import { counted, formatMoment, formatVersion } from '../ui/format'
@@ -20,8 +21,8 @@ function Coverage({ model, until }: { model: Model; until: DayKey }) {
   const days = Array.from({ length: DAYS }, (_, i) => addDays(until, i - DAYS + 1))
   const rows = [
     { name: 'Steps', color: 'var(--steps)', has: new Set(steps.map(d => d.date)) },
-    // Without photos. They would hide that Save places has stopped, and a missed place can't be saved later.
-    { name: 'Places', color: 'var(--places)', has: new Set(data.points.filter(p => p.source !== 'photo').map(p => p.day)) },
+    // Without photos and places added by hand. They would hide that Save places has stopped.
+    { name: 'Places', color: 'var(--places)', has: new Set(data.points.filter(isSave).map(p => p.day)) },
     { name: 'Screen time', color: 'var(--screen)', has: new Set(screen.map(d => d.date)) },
   ]
   return (
@@ -94,7 +95,7 @@ function CatchUpLines({ model, backup, loader }: { model: Model; backup: BackupS
     <div className="catch-up">
       {places && (
         <div className="catch-up-row">
-          <p>No place was saved after {dayOf(places, today)}. Missed places cannot be saved later, so see whether {SAVE_PLACES} still runs by itself.</p>
+          <p>No place was saved after {dayOf(places, today)}. See whether {SAVE_PLACES} still runs by itself. Places that it missed can only be added one by one, in the Day tab.</p>
           <a className="button" href={openShortcut(SAVE_PLACES)}>Open {SAVE_PLACES}</a>
         </div>
       )}

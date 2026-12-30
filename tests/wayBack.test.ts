@@ -52,6 +52,63 @@ describe('the way back', () => {
     expect(app.page()).toBe('Trip')
   })
 
+  it('closes several pages at once, where what they were about is done', async () => {
+    const app = start()
+    app.open('Places')
+    app.open('Map with a pin')
+    app.open('Times')
+    app.way.close(3)
+    // Nothing opens from a page that is being left, and a second tap doesn't lead further.
+    app.open('Map with a pin')
+    app.way.close(3)
+    await vi.advanceTimersByTimeAsync(400)
+    expect([app.page(), app.browser.at()]).toEqual(['Day', 0])
+    // The browser still has an entry for each of them, but a swipe forward leads into none.
+    for (const steps of [1, 3]) {
+      await app.browser.swipe(steps)
+      await vi.advanceTimersByTimeAsync(30)
+      expect([steps, app.page(), app.browser.at()]).toEqual([steps, 'Day', 0])
+    }
+    app.open('Trip')
+    await app.browser.swipe()
+    expect([app.page(), app.browser.at()]).toEqual(['Day', 0])
+    // Whoever loaded the app again meanwhile has nothing left to go back to, so the page only closes.
+    app.step('Times')
+    app.way.close(2)
+    expect([app.page(), app.browser.at()]).toEqual(['above Times', 0])
+  })
+
+  it('still knows the pages below the ones that are done', async () => {
+    const app = start()
+    app.open('Trip')
+    app.open('Day of the trip')
+    app.open('Places')
+    app.open('Times')
+    app.way.close(2)
+    await vi.advanceTimersByTimeAsync(400)
+    expect(app.page()).toBe('Day of the trip')
+    await app.browser.swipe()
+    expect(app.page()).toBe('Trip')
+    await app.browser.swipe(1)
+    expect(app.page()).toBe('Day of the trip')
+    await app.browser.swipe(1)
+    await vi.advanceTimersByTimeAsync(30)
+    expect([app.page(), app.browser.at()]).toEqual(['Day of the trip', 2])
+  })
+
+  it('reaches the first page when a tab is tapped while pages are being closed', async () => {
+    const app = start()
+    app.open('Places')
+    app.open('Times')
+    app.way.close(2)
+    app.home('Map')
+    await vi.advanceTimersByTimeAsync(700)
+    expect([app.page(), app.browser.at()]).toEqual(['Map', 0])
+    app.open('Day')
+    await app.browser.swipe()
+    expect([app.page(), app.browser.at()]).toEqual(['Map', 0])
+  })
+
   it('finds a page again as it was left, also after a step to the next one', async () => {
     const app = start()
     app.open('Trip')
@@ -90,7 +147,8 @@ describe('the way back', () => {
     app.home('Data')
     await vi.advanceTimersByTimeAsync(30)
     await app.browser.swipe(1)
-    expect(app.page()).toBe('above Data')
+    await vi.advanceTimersByTimeAsync(30)
+    expect([app.page(), app.browser.at()]).toEqual(['Data', 0])
   })
 
   it('takes one step for a double tap on Back, however quick the browser is', async () => {
@@ -153,11 +211,11 @@ describe('the way back', () => {
     const browser = madeUpBrowser()
     const app = start(browser)
     app.open('Trip')
-    const { back } = browser.window.history
-    browser.window.history.back = () => {}
+    const { go } = browser.window.history
+    browser.window.history.go = () => {}
     app.way.back()
     await vi.advanceTimersByTimeAsync(700)
-    browser.window.history.back = back
+    browser.window.history.go = go
     app.way.back()
     await vi.advanceTimersByTimeAsync(30)
     expect(app.page()).toBe('Day')

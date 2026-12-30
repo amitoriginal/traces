@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { countEntries, describeEntries, nameWithKind, parseBackup, toBackupText } from '../src/data/entries'
+import { countEntries, describeEntries, kindBeside, kindIn, nameWithKind, noEntries, parseBackup, toBackupText } from '../src/data/entries'
 import type { Entries } from '../src/data/types'
 
 const ENTRIES: Entries = {
@@ -11,6 +11,7 @@ const ENTRIES: Entries = {
   areaNames: [{ id: '46.2,6.2', lat: 46.2, lon: 6.15, name: 'Home town' }],
   dayNotes: [{ day: '2026-12-10', note: 'Ice skating.\nHot chocolate after.', mood: 'great' }, { day: '2026-12-12', mood: 'low' }],
   tripDays: [{ day: '2026-11-12', part: 'none' }, { day: '2026-11-13', name: 'Vienna, the conference', part: 'first' }, { day: '2026-11-14', part: 'later' }],
+  addedPlaces: [{ id: '2026-12-11T19:30:00.000Z', day: '2026-12-10', lat: 47.36, lon: 8.55, from: '13:00', to: '14:30' }, { id: '2026-12-11T19:31:00.000Z', day: '2026-12-10', lat: 47.37, lon: 8.54, from: '18:05' }],
 }
 
 const backupOf = (fields: object) => JSON.stringify({ backup: 'Traces', version: 1, savedAt: '2026-12-18T12:00:00Z', ...fields })
@@ -33,13 +34,19 @@ describe('the name of a place when its kind is picked', () => {
     expect(nameWithKind('Work', 'work', undefined)).toBe('Work')
     expect(nameWithKind('Work', undefined, 'home')).toBe('Work')
   })
+
+  it('is said by a name that is the word itself, and by no other name', () => {
+    expect(['Home', 'work', 'FRIENDS', 'Home office', 'Homes', ''].map(kindIn)).toEqual(['home', 'work', 'friends', undefined, undefined, undefined])
+    expect(kindBeside({ name: 'home', kind: 'home' })).toBeUndefined()
+    expect(kindBeside({ name: 'Home', kind: 'family' })).toBe('Family')
+  })
 })
 
 describe('a backup', () => {
   it('gives back exactly what was saved', () => {
     const { backup, problems } = parseBackup(toBackupText(ENTRIES, '2026-12-18T12:00:00.000Z'))
     expect(problems).toEqual([])
-    expect(backup).toEqual({ ...ENTRIES, savedAt: '2026-12-18T12:00:00.000Z', version: 3 })
+    expect(backup).toEqual({ ...ENTRIES, savedAt: '2026-12-18T12:00:00.000Z', version: 4 })
   })
 
   it('still reads a backup from when the app was called My Dashboard', () => {
@@ -56,14 +63,14 @@ describe('a backup', () => {
   })
 
   it('counts and names what it holds', () => {
-    expect(countEntries(ENTRIES)).toBe(11)
-    expect(describeEntries(ENTRIES)).toBe('2 place names, 1 area name, your home city, 1 note, 2 moods, 1 trip name and 3 chosen trip days')
-    expect(describeEntries({ areaNames: [], spotNames: [], dayNotes: [{ day: '2026-12-10', mood: 'good' }], tripDays: [] })).toBe('1 mood')
-    expect(describeEntries({ ...ENTRIES, areaNames: [], dayNotes: [{ day: '2026-12-10', note: 'Rain' }], tripDays: [], home: undefined })).toBe('2 place names and 1 note')
+    expect(countEntries(ENTRIES)).toBe(13)
+    expect(describeEntries(ENTRIES)).toBe('2 place names, 1 area name, 2 added places, your home city, 1 note, 2 moods, 1 trip name and 3 chosen trip days')
+    expect(describeEntries({ ...noEntries(), dayNotes: [{ day: '2026-12-10', mood: 'good' }] })).toBe('1 mood')
+    expect(describeEntries({ ...ENTRIES, areaNames: [], dayNotes: [{ day: '2026-12-10', note: 'Rain' }], tripDays: [], addedPlaces: [], home: undefined })).toBe('2 place names and 1 note')
   })
 
   it('refuses a damaged file, a file from elsewhere and a newer version, and says why', () => {
-    const refused = ['{"backup": "My Dash', '{"name": "something else"}', backupOf({ version: 4 })].map(parseBackup)
+    const refused = ['{"backup": "My Dash', '{"name": "something else"}', backupOf({ version: 5 })].map(parseBackup)
     expect(refused.map(r => r.backup)).toEqual([undefined, undefined, undefined])
     expect(refused.map(r => r.problems[0])).toEqual([expect.stringMatching(/damaged/), expect.stringMatching(/not a backup/), expect.stringMatching(/newer version/)])
   })
@@ -81,9 +88,17 @@ describe('a backup', () => {
     expect(problems).toEqual(['5 entries could not be read and were skipped.'])
   })
 
+  it('skips an added place without a day, a position or an arrival, and only the time of leaving when it makes no sense', () => {
+    const place = { id: 'a', day: '2026-12-10', lat: 47.36, lon: 8.55, from: '13:00' }
+    const wrong = [{ ...place, day: '2026-13-10' }, { ...place, lat: 120 }, { ...place, from: '25:00' }, { ...place, from: '9:00' }, { ...place, id: 7 }]
+    const { backup, problems } = parseBackup(backupOf({ added: [place, { ...place, id: 'b', to: '12:30' }, { ...place, id: 'c', to: 'later' }, { ...place, id: 'd', to: '13:01' }, ...wrong] }))
+    expect(backup?.addedPlaces).toEqual([place, { ...place, id: 'b' }, { ...place, id: 'c' }, { ...place, id: 'd', to: '13:01' }])
+    expect(problems).toEqual(['5 entries could not be read and were skipped.'])
+  })
+
   it('reads one from when days could be hidden from On this day, and leaves those alone', () => {
     const { backup, problems } = parseBackup(backupOf({ trips: [{ day: '2026-11-13', name: 'Vienna' }], hidden: [{ id: '2025-05-03', from: '2025-05-03', to: '2025-05-03' }, { id: 'b' }] }))
     expect(problems).toEqual([])
-    expect(backup).toEqual({ savedAt: '2026-12-18T12:00:00Z', version: 1, spotNames: [], areaNames: [], dayNotes: [], tripDays: [{ day: '2026-11-13', name: 'Vienna' }] })
+    expect(backup).toEqual({ ...noEntries(), savedAt: '2026-12-18T12:00:00Z', version: 1, tripDays: [{ day: '2026-11-13', name: 'Vienna' }] })
   })
 })

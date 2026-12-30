@@ -5,8 +5,9 @@ import { readLoaded, readNames, readNotes } from './data/db'
 import { makeSample } from './data/sample'
 import { daysBetween, daysFrom, toDayKey } from './data/dates'
 import type { Dataset, DayKey, DayNote, DayRecord, TripDay } from './data/types'
+import { withAdded } from './stats/added'
 import { findAreas, type Area } from './stats/areas'
-import { chosenHome, everydayAt, homeOf, isEveryday, mainCities, savesOf } from './stats/cities'
+import { chosenHome, everydayAt, homeOf, isEveryday, mainCities, savesOf, type Save } from './stats/cities'
 import { isCalendar, lastFullDay, period, photoSeries, type DayValue, type Period, type Range } from './stats/daily'
 import { daysOf, diaryOf, type DiaryDay, type ToldDay } from './stats/diary'
 import { findInsights, type Insight } from './stats/insights'
@@ -56,6 +57,8 @@ export interface Model {
   areaOfDay: Map<DayKey, string>
   /** The area each save belongs to. */
   areaOfSave: Map<string, string>
+  /** Where someone was from save to save, in order. */
+  saves: Save[]
   /** The chosen home city, or the one with the most days until one is chosen. */
   home?: Area
   /** The other city of everyday life, and a third one visited now and then, from the last twelve months. */
@@ -69,7 +72,7 @@ export interface Model {
   spotOf: Map<string, string>
   /** Places that are a part of another one now, because both have the same name. */
   joined: Map<string, string>
-  /** Every day with any data, or with own words when its files are gone, oldest first. */
+  /** Every day with any data, a place added by hand or own words, oldest first. */
   daysWithData: DayKey[]
   /** The newest day that a file knows. */
   lastLoaded: DayKey
@@ -93,9 +96,11 @@ function series(days: DayRecord[], field: 'steps' | 'distanceKm' | 'floors', las
 }
 
 /** Everything that depends neither on the chosen period nor on what was written about days. */
-function analyze(data: Dataset, nameNear?: NameNear, today = toDayKey(new Date())) {
-  const lastDay = lastFullDay(data, today)
+function analyze(loaded: Dataset, nameNear?: NameNear, today = toDayKey(new Date())) {
+  // How far the files go is only up to the files. A place that was added today must not say that today was loaded.
+  const lastDay = lastFullDay(loaded, today)
   if (!lastDay) return undefined
+  const data = { ...loaded, points: withAdded(loaded.points, loaded.addedPlaces) }
   const totals = new Map<DayKey, number>()
   for (const r of data.screen) if (r.date <= lastDay) totals.set(r.date, (totals.get(r.date) ?? 0) + r.seconds)
   const steps = series(data.days, 'steps', lastDay)
@@ -115,14 +120,16 @@ function analyze(data: Dataset, nameNear?: NameNear, today = toDayKey(new Date()
   const everydayOn = everydayAt(areaOfDay, [home, second].flatMap(a => a?.id ?? []))
   // A camera with a wrong clock can date a photo years ahead, and nobody has been on that trip yet.
   const sofar = new Map([...areaOfDay].filter(([day]) => day <= today))
-  const atHome = nightsAtHome(savesOf(data.points, areaOfSave, spotOf), everydayOn)
+  const saves = savesOf(data.points, areaOfSave, spotOf)
+  const atHome = nightsAtHome(saves, everydayOn)
   const tripsWith = (kept: TripDay[]) => (home ? tripsOf(sofar, everydayOn, kept.filter(d => d.day <= today), atHome) : [])
   const trips = tripsWith(data.tripDays)
   const tripByDay = new Map(trips.flatMap(t => daysFrom(t.from, t.to).map(day => [day, t] as const)))
-  const daysWithData = [...new Set([...data.days.map(d => d.date), ...data.points.map(p => p.day), ...data.screen.map(r => r.date), ...data.events.map(e => e.day)])].filter(d => d <= today).sort()
+  const daysLoaded = [...new Set([...data.days.map(d => d.date), ...loaded.points.map(p => p.day), ...data.screen.map(r => r.date), ...data.events.map(e => e.day)])].filter(d => d <= today).sort()
+  const daysWithData = [...new Set([...daysLoaded, ...data.addedPlaces.map(p => p.day).filter(d => d <= today)])].sort()
   const newest = data.days.at(-1)
   const base = {
-    data, lastDay, lastPlaceDay, steps, screen, areas, areaOfDay, areaOfSave, home, city, third, everydayOn, homeChosen: Boolean(chosenHome(areas, data.home)), spots, spotOf, joined, daysWithData, lastLoaded: daysWithData.at(-1) ?? lastDay,
+    data, lastDay, lastPlaceDay, steps, screen, areas, areaOfDay, areaOfSave, saves, home, city, third, everydayOn, homeChosen: Boolean(chosenHome(areas, data.home)), spots, spotOf, joined, daysWithData, lastLoaded: daysLoaded.at(-1) ?? lastDay,
     trips, tripsFound: tripsWith([]), tripOf: (day: DayKey) => tripByDay.get(day),
     distance: series(data.days, 'distanceKm', lastDay),
     floors: series(data.days, 'floors', lastDay),
@@ -167,7 +174,7 @@ export function buildModel(data: Dataset, chosen?: Range, nameNear?: NameNear): 
 
 /** What the places are near that came without the name of a city, as photos do. Only then the list of cities is loaded. */
 function useNameNear(data: Dataset | undefined) {
-  const wanted = useMemo(() => data?.points.some(p => !p.city) ?? false, [data])
+  const wanted = useMemo(() => (data && (data.addedPlaces.length > 0 || data.points.some(p => !p.city))) ?? false, [data])
   const [answer, setAnswer] = useState<{ nameNear?: NameNear }>()
   useEffect(() => {
     if (!wanted || answer) return

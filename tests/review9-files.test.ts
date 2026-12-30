@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto'
 import Dexie from 'dexie'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { backupSaved, db, deleteEverything, loadFiles, nameSpot, readEntries, readLoaded, readStored, writeNote } from '../src/data/db'
-import { toBackupText } from '../src/data/entries'
+import { noEntries, toBackupText } from '../src/data/entries'
 import { parseFile } from '../src/data/parse'
 import { readSetting, setSetting } from '../src/data/settings'
 
@@ -10,7 +10,7 @@ import { readSetting, setSetting } from '../src/data/settings'
 
 const file = (name: string, text: string, lastModified = 1000) => new File([text], name, { lastModified })
 const places = file('places-2026-12.txt', '2026-12-16T08:00:00+01:00 | 48.2082 | 16.3738 | Vienna')
-const backup = (savedAt: string, ...days: { day: string; note: string }[]) => file('backup.json', toBackupText({ areaNames: [], spotNames: [{ id: 'flat', lat: 48.2082, lon: 16.3738, name: 'Flat' }], tripDays: [], dayNotes: days }, savedAt), Date.parse(savedAt))
+const backup = (savedAt: string, ...days: { day: string; note: string }[]) => file('backup.json', toBackupText({ ...noEntries(), spotNames: [{ id: 'flat', lat: 48.2082, lon: 16.3738, name: 'Flat' }], dayNotes: days }, savedAt), Date.parse(savedAt))
 const notes = async () => (await readEntries()).dayNotes.map(d => `${d.day} ${d.note}`)
 const whole = { whole: true }
 

@@ -1,17 +1,17 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { chooseHome, db, deleteEverything, loadFiles, nameArea, nameSpot, nameTrip, readEntries, readHome, readLoaded, readStored, setMood, writeNote } from '../src/data/db'
-import { toBackupText } from '../src/data/entries'
+import { noEntries, toBackupText } from '../src/data/entries'
 import type { Entries } from '../src/data/types'
 
 const file = (name: string, text: string, lastModified = 1000) => new File([text], name, { lastModified })
-const NONE: Entries = { areaNames: [], spotNames: [], dayNotes: [], tripDays: [] }
 const ALL: Entries = {
   home: { lat: 48.2, lon: 16.37 },
   areaNames: [{ id: '47.1,15.4', lat: 47.07, lon: 15.44, name: 'Grandma' }],
   spotNames: [{ id: 'a', lat: 48.2, lon: 16.37, name: 'Flat', kind: 'home' }],
   dayNotes: [{ day: '2026-12-10', note: 'Ice skating', mood: 'great' }],
   tripDays: [{ day: '2026-11-13', name: 'Graz' }],
+  addedPlaces: [{ id: 'one', day: '2026-12-10', lat: 48.21, lon: 16.36, from: '13:00', to: '14:30' }],
 }
 
 beforeEach(deleteEverything)
@@ -26,8 +26,8 @@ describe('a backup in the folder', () => {
     expect(await readEntries()).toEqual(ALL)
     expect(await readStored()).toMatchObject({ changedAt: '2026-12-17T08:00:00Z', backupAt: '2026-12-17T08:00:00Z' })
     // The next one is newer and has no home city any more.
-    await loadFiles([file('backup.json', toBackupText({ ...NONE, tripDays: ALL.tripDays }, '2026-12-18T08:00:00Z'), 2000)])
-    expect(await readEntries()).toEqual({ ...NONE, tripDays: ALL.tripDays })
+    await loadFiles([file('backup.json', toBackupText({ ...noEntries(), tripDays: ALL.tripDays }, '2026-12-18T08:00:00Z'), 2000)])
+    expect(await readEntries()).toEqual({ ...noEntries(), tripDays: ALL.tripDays })
     expect(await readHome()).toBeUndefined()
   })
 
@@ -73,7 +73,7 @@ describe('storing', () => {
     expect((await db.events.toArray()).map(e => `${e.start.slice(8, 13)} ${e.title}`).sort()).toEqual(['07T09 A', '08T14 Moved', '10T09 Today', '11T09 New'])
     await loadFiles([file('health-2026-12-16.txt', 'saved 2026-12-16T21:00:00Z\nsteps\n2026-12-15\n2026-12-16\n1\n2'), file('backup.json', toBackupText(ALL, '2026-12-17T08:00:00Z'))])
     const found = Object.fromEntries((await db.files.toArray()).map(f => [f.name, f.found]))
-    expect(found).toMatchObject({ 'health-2026-12-16.txt': '2 days', 'calendar-2026-12-11.txt': '4 events', 'backup.json': '6 entries' })
+    expect(found).toMatchObject({ 'health-2026-12-16.txt': '2 days', 'calendar-2026-12-11.txt': '4 events', 'backup.json': '7 entries' })
     // An older steps file never sets back when the newest one was saved.
     await loadFiles([file('health-2026-12-14.txt', 'saved 2026-12-14T21:00:00Z\nsteps\n2026-12-14\n3')])
     expect((await db.meta.get('savedAt'))?.value).toBe('2026-12-16T21:00:00Z')
@@ -81,7 +81,7 @@ describe('storing', () => {
 })
 
 it('joins a note with the mood that the other side has for the same day', async () => {
-  const from = (...dayNotes: Entries['dayNotes']) => [file('backup.json', toBackupText({ ...NONE, dayNotes }, '2026-12-17T08:00:00Z'))]
+  const from = (...dayNotes: Entries['dayNotes']) => [file('backup.json', toBackupText({ ...noEntries(), dayNotes }, '2026-12-17T08:00:00Z'))]
   await setMood('2026-12-16', 'low')
   await writeNote('2026-12-15', 'Written here')
   await loadFiles(from({ day: '2026-12-16', note: 'Fever, stayed in bed' }, { day: '2026-12-15', note: 'Written there', mood: 'good' }))
@@ -110,7 +110,7 @@ it('keeps both when one side has a note and the other only the mark that a day c
 
 it('keeps the kind of a place that the other side only knows by its name', async () => {
   await nameSpot({ id: 'a', lat: 48.23, lon: 16.41 }, 'Gym')
-  await loadFiles([file('backup.json', toBackupText({ ...NONE, spotNames: [{ id: 'b', lat: 48.2301, lon: 16.4101, name: 'Old gym', kind: 'sport' }] }, '2026-12-17T08:00:00Z'))])
+  await loadFiles([file('backup.json', toBackupText({ ...noEntries(), spotNames: [{ id: 'b', lat: 48.2301, lon: 16.4101, name: 'Old gym', kind: 'sport' }] }, '2026-12-17T08:00:00Z'))])
   expect((await readEntries()).spotNames.map(s => [s.name, s.kind])).toEqual([['Gym', 'sport']])
 })
 

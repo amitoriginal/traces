@@ -1,5 +1,5 @@
 import { addDays, DAY_MINUTES, dayNumber, daysBetween, daysFrom, formatClock, formatDay, weekday } from '../data/dates'
-import { distanceKm } from '../data/parse'
+import { distanceKm, isSave } from '../data/parse'
 import type { DayKey } from '../data/types'
 import type { Model } from '../model'
 import { formatCount, formatDuration, formatSpan, listed } from '../ui/format'
@@ -205,9 +205,10 @@ export function specialsOf(model: Source, lines: Line[], savesOn: Map<DayKey, Sa
   }
 
   // Days on which a shortcut saved places. On the others only photos tell where someone was, and not everything they did.
-  const savedDays = new Set(data.points.filter(p => p.source !== 'photo').map(p => p.day))
+  const savedDays = new Set(data.points.filter(isSave).map(p => p.day))
   const photographed = new Set(data.points.filter(p => p.source === 'photo').map(p => `${p.day} ${areaOfSave.get(p.key)}`))
   const lastAt = new Map<string, DayKey>()
+  /** How often someone was at a place since the last day without a save, and from when on. */
   const daysAt = new Map<string, { first: DayKey; count: number }>()
   let knownFrom: DayKey | undefined
   let before: DayKey | undefined
@@ -222,7 +223,10 @@ export function specialsOf(model: Source, lines: Line[], savesOn: Map<DayKey, Sa
     const isSaved = savedDays.has(l.day)
     if (isSaved) {
       savedFrom ??= l.day
-      if (!savedBefore || daysBetween(savedBefore, l.day) > 1) savedRun = l.day
+      if (!savedBefore || daysBetween(savedBefore, l.day) > 1) {
+        savedRun = l.day
+        daysAt.clear()
+      }
       savedBefore = l.day
     }
     /** Whether a place is new here, or the day someone was there before a long time away. */
@@ -254,15 +258,18 @@ export function specialsOf(model: Source, lines: Line[], savesOn: Map<DayKey, Sa
       if (last === 'new') fresh.add(spot.name)
       else if (last) again(spot.name, last)
     }
-    // The same days that the Map counts there.
-    for (const id of new Set(points.map(p => spotOf.get(p.key)!))) {
+    // The same days that the Map counts there, but only while places are saved every day. Otherwise nobody knows how many there
+    // were: from earlier years there are a few photos, and "50th day at Home" was once said of the 50th day with a photo.
+    for (const id of new Set(isSaved ? points.map(p => spotOf.get(p.key)!) : [])) {
       const spot = spots.get(id)!
       const { first, count } = daysAt.get(id) ?? { first: l.day, count: 0 }
       daysAt.set(id, { first, count: count + 1 })
       const span = daysBetween(first, l.day)
       // Not at home or work, or any other place where someone is on more than every second day.
       if (!spot.named || spot.kind === 'home' || spot.kind === 'work') continue
-      if (ROUND.includes(count + 1) && span >= Math.max(LEAST_KNOWN, (count + 1) * 2)) say(l.day, 'count', span, `${formatCount(count + 1)}th day at ${spot.name} in Traces`, `First on ${dateOf(first, l.day)}`)
+      if (!ROUND.includes(count + 1) || span < Math.max(LEAST_KNOWN, (count + 1) * 2)) continue
+      const what = `${formatCount(count + 1)}th day at ${spot.name}`
+      add(l.day, { kind: 'count', days: span, what, title: `${what} since ${dateOf(first, l.day)}` })
     }
     // From now on someone was there, also with a single save on the way or with nothing but a photo.
     for (const p of points) {
@@ -283,7 +290,7 @@ export function specialsOf(model: Source, lines: Line[], savesOn: Map<DayKey, Sa
   // One from anywhere else can come from someone else's phone. It brings no star, but it can keep one from being untrue.
   const placesOn = (day: DayKey, everyPhoto: boolean) => {
     const there = new Set(savesOn.get(day)!.map(s => s.area))
-    return new Set(pointsOn.get(day)!.filter(p => p.source === 'log' || (p.source === 'photo' && (everyPhoto || there.has(areaOfSave.get(p.key)!)))).map(p => spotOf.get(p.key))).size
+    return new Set(pointsOn.get(day)!.filter(p => p.source === 'log' || p.source === 'added' || (p.source === 'photo' && (everyPhoto || there.has(areaOfSave.get(p.key)!)))).map(p => spotOf.get(p.key))).size
   }
   record('places', kept.map(l => ({ day: l.day, value: placesOn(l.day, true) })), GAP.none, (v, day) => (v >= 5 && placesOn(day, false) === v ? ['Most places', `${v} places in a day`] : undefined), Math.max(0, ...placed.map(l => placesOn(l.day, true))))
   const isHome = (spot: string) => spots.get(spot)!.kind === 'home'

@@ -5,6 +5,7 @@ import { db, deleteEverything, loadFiles } from '../src/data/db'
 import { readSetting, setSetting } from '../src/data/settings'
 import { fileKind, parsePlaces } from '../src/data/parse'
 import type { AreaName, Dataset } from '../src/data/types'
+import { noEntries } from '../src/data/entries'
 import { buildModel } from '../src/model'
 import { tellDay } from '../src/stats/day'
 import { mapBubbles } from '../src/stats/mapData'
@@ -14,7 +15,7 @@ const today = toDayKey(new Date())
 const yesterday = addDays(today, -1)
 const model = (lines: string[], areaNames: AreaName[] = []) => {
   const { points } = parsePlaces(lines.join('\n'), 'log')
-  const data: Dataset = { isSample: false, days: [], points, screen: [], events: [], areaNames, spotNames: [], dayNotes: [], tripDays: [] }
+  const data: Dataset = { isSample: false, days: [], points, screen: [], events: [], ...noEntries(), areaNames }
   return buildModel(data, 'all' as never)!
 }
 

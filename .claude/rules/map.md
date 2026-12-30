@@ -1,6 +1,7 @@
 ---
 paths:
   - "src/map/**"
+  - "src/screens/AddPlace.tsx"
   - "src/ui/OpenStop.tsx"
   - "src/stats/mapData.ts"
   - "src/screens/MapScreen.tsx"
@@ -94,6 +95,12 @@ and is loaded only while its switch is on. It is on unless the person turns it o
   map a name at the right edge stands to the left of its stop (`toLeft` in `together.ts`), or the screen cut it off.
 - **Of many places the Map shows the 40 with the most,** without a word about it (`inSight` in `mapData.ts`). Zooming in shows the others, also
   where whole areas stay. Names the person gave show on any of them.
+
+- **The pin for a new place stands still, and the map moves under it** (`src/map/pin.ts`). It points at the middle of what is free of the
+  map, not of the map itself. When that middle moves, because the panel gets another line, the map follows it, or the pin would point
+  somewhere else without anyone touching it.
+- **Nothing is read from a map without a size** (`hasSize` in `useBaseMap.ts`). While a page closes, its map shrinks to nothing and still says that it
+  moved. A position was "not a number" then, and the page failed on the way back. It showed only with real streets.
 
 ## A year or a month
 

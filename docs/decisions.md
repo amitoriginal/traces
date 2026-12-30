@@ -129,6 +129,9 @@ photos already takes long.
 
 So does what a place is: home, work, family, friends or sport. Hours at each kind are counted like a city, between two
 saves there. The app never guesses a kind from the time of day, because an office at night and a home office look alike.
+A name that is the word itself, such as Home or work, does say it (`kindIn` in `src/data/entries.ts`). The owner had called a place
+Home without picking the kind, and expected no more than that. A kind that was picked counts more, and None isn't offered beside such a name.
+Only a picked kind is ever stored (`picked` of a spot). Otherwise a place called Home would stay a home after it was renamed to Work.
 
 **A name given once is a button the next time** (`namesNear` in `src/stats/spots.ts`). The owner saw that in another app, called
 Timeline, and asked for it on 28 December 2026. A tap saves the name and the kind that comes with it, without Save.
@@ -461,7 +464,7 @@ starting with `location` are read too, so earlier saves still count.
 
 ## Names and notes stay in the app, with a backup file
 
-Everything the person enters is stored only in this browser: names and kinds of places, notes, moods, trip names,
+Everything the person enters is stored only in this browser: names and kinds of places, places added to a day, notes, moods, trip names,
 chosen days of trips and the home city. A web page can't write into iCloud Drive, so **Save a backup** hands `backup.json` to the share menu,
 and Save to Files puts it in the Traces folder. Loading the folder reads it like any other file.
 
@@ -523,7 +526,7 @@ The owner asked on 29 December 2026 for a mood next to the note, with five level
   without a word and saved it again without the moods. Now it asks for an update, and a backup of the old kind takes no mood away.
 - **Today opens before its files are there,** because the evening is when someone knows how it was. Before, a day could only be
   opened once a file knew it, so a note about today had to wait as well. The app still opens on the newest finished day, and
-  **Today** leads on. Days up to today can be opened, and gaps further back stay closed.
+  **Today** leads on. Gaps further back open too, since 30 December 2026, because a place can be added there.
 - **Not taken from Apple Health.** Shortcuts can't read State of Mind.
 
 ## A diary that writes itself
@@ -587,6 +590,9 @@ much. What lies longest ago says most. Swarm told its users such things after ea
   that has to be kept up.
 - **A visit is more than one save.** On a journey, a single save in the middle would make every town a visited one. Still,
   a single save or a photo counts as having been there, so nothing is "new" that the search can already find.
+- **The 10th day at a place** counts only while places are saved every day, and starts again after a day without a save. The owner read
+  "50th day at Home in Traces" on a day six years ago (30 December 2026). It was the 50th day with a photo there, and nobody knew about the
+  others. It now says since when it counts, such as "25th day at Gym since 5 Jan", and never speaks of home or work.
 - **Back at a café** is only known while places are saved every day. Before that, only the days with a photo there are
   known, and "again, last in July" was once said of an office that someone went to every weekday.
 - **A whole day at home** needs saves all through it, no photo from elsewhere, and steps that are known and few. Three
@@ -779,6 +785,35 @@ right below the map: its name and kind, when someone was there, and the button t
 - **Choosing something else in the list closes it.** The map goes there, and what stands below must not be about another place.
 - **One form at a time.** The same place can be named below the map and in the list. A second open form would still hold the
   old kind, and Save there would bring it back.
+
+## A place that no shortcut saved is added by hand
+
+The owner asked on 30 December 2026 how saving places could get better. A web page can't follow anyone, and the shortcuts only save at
+fixed times and at known places, so a café in between is easily missed. **Add a place** fills that gap afterwards (`src/screens/AddPlace.tsx`).
+
+- **It stands under What happened,** because that is where someone sees that a place is missing. Days with nothing saved open from the
+  calendar for it, in gray and without a dot. Before the first known day and after today, nothing opens.
+- **Places with a name come first,** those around where someone was that day before all others. Most missed places are known ones, and this
+  way takes a tap and a time, also without internet.
+- **A new place is a pin on the map,** and not an address. A search would tell a server what someone looks for, and the only outside
+  address is the street map. The map moves under a pin that stands still, because a finger covers the spot it touches. **Use this spot**
+  waits until single streets can be told apart. Houses only show closer in.
+- **Within 200 meters of a known place it is that place,** as for saves. The panel says so before anyone goes on.
+- **Only the arrival is needed.** Many remember when they came and not when they left, and nothing is made up for the rest. Where the
+  time to leave is known, the stay ends there. Past midnight it is left empty.
+- **Between both times they were there,** whatever a shortcut or another place says. What was saved elsewhere meanwhile still shows on
+  the day, but takes no hour away from the stay. Where two stays overlap, the one that began later counts, as lunch does during a day
+  at work. Until 30 December 2026, before any of this was published, the time someone left counted like one more save. Then half of the
+  way home belonged to the café, and a save in the same minute could take all its hours away. People enter round times, so that
+  happened a lot.
+- **Its clock is that of the closest save there,** or else of that day. Someone who flew reads the time off the clock of the place.
+- **A name that was given along with it goes away with it,** unless something else is known at that spot. It belongs to nothing any more.
+- **Remove asks nothing,** as in the rest of the app. It is added again in a few taps.
+- **Added by you** stands on the row, so nobody takes it for a save. A tap there changes the times or takes it away.
+- **It counts like a save everywhere:** on the maps, in cities, trips, hours at work and stars (`withAdded` in `src/stats/added.ts`). It is
+  kept apart from what came from files, so loading the folder never removes it, and it goes into the backup (version 4). The Data tab
+  leaves it out when it looks whether Save places still runs, or it would hide that it stopped.
+- **The made-up person can't add one,** because nothing of them is stored.
 
 ## Photos stay in Photos
 

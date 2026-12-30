@@ -1,4 +1,5 @@
 import { addDays, toDayKey } from './dates'
+import { isSave } from './parse'
 import type { Dataset, DayKey, DayRecord, FileNote } from './types'
 
 /** The iPhone keeps about four weeks of screen time. Older days can't be saved any more. */
@@ -16,7 +17,7 @@ export interface CatchUp {
   steps?: { ends?: DayKey; years?: number[] }
   /** Screen time saves itself at 11:00. The first missing day that the iPhone still keeps. */
   screen?: DayKey
-  /** Places save themselves several times a day, and can't be saved later. The last day with one, once they stopped. */
+  /** Places save themselves several times a day, and no shortcut can save them later. The last day with one, once they stopped. */
   places?: DayKey
   /** Photo places save themselves every Sunday. The day of the last run, once a Sunday was missed. */
   photos?: DayKey
@@ -69,7 +70,7 @@ export function catchUp(data: Pick<Dataset, 'days' | 'screen' | 'points'>, today
     const tried = new Set(files.map(f => f.name.match(/^screentime-(\d{4}-\d{2}-\d{2})/i)?.[1]))
     result.screen = missing.find(day => !tried.has(day)) ?? missing[0]
   }
-  const lastPlace = data.points.findLast(p => p.source !== 'photo' && p.day <= today)?.day
+  const lastPlace = data.points.findLast(p => isSave(p) && p.day <= today)?.day
   if (lastPlace && lastPlace < addDays(loaded, -1)) result.places = lastPlace
   const lastPhotos = files.flatMap(f => f.name.match(/^photos-(\d{4}-\d{2}-\d{2})\.txt$/i)?.[1] ?? []).sort().at(-1)
   if (lastPhotos && lastPhotos < addDays(loaded, -7)) result.photos = lastPhotos

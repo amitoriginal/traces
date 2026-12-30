@@ -163,6 +163,9 @@ export function parseHealth(text: string, name = ''): ParsedFile {
 const validPosition = (lat?: unknown, lon?: unknown): lat is number =>
   typeof lat === 'number' && typeof lon === 'number' && Math.abs(lat) <= 90 && Math.abs(lon) <= 180 && !(lat === 0 && lon === 0)
 
+/** What a shortcut or an app saved on the way. Photos and places added by hand don't say that the phone saved places that day. */
+export const isSave = ({ source }: Pick<PlacePoint, 'source'>) => source === 'log' || source === 'track'
+
 export function makePoint(time: string, day: string, lat: number, lon: number, source: PointSource, city?: string): PlacePoint {
   return { key: `${time}|${lat.toFixed(5)}|${lon.toFixed(5)}`, time, day, lat, lon, source, ...(city ? { city } : {}) }
 }
@@ -234,7 +237,7 @@ const UNIT_SECONDS: [RegExp, number][] = [
  * names, the year files of steps and the events of places did, so the next load reads every file again instead of
  * skipping the ones that haven't changed.
  */
-export const READER = 9
+export const READER = 10
 
 /** Marks that set the direction of text. They can't be seen, and Apple puts one before some app names. */
 const INVISIBLE = /[\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g

@@ -1,12 +1,11 @@
 import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { formatDay } from '../data/dates'
+import { formatFullDay } from '../data/dates'
 import { nameSpot, skipPlace } from '../data/db'
 import { distanceKm } from '../data/parse'
 import type { DayKey } from '../data/types'
 import type { Model } from '../model'
-import { period } from '../stats/daily'
 import { tripTitle } from '../stats/diary'
-import { mapBubbles, type Bubble } from '../stats/mapData'
+import { allPlaces, NEARBY_KM, type Bubble } from '../stats/mapData'
 import { namesNear } from '../stats/spots'
 import { unnamedPlaces, type Unnamed } from '../stats/unnamed'
 import { counted, formatCount, formatTripDays } from '../ui/format'
@@ -19,10 +18,6 @@ import { StoredHere } from '../ui/stored'
 
 /** Close enough to see single houses and the names of shops. */
 const STREET = 16
-/** Places with a name show around the one in question, as far as they help to tell where it is. */
-const NEARBY_KM = 30
-
-const dateOf = (day: DayKey) => formatDay(day, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
 
 /** How many places have no name yet, as one row that leads to naming them one after the other. */
 export function UnnamedCard({ model, onNaming }: { model: Model; onNaming: () => void }) {
@@ -61,7 +56,7 @@ function Places({ model, row, onRow, onBack, onDay }: { model: Model; row: Row; 
   const spot = here && (model.spots.get(model.spotOf.get(here.save) ?? '') ?? here.spot)
 
   // Places with a name stay on the map around it, because what lies next door helps to tell where it is.
-  const all = useMemo(() => mapBubbles({ ...model, period: period('all', model.lastDay, model.daysWithData[0] ?? model.lastDay) }, 'time', true), [model])
+  const all = useMemo(() => allPlaces(model), [model])
   const bubbles = useMemo((): Bubble[] => {
     if (!here || !spot) return []
     const { lat, lon, name, named } = here.spot
@@ -113,7 +108,7 @@ function Places({ model, row, onRow, onBack, onDay }: { model: Model; row: Row; 
       {/* Read out by a screen reader when it changes: the next place, or the name that was just saved. */}
       <h2 ref={title} tabIndex={-1} aria-live="polite">{spot.name}</h2>
       <p className="small">
-        {days.length === 1 ? `Once, on ${dateOf(days[0]!)}` : `${counted(days.length, 'day')}, ${formatTripDays({ from: days[0]!, to: days.at(-1)! }, true)}`}
+        {days.length === 1 ? `Once, on ${formatFullDay(days[0]!)}` : `${counted(days.length, 'day')}, ${formatTripDays({ from: days[0]!, to: days.at(-1)! }, true)}`}
         {photos > 0 && `, with ${counted(photos, 'photo')}`}{trip && `. Trip: ${tripTitle(trip, model)}`}
       </p>
       {/* The next place has the same buttons in the same spots, so a double tap would answer for it too. */}
@@ -121,7 +116,7 @@ function Places({ model, row, onRow, onBack, onDay }: { model: Model; row: Row; 
         <NameForm
           key={here.spot.id}
           current={spot.named ? spot.name : ''}
-          currentKind={spot.kind}
+          currentKind={spot.picked}
           withKind
           known={namesNear(model.spots, { ...here.spot, name: spot.name })}
           focus={false}
