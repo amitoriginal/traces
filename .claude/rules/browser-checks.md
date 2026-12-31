@@ -47,4 +47,6 @@ Why they exist is in [docs/decisions.md](../../docs/decisions.md), under *What g
   passed when what they are named after was broken, and so did ten of the later ones: they measured against the wrong part of
   the page, looked on a day where the two things don't meet, or a moment too early. Read why it failed, too. A run that a time
   limit cut off looks like a check that noticed something.
+- **A check that takes more than half a minute on GitHub is split.** Every check has one minute, and the computers there differ: on 30 December 2026
+  one needed 24 minutes for all of them instead of 15. The round through all days, years and trips ran into its limit, and nothing was published.
 - When a check fails on GitHub, what it saw is kept for a week with the run (`browser-checks`).

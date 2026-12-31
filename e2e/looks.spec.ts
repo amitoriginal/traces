@@ -65,7 +65,10 @@ async function measuring(page: Page, size: number): Promise<Look> {
   }
 }
 
-/** Every screen, in three rounds, so they can be looked at side by side. Only the page about a closed storage is missing. */
+/**
+ * Every screen, in rounds that can run side by side. None may take more than half a minute on GitHub: a slow computer there needs
+ * nearly twice as long, and a check ends after a minute. Only the page about a closed storage is missing.
+ */
 const ROUNDS: Record<string, (app: App, page: Page, looksRight: Look) => Promise<void>> = {
   'the Data tab and its pages': async (app, _, looksRight) => {
     await looksRight('Data')
@@ -74,7 +77,7 @@ const ROUNDS: Record<string, (app: App, page: Page, looksRight: Look) => Promise
       await looksRight(name)
     }
   },
-  'days, years, trips and the map': async (app, page, looksRight) => {
+  'the Day tab and its pages': async (app, page, looksRight) => {
     await app.tab('Day')
     await app.openName(page.locator('.story').getByRole('button', { name: 'Name this place' }).first())
     await looksRight('Add a name')
@@ -120,7 +123,12 @@ const ROUNDS: Record<string, (app: App, page: Page, looksRight: Look) => Promise
     await expect(app.title).toHaveText('Day')
     await page.locator('.day-title').tap()
     await looksRight('Calendar')
-    await page.locator('.day-title').tap()
+  },
+  'the Diary, a year and a trip': async (app, page, looksRight) => {
+    await app.tab('Day')
+    await app.button('Add a mood').tap()
+    await app.button('Good').tap()
+    await expect(app.button('Mood: Good. Change')).toBeVisible()
     await app.tab('Diary')
     await looksRight('Diary')
     await app.button('Trips').tap()
@@ -150,6 +158,8 @@ const ROUNDS: Record<string, (app: App, page: Page, looksRight: Look) => Promise
     await expect(app.title).toHaveText('Trip')
     await app.button('Change days').tap()
     await looksRight('Trip')
+  },
+  'the Map and its places': async (app, page, looksRight) => {
     await app.tab('Map')
     await expect(page.locator('.card').first()).toBeVisible()
     await looksRight('Map')
@@ -186,7 +196,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
         await app.open()
         const looksRight = await measuring(page, size)
         if (round === 'Trends') await looksRight('Welcome')
-        await app.load(round.startsWith('days') ? withOldPhotos(info.outputPath('Traces')) : undefined)
+        // Only these show days from years ago.
+        await app.load(/Day|Diary|Map/.test(round) ? withOldPhotos(info.outputPath('Traces')) : undefined)
         // A long name without a gap has to fit everywhere, such as the one of this town in Germany.
         await app.tab('Map')
         // This notice comes a moment later and moves the list down, away from a finger that is about to tap it.
