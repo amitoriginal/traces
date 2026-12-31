@@ -23,6 +23,25 @@ export const SHOE: Art = [
   '..kkkkkkkkkkkkkkkkkkkkk.',
 ]
 
+export const CAMERA: Art = [
+  '..ggg....kkkkkkk.......',
+  '..kkk...kkwwwwwkk......',
+  'kkkkkkkkkkwwwwwkkkkkkkk',
+  'kkkkkkkkkkkkkkkkkkkkgkk',
+  'kkkkkkkkkkkkkkkkkkkkkkk',
+  'aaaaaaaawwwwwwwaaaaaaaa',
+  'aaaaaaawwbbbbbwwaaaaaaa',
+  'aaaaaawwbhhbbbbwwaaaaaa',
+  'aaaaaawbbhhbbbbbwaaaaaa',
+  'aaaaaawbbbbbbbbbwaaaaaa',
+  'aaaaaawbbbbbbbbbwaaaaaa',
+  'aaaaaawwbbbbbbbwwaaaaaa',
+  'aaaaaaawwbbbbbwwaaaaaaa',
+  'kkkkkkkkwwwwwwwkkkkkkkk',
+  'kkkkkkkkkkkkkkkkkkkkkkk',
+  '.kkkkkkkkkkkkkkkkkkkkk.',
+]
+
 export const FACES: Record<Animal, Art> = {
   goat: mirrored([
     '.hh......', '.hhh.....', '..hhh....', '..hhh.ccc', '...hhcccc', '...hccccc', 'iiccccccc', '.iicccccc', '...ceeccc', '...cewccc',

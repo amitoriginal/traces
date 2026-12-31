@@ -15,10 +15,23 @@ const headers = { 'access-control-allow-origin': '*' }
 // Safari's engine doesn't let a check answer for an address that a service worker is asked first.
 test.use({ serviceWorkers: 'block', withMap: true })
 
+/** A picture without the parts that `hidden` names. The security rule of the app blocks the style that Playwright would add for this. */
+const pictureWithout = async (page: Page, hidden: string, clip: { x: number; y: number; width: number; height: number }) => {
+  const sheet = await page.evaluateHandle(css => {
+    const sheet = new CSSStyleSheet()
+    sheet.replaceSync(css)
+    document.adoptedStyleSheets.push(sheet)
+    return sheet
+  }, `${hidden} { visibility: hidden !important }`)
+  const picture = await page.screenshot({ clip, scale: 'css' })
+  await sheet.evaluate(sheet => { document.adoptedStyleSheets = document.adoptedStyleSheets.filter(s => s !== sheet) })
+  return `data:image/png;base64,${picture.toString('base64')}`
+}
+
 /** How many colors the map itself has, without the markers and panels on top. A map that is gone has only one. */
 const colors = async (page: Page) => {
   const { x, y, width, height } = (await page.locator('.map-canvas').boundingBox())!
-  const picture = await page.screenshot({ clip: { x, y: y + height * 0.3, width, height: height * 0.2 }, style: '.stage > :not(.map), .maplibregl-marker, .maplibregl-control-container { visibility: hidden !important }' })
+  const picture = await pictureWithout(page, '.stage > :not(.map), .maplibregl-marker, .maplibregl-control-container', { x, y: y + height * 0.3, width, height: height * 0.2 })
   return page.evaluate(async source => {
     const image = Object.assign(new Image(), { src: source })
     await image.decode()
@@ -28,7 +41,7 @@ const colors = async (page: Page) => {
     const seen = new Set<string>()
     for (let i = 0; i < data.length; i += 4) seen.add(data.slice(i, i + 3).join())
     return seen.size
-  }, `data:image/png;base64,${picture.toString('base64')}`)
+  }, picture)
 }
 
 /** What the phone tells the page when someone puts the app away or comes back to it. */
@@ -427,6 +440,188 @@ test('a number opens all days at its place, on a day and on a trip, and Back lea
   await expect(app.title).toHaveText('Diary')
   await expect(found).toHaveCount(0)
   await expect(app.button('Trips')).toHaveAttribute('aria-pressed', 'true')
+})
+
+/** Where the dots of photos are on the screen: the middle of each group of points in their color, from left to right. */
+const photoDots = async (page: Page) => {
+  const { x, y, width, height } = (await page.locator('.map-canvas').boundingBox())!
+  // The glass bends and colors what lies behind it, so only the free part of the map is read.
+  const [top, bottom] = await page.evaluate(() => [
+    Math.max(...[...document.querySelectorAll('.head, .stage-top')].map(part => part.getBoundingClientRect().bottom)),
+    Math.min(...[...document.querySelectorAll('.map-notice, .stage-panel, .tabs')].map(part => part.getBoundingClientRect().top)),
+  ])
+  const from = Math.max(0, y, top!), until = Math.min(y + height, bottom!)
+  const picture = await pictureWithout(page, '.maplibregl-marker, .maplibregl-control-container', { x, y: from, width, height: until - from })
+  const found = await page.evaluate(async source => {
+    const image = Object.assign(new Image(), { src: source })
+    await image.decode()
+    const pen = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height }).getContext('2d')!
+    pen.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--photos')
+    pen.fillRect(0, 0, 1, 1)
+    const color = pen.getImageData(0, 0, 1, 1).data
+    pen.drawImage(image, 0, 0)
+    const { data } = pen.getImageData(0, 0, image.width, image.height)
+    const groups: { x: number; y: number; points: number }[] = []
+    for (let i = 0; i < data.length; i += 4) {
+      if ([0, 1, 2].some(k => Math.abs(data[i + k]! - color[k]!) > 12)) continue
+      const [px, py] = [(i / 4) % image.width, Math.floor(i / 4 / image.width)]
+      const group = groups.find(g => Math.hypot(g.x - px, g.y - py) < 12)
+      if (!group) groups.push({ x: px, y: py, points: 1 })
+      else Object.assign(group, { x: group.x + (px - group.x) / (group.points + 1), y: group.y + (py - group.y) / (group.points + 1), points: group.points + 1 })
+    }
+    return groups.filter(g => g.points > 20)
+  }, picture)
+  return found.map(g => ({ x: g.x + x, y: g.y + from })).sort((a, b) => a.x - b.x)
+}
+
+/** The dots once the map has come to rest, as many as there should be. */
+const dotsAtRest = async (page: Page, count: number) => {
+  let dots: { x: number; y: number }[] = []
+  await expect.poll(async () => {
+    const before = JSON.stringify(dots)
+    dots = await photoDots(page)
+    return dots.length === count && JSON.stringify(dots) === before
+  }, { intervals: [200] }).toBe(true)
+  return dots
+}
+
+for (const size of [17, 34]) {
+  test(`a photo on the map opens its place, which gets its name there, also on a day with nothing but photos, with text at ${size} px`, async ({ app, page }, info) => {
+    const folder = info.outputPath('Traces')
+    mkdirSync(folder, { recursive: true })
+    const park = '52.37000 | 4.90000'
+    writeFileSync(join(folder, 'photos-2026.txt'), [`2026-12-02T10:00:00 | ${park}`, `2026-12-15T10:00:00 | ${park}`, `2026-12-15T10:20:00 | ${park}`, '2026-12-15T12:00:00 | 52.37000 | 4.95000'].join('\n'))
+    await app.open()
+    await textSize(page, size)
+    await app.load(folder)
+    await app.tab('Day')
+    const panel = page.locator('.stage-panel'), place = panel.locator('h2')
+    const tapDot = async (n: number, count = 2) => {
+      // This close to the last tap, one right after it is taken for the second of a double tap.
+      await page.waitForTimeout(400)
+      // With large text, the page has moved up to the name of the last place.
+      await page.evaluate(() => scrollTo(0, 0))
+      const { x, y } = (await dotsAtRest(page, count))[n]!
+      await page.touchscreen.tap(x, y)
+    }
+    await tapDot(0)
+    await expect(place).toHaveText(/^Place (in|near) /)
+    await expect(panel).toContainText(/\d+:00.*\sto\s.*:20.* · 2 photos/)
+    await expect(panel).toContainText(/Last here 13 days before/)
+    await expect(panel.getByRole('button', { name: 'See all 2 days here' })).toBeVisible()
+    await app.giveName(panel.getByRole('button', { name: 'Name this place' }), 'Park')
+    // The place is still open under its new name, and the map still shows both.
+    await expect(place).toHaveText('Park')
+    await expect(page.locator('.story')).toContainText('Park')
+    await tapDot(1)
+    await expect(panel).toContainText('1 photo')
+    await expect(place).not.toHaveText('Park')
+    // A second tap closes it.
+    await tapDot(1)
+    await expect(place).toHaveCount(0)
+    await tapDot(0)
+    await expect(place).toHaveText('Park')
+    await panel.getByRole('button', { name: 'See all 2 days here' }).tap()
+    await expect(app.title).toHaveText('Diary')
+    await page.goBack()
+    await expect(place).toHaveText('Park')
+  })
+}
+
+test('photos at a place with a number open that place, and the one nearest to the finger wins', async ({ app, page }, info) => {
+  const folder = info.outputPath('Traces')
+  mkdirSync(folder, { recursive: true })
+  writeFileSync(join(folder, 'places-2026-12.txt'), ['2026-12-15T08:00:00 | 52.37 | 4.9 | Amsterdam', '2026-12-15T12:00:00 | 52.37 | 5 | Amsterdam'].join('\n'))
+  // One photo right beside the first number, at another place, and one so near to the second number that it is the same place.
+  writeFileSync(join(folder, 'photos-2026.txt'), ['2026-12-15T09:00:00 | 52.37 | 4.909', '2026-12-15T12:10:00 | 52.371 | 5'].join('\n'))
+  await app.open()
+  await app.load(folder)
+  await app.tab('Day')
+  const [first, second] = [page.locator('.stop-marker').first(), page.locator('.stop-marker').nth(1)], panel = page.locator('.stage-panel')
+  const [beside] = await dotsAtRest(page, 2)
+  const number = (await first.locator('b').boundingBox())!
+  // The number's own area for a finger reaches over the photo.
+  expect(beside!.x - number.x - number.width).toBeGreaterThan(8)
+  expect(beside!.x - number.x - number.width).toBeLessThan(30)
+  await page.touchscreen.tap(beside!.x - 4, beside!.y)
+  await expect(panel).toContainText('1 photo')
+  await expect(first).toHaveAttribute('aria-pressed', 'false')
+  await page.waitForTimeout(400)
+  await atRest(page, first)
+  await first.locator('b').tap()
+  await expect(first).toHaveAttribute('aria-pressed', 'true')
+  await expect(panel).not.toContainText('photo')
+  // The place with both says when it was saved, and how many photos there are.
+  await second.locator('b').tap()
+  await expect(second).toHaveAttribute('aria-pressed', 'true')
+  await expect(panel).toContainText('1 photo')
+})
+
+test('photos of several places that lie on each other come apart first', async ({ app, page }, info) => {
+  const folder = info.outputPath('Traces')
+  mkdirSync(folder, { recursive: true })
+  writeFileSync(join(folder, 'photos-2026.txt'), ['2026-12-15T09:00:00 | 52.37 | 4.9', '2026-12-15T09:30:00 | 52.37 | 4.904', '2026-12-15T12:00:00 | 52.37 | 5.3'].join('\n'))
+  await app.open()
+  await app.load(folder)
+  await app.tab('Day')
+  const place = page.locator('.stage-panel h2')
+  const [both] = await dotsAtRest(page, 2)
+  await page.touchscreen.tap(both!.x, both!.y)
+  const [left, right] = await dotsAtRest(page, 2)
+  expect(right!.x - left!.x).toBeGreaterThan(100)
+  await expect(place).toHaveCount(0)
+  await page.touchscreen.tap(right!.x, right!.y)
+  await expect(page.locator('.stage-panel')).toContainText(/:30.* · 1 photo/)
+  // The map stays as close as it is, so they stay apart.
+  const [one, other] = await dotsAtRest(page, 2)
+  expect(other!.x - one!.x).toBeGreaterThan(100)
+})
+
+test('photos that lie on each other as close as the tilted street map goes open with the second tap', async ({ app, page }, info) => {
+  const folder = info.outputPath('Traces')
+  mkdirSync(folder, { recursive: true })
+  await answerStreets(page)
+  // The last two are 2 meters apart, but only one of them is less than 200 meters from the first, so they are two places.
+  writeFileSync(join(folder, 'photos-2026.txt'), ['2026-12-15T09:00:00 | 52.37 | 4.9', '2026-12-15T10:00:00 | 52.371787 | 4.9', '2026-12-15T11:00:00 | 52.371806 | 4.9'].join('\n'))
+  await app.open()
+  await app.load(folder)
+  await app.tab('Day')
+  await expect(app.button('Switch to 2D')).toBeVisible()
+  const place = page.locator('.stage-panel h2')
+  const upper = async () => (await photoDots(page)).sort((a, b) => a.y - b.y)[0]!
+  await dotsAtRest(page, 2)
+  const first = await upper()
+  await page.touchscreen.tap(first.x, first.y)
+  await dotsAtRest(page, 1)
+  await expect(place).toHaveCount(0)
+  const second = await upper()
+  await page.touchscreen.tap(second.x, second.y)
+  await expect(place).toHaveCount(1)
+  await expect(page.locator('.stage-panel')).toContainText('1 photo')
+})
+
+test('a photo on the map of a trip opens its place, and it is still open on the way back', async ({ app, page }, info) => {
+  const folder = info.outputPath('Traces')
+  mkdirSync(folder, { recursive: true })
+  const home = Array.from({ length: 16 }, (_, i) => i + 1).filter(day => day !== 11 && day !== 12).map(day => `2026-12-${String(day).padStart(2, '0')}T08:00:00 | 52.37 | 4.9 | Amsterdam`)
+  writeFileSync(join(folder, 'places-2026-12.txt'), home.join('\n'))
+  writeFileSync(join(folder, 'photos-2026.txt'), ['2026-12-11T09:00:00 | 52.52 | 13.4', '2026-12-12T09:00:00 | 52.52 | 13.4', '2026-12-12T15:00:00 | 52.52 | 13.5'].join('\n'))
+  await app.open()
+  await app.load(folder)
+  await app.tab('Diary')
+  await app.button('Trips').tap()
+  await app.row('Berlin').tap()
+  await expect(app.title).toHaveText('Trip')
+  const place = page.locator('.stage-panel .trip-title').nth(1)
+  const [left] = await dotsAtRest(page, 2)
+  await page.touchscreen.tap(left!.x, left!.y)
+  await expect(place).toContainText(/on (Dec 11|11 Dec) and .* on (Dec 12|12 Dec) · 2 photos/)
+  await page.locator('.day-row').last().tap()
+  await expect(app.title).toHaveText('Day')
+  await expect(page.locator('.stage-panel h2')).toHaveCount(0)
+  await page.goBack()
+  await expect(app.title).toHaveText('Trip')
+  await expect(place).toContainText('2 photos')
 })
 
 test('of two numbers next to each other, the one nearest to the finger opens', async ({ app, page }, info) => {

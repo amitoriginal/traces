@@ -107,6 +107,36 @@ test('all time has cards of its own, once there is more than one year', async ({
   await expect(page.getByLabel('Period')).toHaveValue('all')
 })
 
+test('a trip has cards of its own, with the way back through its page', async ({ app, page }) => {
+  await app.tab('Diary')
+  await app.button('Trips').tap()
+  await app.row('Berlin, a long weekend').tap()
+  await expect(app.title).toHaveText('Trip')
+  await app.row('Trip recap').tap()
+  await expect(app.title).toHaveText('Recap')
+  await expect(card(page, /^Card 1 of 3\. My escape\. .* Map with Berlin\. Berlin, a long weekend\. /)).toBeVisible()
+  await expect(card(page, /^Card 3 of 3\. Berlin, a long weekend\. .* Each day as a tower of its steps, the highest with 11,750\. /)).toHaveCount(1)
+  await expect(page.getByRole('img', { name: /Amsterdam|Canal flat/ })).toHaveCount(0)
+  // Also after the app was closed.
+  await app.noted('"cards":true')
+  await page.reload()
+  await expect(card(page, /^Card 1 of 3\. My escape\. /)).toBeVisible()
+  await app.button('Back').tap()
+  await expect(app.title).toHaveText('Trip')
+  // Another name for the trip is on its cards, and on the one of the year with the most steps.
+  await app.giveName(app.button('Rename'), 'Lights of Berlin')
+  await app.row('Trip recap').tap()
+  await expect(card(page, /^Card 1 of 3\. .* Lights of Berlin\. /)).toBeVisible()
+  // Another tab closes the cards, but not the trip.
+  await app.tab('Map')
+  await app.row('2026 recap').tap()
+  await expect(card(page, /^Card 4 of 5\. .*day, Lights of Berlin, .* 11,750 steps\. /)).toHaveCount(1)
+  await app.tab('Diary', 'Trip')
+  await page.goBack()
+  await expect(app.title).toHaveText('Diary')
+  await expect(app.row('Lights of Berlin')).toBeVisible()
+})
+
 test('a card shows where it leads, and fits on the screen', async ({ app, page }) => {
   await app.row('2026 recap').tap()
   await expect(deck(page).getByRole('img')).toHaveCount(5)

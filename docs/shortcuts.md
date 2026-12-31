@@ -87,6 +87,14 @@ yourself: open Save places, tap **Edit**, then **Automation**, then **Arrive**, 
 set it to run without asking. Do the same with **Leave**. Add the places where weekly journeys start and end, such as
 home and work in both cities.
 
+Set the circle on the map to 100 meters for both, the smallest that Shortcuts allows, as its owner saw on 31 December 2026. Traces counts
+saves within 200 meters as one place, and Leave only runs once the phone is outside the circle, so a larger one brings saves that look
+like another place. If Arrive doesn't run every time, try 150. How well 100 works hasn't been seen on an iPhone yet.
+
+Leave **Get Current Location** in Save places at **Nearest Hundred Meters**, as the owner decided on the same day. It is quick and exact enough
+for places that are 200 meters wide. Nearest Ten Meters waits longer for the position, which can fail inside a building. It is
+worth a try only if Leave often shows as a place of its own.
+
 Traces doesn't need to know which of the two it was. The first save at a place is when someone came, and the last one when they
 left. Leave can run a little late, though. Up to 200 meters away its save still counts as the place. Further off it shows as a place
 of its own, and giving that one the same name joins the two, up to 500 meters apart.

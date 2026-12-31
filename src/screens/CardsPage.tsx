@@ -2,8 +2,10 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type UIEvent } f
 import type { DayKey } from '../data/types'
 import { loadWorld } from '../map/world'
 import type { Model } from '../model'
-import { cardsOf, sayCard, type RecapCard } from '../stats/cards'
+import { cardsOf, sayCard, tripCards, type RecapCard } from '../stats/cards'
 import { isMonth } from '../stats/daily'
+import { totalOf, type DiaryDay } from '../stats/diary'
+import { lengthOf, type Trip } from '../stats/trips'
 import { sayKnown, sayPlaced, type PeriodStory, type Told } from '../stats/year'
 import { CARD, drawScene, measureWith, sceneOf, type Scene } from '../ui/drawCard'
 import { prefersStill } from '../ui/glide'
@@ -76,15 +78,39 @@ function Falling({ scene, logo, isShown, onDone }: { scene: Scene; logo?: HTMLIm
   return <canvas ref={canvas} aria-hidden="true" />
 }
 
-/** A year, a month or all time as cards, to look at and to share. They are made here, and leave the phone only through its share menu. */
+/** A year, a month or all time as cards, to look at and to share. */
 export function CardsPage({ model, range, story, today, onBack }: { model: Model; range: Told; story: PeriodStory; today: DayKey; onBack: () => void }) {
   const cards = useMemo(() => cardsOf(model, model.diary(), range, story, today), [model, range, story, today])
-  const { isSample } = model.data
-  // Files can be loaded while this page is open. Other cards then get a new page, so nothing of the old ones can stay on it.
-  return <Deck key={JSON.stringify([range, isSample, cards])} {...{ given: cards, range, story, isSample, onBack }} />
+  const hint = !story.steps && (range === 'all' || !isMonth(range))
+    ? `Most cards need steps. If Health has them for ${range === 'all' ? 'these years' : range}, run ${SAVE_STEPS_YEAR} for ${range === 'all' ? 'each' : 'that'} year and load your files again.` : undefined
+  const known = [sayKnown(story), sayPlaced(story)].filter(Boolean).join(' ')
+  return <Cards given={cards} file={`traces-${range === 'all' ? 'all-time' : range}`} isSample={model.data.isSample} {...{ hint, known, onBack }} />
 }
 
-function Deck({ given, range, story, isSample, onBack }: { given: RecapCard[]; range: Told; story: PeriodStory; isSample: boolean; onBack: () => void }) {
+/** A single trip as cards. The page of the trip leads here, if there are any. */
+export function TripCardsPage({ model, diary, trip, today, onBack }: { model: Model; diary: DiaryDay[]; trip: Trip; today: DayKey; onBack: () => void }) {
+  const cards = useMemo(() => tripCards(model, diary, trip, today), [model, diary, trip, today])
+  const days = diary.filter(d => d.day >= trip.from && d.day <= trip.to)
+  const known = sayKnown({ steps: totalOf(days, 'steps'), km: totalOf(days, 'distanceKm'), length: lengthOf(trip) })
+  return <Cards given={cards} file={`traces-trip-${trip.from}`} isSample={model.data.isSample} {...{ known, onBack }} />
+}
+
+interface CardsProps {
+  given: RecapCard[]
+  /** What their files are called, without the number of the card. */
+  file: string
+  isSample: boolean
+  /** How there could be more of them. */
+  hint?: string
+  /** For how many days the numbers are known. */
+  known?: string
+  onBack: () => void
+}
+
+/** The cards are made here, and leave the phone only through its share menu. Files can be loaded while this page is open. Other cards then get a new page, so nothing of the old ones can stay on it. */
+const Cards = (props: CardsProps) => <Deck key={JSON.stringify([props.file, props.isSample, props.given])} {...props} />
+
+function Deck({ given, file, isSample, hint, known, onBack }: CardsProps) {
   const [cards] = useState(given)
   const [ready, setReady] = useState<{ scenes: Scene[]; logo?: HTMLImageElement }>()
   // Made before anyone taps, because Safari opens the share menu only right after a tap.
@@ -103,7 +129,7 @@ function Deck({ given, range, story, isSample, onBack }: { given: RecapCard[]; r
       const scenes = cards.map(card => sceneOf(card, isSample, measure, world))
       setReady({ scenes, logo })
       for (const [i, scene] of scenes.entries()) {
-        const next = await make(scene, logo, `traces-${range === 'all' ? 'all-time' : range}${scenes.length > 1 ? `-card-${i + 1}` : ''}.png`)
+        const next = await make(scene, logo, `${file}${scenes.length > 1 ? `-card-${i + 1}` : ''}.png`)
         if (isLeft) return
         setMade(before => [...before.slice(0, i), next])
       }
@@ -113,7 +139,7 @@ function Deck({ given, range, story, isSample, onBack }: { given: RecapCard[]; r
       if (!isLeft) setNote('The cards could not be made. Go back and open them again.')
     })
     return () => { isLeft = true }
-  }, [cards, isSample, range])
+  }, [cards, isSample, file])
 
   const look = ({ currentTarget: deck }: UIEvent<HTMLElement>) => {
     if (!deck.childElementCount) return
@@ -145,10 +171,8 @@ function Deck({ given, range, story, isSample, onBack }: { given: RecapCard[]; r
       </ul>
       {cards.length > 1 && <p className="deck-dots" aria-hidden="true">{cards.map((card, i) => <i key={card.kind} className={i === shown ? 'on' : undefined} />)}</p>}
       <p className="small on-page" role="status">{note}</p>
-      {!story.steps && (range === 'all' || !isMonth(range)) && (
-        <p className="card-note on-page">Most cards need steps. If Health has them for {range === 'all' ? 'these years' : range}, run {SAVE_STEPS_YEAR} for {range === 'all' ? 'each' : 'that'} year and load your files again.</p>
-      )}
-      <p className="card-note on-page">{[sayKnown(story), sayPlaced(story)].filter(Boolean).join(' ')} The cards show the days you were away, and the names of your trips and of cities you visited, also those you chose. They don’t show home, work, exact places, notes or moods.{cards.some(c => c.kind === 'trips') && ' If you once lived in one of these cities, mark a place there as Home and the cards leave it out.'}</p>
+      {hint && <p className="card-note on-page">{hint}</p>}
+      <p className="card-note on-page">{known} The cards show the days you were away, and the names of your trips and of cities you visited, also those you chose. They don’t show home, work, exact places, notes or moods.{cards.some(c => c.kind === 'trips') && ' If you once lived in one of these cities, mark a place there as Home and the cards leave it out.'}</p>
     </>
   )
 }

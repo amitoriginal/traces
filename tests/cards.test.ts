@@ -4,15 +4,16 @@ import { feature } from 'topojson-client'
 import type { GeometryCollection, Topology } from 'topojson-specification'
 import { describe, expect, it } from 'vitest'
 import type { NameNear } from '../src/data/cityNames'
-import { daysFrom } from '../src/data/dates'
+import { addDays, daysFrom } from '../src/data/dates'
 import type { Dataset, DayKey } from '../src/data/types'
 import { fitMap, landCells } from '../src/map/landGrid'
 import { forFlatMap } from '../src/map/world'
-import { cardsOf, sayCard, type RecapCard } from '../src/stats/cards'
+import { cardsOf, sayCard, tripCards, type RecapCard } from '../src/stats/cards'
 import type { Calendar } from '../src/stats/daily'
 import { tellPeriod, type Told } from '../src/stats/year'
-import { FACES, SHOE, STICKERS, YEAR_COLUMNS, yearCells } from '../src/ui/cardArt'
+import { CAMERA, FACES, SHOE, STICKERS, YEAR_COLUMNS, yearCells } from '../src/ui/cardArt'
 import { sceneOf } from '../src/ui/drawCard'
+import { formatTripDays } from '../src/ui/format'
 import { at, GRAZ, HOME, modelOf, MORNING_NOON_NIGHT, photos, plain, run, SALZBURG, saves, shot } from './madeUp'
 
 const VIENNA_HOME = '48.20824 | 16.37381 | Vienna'
@@ -29,6 +30,11 @@ const cards = (range: Told, part: Partial<Dataset> = {}, today = '2027-02-14', n
   const model = modelOf({ points, ...part }, nameNear)
   const diary = model.diary()
   return cardsOf(model, diary, range, tellPeriod(model, range, diary, today), today)
+}
+/** The cards of the trip that has this day. */
+const ofTrip = (day: DayKey, part: Partial<Dataset> = {}, today = '2027-02-14', nameNear?: NameNear) => {
+  const model = modelOf({ points, ...part }, nameNear)
+  return tripCards(model, model.diary(), model.tripOf(day)!, today)
 }
 const card = <Kind extends RecapCard['kind']>(all: RecapCard[], kind: Kind) => all.find(c => c.kind === kind) as (RecapCard & { kind: Kind }) | undefined
 const kinds = (all: RecapCard[]) => all.map(c => c.kind)
@@ -115,6 +121,9 @@ describe('the cards of a year', () => {
 
   it('has the day with the most steps, and says where only when it was away', () => {
     expect(card(cards('2026', { days: walked(8000) }), 'best')).toMatchObject({ month: 'January', date: '21', where: 'Wednesday in Graz', big: '13,000 steps.' })
+    // The name of a trip says more than its city, also where someone made it out of days at home.
+    const snow = (day: DayKey) => card(cards('2026', { days: walked(8000, day), tripDays: [{ day, part: 'first', name: 'Snow week' }] }), 'best')!.where
+    expect([snow('2026-01-20'), snow('2026-01-10')]).toEqual(['Tuesday, Snow week', 'Saturday, Snow week'])
     const home = card(cards('2026', { days: walked(8000, '2026-01-10'), points: [...points, ...photos(...shot('2026-01-10', 12))] }), 'best')!
     expect(home).toMatchObject({ date: '10', where: 'Saturday' })
     expect(home.small).toContain('12 photos')
@@ -287,6 +296,101 @@ describe('the cards of all time', () => {
   })
 })
 
+describe('the cards of a trip', () => {
+  const graz = (part: Partial<Dataset> = {}, today?: DayKey) => ofTrip('2026-01-21', part, today)
+  const taken = photos(...shot('2026-01-10', 30), ...shot('2026-01-21', 8, GRAZ), ...shot('2026-01-22', 4, GRAZ))
+
+  it('are about its own days only', () => {
+    const all = graz({ days: walked(8000), points: [...points, ...taken] })
+    expect(kinds(all)).toEqual(['trips', 'walk', 'skyline', 'photos'])
+    expect(card(all, 'trips')).toMatchObject({ tag: 'My escape', big: 'Graz.', places: [{ name: 'Graz', days: 3 }], small: expect.stringMatching(/^3 days (away|on the run), 12 photos\. /) })
+    expect(card(all, 'walk')).toMatchObject({ tag: 'Graz', km: '23 kilometers', steps: '29,000 steps', big: 'Half a marathon.' })
+    expect(card(all, 'skyline')).toMatchObject({ days: [{ name: 'Tue', steps: 8000 }, { name: 'Wed', steps: 13000 }, { name: 'Thu', steps: 8000 }], most: '13,000', big: expect.stringMatching(/^Wednesday /) })
+    expect(card(all, 'photos')).toMatchObject({ photos: '12 photos', small: expect.stringMatching(/^8 of them on Wednesday\. /) })
+    expect(new Set(all.map(c => plain(c.span!)))).toEqual(new Set([plain(formatTripDays({ from: '2026-01-20', to: '2026-01-22' }, true))]))
+    expect(plain(all.map(sayCard).join(' '))).toMatch(/Map with Graz\. Graz\. .* on foot\. .*the highest with 13,000\. .* 12 photos\. /)
+  })
+
+  it('have the name that someone gave to it', () => {
+    const all = graz({ days: walked(8000), points: [...points, ...taken], tripDays: [{ day: '2026-01-20', part: 'first', name: 'Snow week' }] })
+    expect(all.map(c => (c.kind === 'trips' ? c.big : c.tag))).toEqual(['Snow week.', 'Snow week', 'Snow week', 'Snow week'])
+  })
+
+  it('leave out what nobody knows', () => {
+    expect(kinds(graz())).toEqual(['trips'])
+    // As for most old trips: only photos, and with a few of them there is nothing to say twice.
+    expect(kinds(graz({ points: [...points, ...taken] }))).toEqual(['trips', 'photos'])
+    expect(kinds(graz({ points: [...points, ...photos(...shot('2026-01-21', 9, GRAZ))] }))).toEqual(['trips'])
+    // A day without steps has no tower, and one alone is no skyline.
+    const days = walked(8000).filter(d => d.date !== '2026-01-21')
+    expect(card(graz({ days }), 'skyline')!.days.map(d => d.steps)).toEqual([8000, undefined, 8000])
+    expect(kinds(graz({ days: walked(8000).filter(d => d.date === '2026-01-21') }))).toEqual(['trips', 'walk'])
+    expect(kinds(ofTrip('2026-02-05', { days: walked(8000) }))).toEqual(['trips', 'walk'])
+    expect(kinds(graz({ days: run('2026-01-01', 45, date => ({ date, steps: 0, distanceKm: 0, floors: 0 })) }))).toEqual(['trips'])
+  })
+
+  it('compare the distance with what fits', () => {
+    const far = (km: number) => { const { big } = card(graz({ days: [{ date: '2026-01-20', distanceKm: km }] }), 'walk')!; return big }
+    expect([1, 21, 21.1, 37.9, 38, 42, 42.2, 85].map(far)).toEqual(['2 laps of a stadium.', '52 laps of a stadium.', 'Half a marathon.', 'Half a marathon.', 'Almost a marathon.', 'Almost a marathon.', '1 marathon.', '2 marathons.'])
+    expect(kinds(graz({ days: [{ date: '2026-01-20', distanceKm: 0.9 }] }))).toEqual(['trips'])
+  })
+
+  it('has a mountain when it was climbed', () => {
+    const days = run('2026-01-01', 45, date => ({ date, floors: date === '2026-01-21' ? 500 : 10 }))
+    expect(card(graz({ days }), 'climb')).toMatchObject({ tag: 'Graz', big: '1.2 × Vesuvius.', small: expect.stringMatching(/^520 floors\. /) })
+  })
+
+  it('has dates where the name of a weekday would be two days', () => {
+    const long = saves(...run('2026-01-01', 45, day => at(day, MORNING_NOON_NIGHT, day >= '2026-01-10' && day <= '2026-01-17' ? GRAZ : VIENNA_HOME)).flat())
+    const { days, big } = card(ofTrip('2026-01-10', { points: long, days: walked(8000, '2026-01-12') }), 'skyline')!
+    expect(days.map(d => d.name)).toEqual(['10', '11', '12', '13', '14', '15', '16', '17'])
+    expect(big).toMatch(/^(12 January|January 12) /)
+  })
+
+  it('knows who is still away', () => {
+    const out = saves(...run('2026-01-01', 22, day => at(day, MORNING_NOON_NIGHT, where(day))).flat())
+    expect(card(graz({ points: out }, '2026-01-22'), 'trips')!.small).toBe('3 days on the run. Not caught yet.')
+    expect(card(graz({}, '2026-02-14'), 'trips')!.small).not.toContain('Not caught')
+  })
+
+  it('says neither back nor away when the files end during the trip', () => {
+    /** What trips of three days say that begin on different days, so every joke has its turn. */
+    const said = (after: number) => Array.from({ length: 24 }, (_, i) => {
+      const from = addDays('2026-01-15', i)
+      const to = addDays(from, 2)
+      const known = saves(...run('2026-01-01', 45, day => day).filter(day => day <= addDays(to, after)).map(day => at(day, MORNING_NOON_NIGHT, day >= from && day <= to ? GRAZ : VIENNA_HOME)).flat())
+      return card(ofTrip(from, { points: known }, addDays(to, 5)), 'trips')!.small
+    }).join(' ')
+    expect(said(0)).not.toMatch(/aptured|caught/)
+    expect(said(1)).toContain('Then recaptured.')
+    expect(said(1)).not.toContain('caught')
+  })
+
+  it('puts no period behind a name that ends in a mark of its own', () => {
+    const big = (name: string) => card(graz({ tripDays: [{ day: '2026-01-20', part: 'first', name }] }), 'trips')!.big
+    expect(['Snow', 'Snow!', 'Snow?', 'Snow…', 'St. Anton a. A.', 'Snow (again)'].map(big)).toEqual(['Snow.', 'Snow!', 'Snow?', 'Snow…', 'St. Anton a. A.', 'Snow (again).'])
+  })
+
+  it('says nothing about home, single places, notes and moods', () => {
+    const part: Partial<Dataset> = {
+      days: walked(8000), points: [...points, ...taken], dayNotes: [{ day: '2026-01-21', note: 'A secret note', mood: 'great' }],
+      spotNames: [HOME, { id: 'g', lat: 47.0707, lon: 15.4395, name: 'Aunt Resi', kind: 'family' }],
+    }
+    const text = (all: RecapCard[]) => JSON.stringify(all) + all.map(sayCard).join(' ')
+    for (const secret of ['Vienna', 'Home', 'Resi', 'Family', 'secret', 'great', '48.2', '16.3', '47.07', '15.43']) expect(text(graz(part))).not.toContain(secret)
+    // A visit to another home is nobody's business, unless it got a name to show.
+    const spotNames = [HOME, { id: 'g', lat: 47.0707, lon: 15.4395, name: 'Annenstrasse', kind: 'home' as const }]
+    expect(graz({ ...part, spotNames })).toEqual([])
+    const named = graz({ ...part, spotNames, tripDays: [{ day: '2026-01-20', part: 'first', name: 'Fair' }] })
+    expect(kinds(named)).toEqual(['walk', 'skyline', 'photos'])
+    expect(text(named)).not.toMatch(/Graz|Annenstrasse/)
+    // Days at home are no trip to anywhere either, whoever made one out of them.
+    const own = { points: atHome, days: walked(8000), tripDays: [{ day: '2026-02-10', part: 'first' as const }, { day: '2026-02-11', part: 'later' as const }] }
+    expect(ofTrip('2026-02-10', own).map(c => c.tag)).toEqual(['A trip', 'A trip'])
+    expect(text(ofTrip('2026-02-10', own))).not.toContain('Vienna')
+  })
+})
+
 describe('what others must not see', () => {
   const part: Partial<Dataset> = {
     days: walked(8000, '2026-01-10'),
@@ -379,7 +483,7 @@ describe('the drawing', () => {
   const measure = (text: string, size: number) => text.length * size * 0.55
   const scenes = (range: Told, part: Partial<Dataset> = {}) => cards(range, { days: walked(8000), ...part }).map(c => ({ kind: c.kind, small: c.small, scene: sceneOf(c, true, measure, { type: 'FeatureCollection', features: [] }) }))
 
-  const expectRoom = (all: ReturnType<typeof scenes>) => {
+  const expectRoom = (all: (ReturnType<typeof scenes>[number] & { big?: string })[]) => {
     for (const { kind, scene } of all) {
       const boxes = scene.labels.map(({ text, x, y, size, align }) => {
         const wide = measure(text, size)
@@ -424,6 +528,66 @@ describe('the drawing', () => {
     }
   })
 
+  /** A trip of so many days, with a name of its own or without one. */
+  const longTrip = (count: number, steps: (i: number) => number | undefined, name?: string) => {
+    const away = run('2025-03-01', count, day => day)
+    const last = away.at(-1)!
+    const all = ofTrip('2025-03-01', {
+      points: [...saves(...run('2025-02-01', count + 60, day => at(day, MORNING_NOON_NIGHT, day >= '2025-03-01' && day <= last ? GRAZ : VIENNA_HOME)).flat()), ...photos(...away.flatMap(day => shot(day, 12, GRAZ)))],
+      days: away.map((date, i) => ({ date, steps: steps(i), distanceKm: 8, floors: 90 })), ...(name ? { tripDays: [{ day: '2025-03-01', part: 'first', name }] } : {}),
+    })
+    return all.map(c => ({ kind: c.kind, small: c.small, big: c.big, scene: sceneOf(c, true, measure, { type: 'FeatureCollection', features: [] }) }))
+  }
+
+  it('has room for trips of any length and name', () => {
+    for (const count of [1, 2, 3, 5, 7, 8, 14, 31]) {
+      for (const name of [undefined, 'Three weeks through San Sebastián de los Reyes and back home']) expectRoom(longTrip(count, i => 4000 + ((i * 3777) % 24000), name))
+    }
+    // Also the day of a year with the most steps, and nothing gets too small to read. The longest name has 60 letters.
+    const name = 'Three weeks through San Sebastián de los Reyes and back home'
+    const best = scenes('2026', { tripDays: [{ day: '2026-01-20', part: 'first', name }] }).find(s => s.kind === 'best')!
+    expectRoom([best])
+    expect(best.scene.labels.filter(l => name.includes(l.text) || l.text.startsWith('Wednesday, ')).map(l => l.text).join(' ')).toBe(`Wednesday, ${name}`)
+    for (const { kind, scene } of [best, ...longTrip(3, () => 8000, name)]) {
+      for (const { text, size } of scene.labels) expect(size, `${kind}: ${text}`).toBeGreaterThanOrEqual(kind === 'trips' && text === 'Graz' ? 20 : 28)
+    }
+    // Months on the road, as someone can choose the days of a trip.
+    for (const count of [90, 365]) {
+      const days = Array.from({ length: count }, (_, i) => ({ name: `${(i % 31) + 1}`, steps: 9000 + i }))
+      expectRoom([{ kind: 'skyline', small: '', big: '', scene: sceneOf({ kind: 'skyline', tag: 'Far away', big: '1 March got carried away.', small: 'Planning permission: none.', most: '9,364', days }, true, measure) }])
+    }
+    const [cover] = longTrip(3, () => 8000, 'Three weeks through San Sebastián de los Reyes and back home')
+    // Two lines that can be read, instead of one that is tiny.
+    const lines = cover!.scene.labels.filter(l => l.weight === 900)
+    expect(lines.map(l => l.text).join(' ')).toBe(cover!.big)
+    expect(lines).toHaveLength(2)
+    expect(lines.every(l => l.size >= 46)).toBe(true)
+  })
+
+  it('has a tower for each day, as high as its steps, and only one that reaches the top', () => {
+    const { shapes } = longTrip(6, i => [6000, 11990, undefined, 12000, 100, 0][i]).find(s => s.kind === 'skyline')!.scene
+    const walls = shapes.filter(s => s.falls)
+    const [left, step] = [Math.min(...walls.map(s => s.x)), 912 / (6 * 3 - 1) * 3]
+    const heights = Array.from({ length: 6 }, (_, i) => walls.filter(s => Math.floor((s.x - left + 1) / step) === i).length / 2)
+    const rows = heights[3]!
+    expect(heights).toEqual([rows / 2, rows - 1, 0, rows, 1, 0])
+    expect(shapes.every(s => !s.falls || s.y >= 280)).toBe(true)
+  })
+
+  it('has no star among the letters of the number above the towers', () => {
+    for (const count of [2, 3, 5, 9, 14]) {
+      for (let best = 0; best < count; best++) {
+        const { shapes, labels } = longTrip(count, i => (i === best ? 12000 : 6000)).find(s => s.kind === 'skyline')!.scene
+        const number = labels.find(l => l.text.endsWith(' steps') && l.late)!
+        const half = measure(number.text, number.size) / 2
+        const stars = shapes.filter(s => !s.falls && s.width < 20 && s.height < 20)
+        expect(stars.length).toBeGreaterThan(20)
+        const hidden = stars.filter(s => s.x + s.width > number.x - half && s.x < number.x + half && s.y + s.height > number.y - number.size * 0.75 && s.y < number.y + 12)
+        expect(hidden, `${count} days, the most on number ${best + 1}`).toEqual([])
+      }
+    }
+  })
+
   it('has another joke for many years in a row, also for a single day away', () => {
     const years = Array.from({ length: 15 }, (_, i) => `${2012 + i}` as Calendar)
     const all = years.map(year => scenes(year, {
@@ -449,12 +613,14 @@ describe('the drawing', () => {
   })
 
   it('knows a color for every letter of its pictures', () => {
-    for (const rows of [SHOE, ...Object.values(FACES), ...Object.values(STICKERS)]) expect(new Set(rows.map(r => r.length)).size).toBe(1)
+    for (const rows of [SHOE, CAMERA, ...Object.values(FACES), ...Object.values(STICKERS)]) expect(new Set(rows.map(r => r.length)).size).toBe(1)
     const count = (rows: string[]) => rows.join('').replaceAll('.', '').length
     const animal = scenes('2026').find(s => s.kind === 'animal')!.scene
     expect(animal.shapes).toHaveLength(Object.values(FACES).reduce((sum, face) => sum + count(face), 0))
     const all = scenes('2026-01', { points: [...points, ...photos(...shot('2026-01-10', 12))] })[0]!.scene
     expect(all.shapes).toHaveLength(31 + 2 * Object.values(STICKERS).reduce((sum, sticker) => sum + count(sticker), 0))
+    // The camera, and five pictures of three parts each.
+    expect(longTrip(2, () => 8000).find(s => s.kind === 'photos')!.scene.shapes).toHaveLength(count(CAMERA) + 15)
   })
 })
 

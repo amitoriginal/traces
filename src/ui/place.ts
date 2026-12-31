@@ -13,9 +13,10 @@ const KEY = 'where-i-was'
 const SHORT_BREAK = 3 * 60 * 60 * 1000
 
 /**
- * What the Diary shows: days or trips, searched for a text, only those at one place, or a single trip by any of its days.
+ * What the Diary shows: days or trips, searched for a text, only those at one place, or a single trip by any of its days, and on top of
+ * it its cards.
  */
-export interface DiaryView { part: DiaryPart; text: string; place?: PlaceRef; trip?: DayKey }
+export interface DiaryView { part: DiaryPart; text: string; place?: PlaceRef; trip?: DayKey; cards?: boolean }
 
 /** What the Map shows. The app keeps it, so it is the same again for someone who comes back to it. */
 export interface MapView {
@@ -41,7 +42,7 @@ export const FIRST_VIEW: MapView = { layer: 'time' }
 export interface Place {
   tab: Tab
   part: TrendsPart
-  diary: Pick<DiaryView, 'part' | 'trip'>
+  diary: Pick<DiaryView, 'part' | 'trip' | 'cards'>
   /** What the Map counts, and a period or a list that lies on top of it. Never where it was, or which place was open. */
   map: Partial<Pick<MapView, 'layer' | 'opened' | 'list'>>
   /** The period of Trends, and the one of the Map, which starts with all time and can be a calendar year or month. */
@@ -81,7 +82,7 @@ export function recallPlace(now = Date.now()): Place {
       ...(typeof saved.day === 'string' && isIsoDate(saved.day) ? { day: saved.day } : {}),
       diary: {
         ...kept.diary,
-        ...(typeof saved.diary?.trip === 'string' && isIsoDate(saved.diary.trip) ? { trip: saved.diary.trip } : {}),
+        ...(typeof saved.diary?.trip === 'string' && isIsoDate(saved.diary.trip) ? { trip: saved.diary.trip, ...(saved.diary.cards === true ? { cards: true } : {}) } : {}),
       },
       map: {
         ...(LAYERS.includes(saved.map?.layer) ? { layer: saved.map.layer } : {}),

@@ -159,10 +159,13 @@ const ROUNDS: Record<string, (app: App, page: Page, looksRight: Look) => Promise
     await looksRight('The cards of a year')
     await page.goBack()
     await expect(app.title).toHaveText('Map')
-    await app.card('Trips').locator('.plain-row').first().tap()
+    await app.card('Trips').locator('.plain-row').filter({ hasText: 'Berlin' }).tap()
     await expect(app.title).toHaveText('Trip')
     await app.button('Change days').tap()
     await looksRight('Trip')
+    await app.row('Trip recap').tap()
+    await expect(page.locator('.deck').getByRole('img')).toHaveCount(3)
+    await looksRight('The cards of a trip')
   },
   'the Map and its places': async (app, page, looksRight) => {
     await app.tab('Map')

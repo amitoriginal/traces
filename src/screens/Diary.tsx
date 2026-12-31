@@ -17,6 +17,7 @@ import type { DiaryView } from '../ui/place'
 import { SearchField } from '../ui/SearchField'
 import { TripRows } from '../ui/TripRows'
 import { YearBars } from '../ui/YearBars'
+import { TripCardsPage } from './CardsPage'
 import type { ToName } from './NamePage'
 import { TripPage } from './Trip'
 
@@ -31,8 +32,9 @@ const fullDate = (day: DayKey) => formatDay(day, { day: 'numeric', month: 'short
 interface DiaryProps {
   model: Model
   view: DiaryView
+  today: DayKey
   onView: (view: DiaryView) => void
-  /** Opens a trip on top of what is shown, and leaves it again. */
+  /** Opens a trip on top of what is shown, or its cards on top of the trip, and leaves it again. */
   onOpen: (view: DiaryView) => void
   onBack: () => void
   /** Opens a year or a month on the Map. */
@@ -48,11 +50,12 @@ interface DiaryProps {
 
 /** All days as a list to scroll and search, or one trip. */
 export function Diary(props: DiaryProps) {
-  const { model, view, onView, onBack, onDay, onPlace, onName } = props
+  const { model, view, today, onView, onOpen, onBack, onDay, onPlace, onName } = props
   const diary = model.diary()
   const place = useMemo(() => placeNow(model, view.place), [model, view.place])
   const trip = view.trip ? model.tripOf(view.trip) : undefined
-  if (trip) return <TripPage model={model} diary={diary} trip={trip} onTrip={day => onView({ ...view, trip: day })} {...{ onBack, onDay, onPlace, onName }} />
+  if (trip && view.cards) return <TripCardsPage {...{ model, diary, trip, today, onBack }} />
+  if (trip) return <TripPage onTrip={day => onView({ ...view, trip: day })} onCards={() => onOpen({ ...view, cards: true })} {...{ model, diary, trip, today, onBack, onDay, onPlace, onName }} />
   // A list of its own for each place, so going back from one to all days finds the place where that one was left.
   return <DiaryList key={place ? `${place.kind} ${place.id}` : 'all'} {...props} view={{ ...view, place }} diary={diary} />
 }
@@ -192,7 +195,7 @@ function DiaryList({ model, diary, view, onView, onOpen, onPeriod, onDay, scroll
     if (at + MONTHS > most) flushSync(() => drawMonths(at + MONTHS))
     list.current?.querySelector(`[data-month="${month}"]`)?.scrollIntoView({ block: 'start' })
   }
-  const onTrip = (trip: Trip) => onOpen({ ...view, trip: trip.from })
+  const onTrip = (trip: Trip) => onOpen({ ...view, trip: trip.from, cards: undefined })
   const openYear = (year: string) => onPeriod(year as Calendar)
   // With a search or a place, only the years that have something of it.
   const years = place !== undefined || text ? [...new Set(trips.map(t => t.from.slice(0, 4)))] : yearsOf(model.daysWithData)

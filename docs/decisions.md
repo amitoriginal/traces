@@ -796,7 +796,7 @@ two boxes left a third of the screen for the map itself. The owner asked for big
 - **A title of two rows makes the map lower,** by as much as it moves down. With larger text and an **Update** button, the box stood
   behind the tabs.
 
-## A year, a month or all time as cards to share
+## A year, a month, all time or a trip as cards to share
 
 On 31 December 2026 the owner wanted their year as a picture, and each month too. The first version was one plain picture with a map, numbers
 and trips. They asked for the logo on it, and for something as playful as the recaps of other apps. Spotify, Strava and Flighty all
@@ -823,24 +823,33 @@ cards next to each other and one button, **Share**, for the one in the middle (`
   leaves out trips from years without steps for the same reason. A new year gets its block with the first file that knows something about it.
 - **All time begins with the first photo,** even when a year has only that one. A camera with a wrong clock can make it begin in 1980, but nothing
   tells such a photo from the first one of a real year.
+- **A trip has up to five cards,** as the owner asked on 31 December 2026: a map with its name, the way on foot, a skyline with a tower of steps for each
+  day, the number of photos, and a mountain if one was climbed. **Trip recap** is a row on the page of the trip, below its numbers. An old trip of
+  which only photos are saved has the map, and the photos from ten on. The highest tower is the day with the most steps, so there is no calendar card for it.
+- **No card says how far away a trip was.** It would be a nice number, but it is counted from home. Whoever gets the cards of three trips could
+  find the city of the owner with a map and a pair of compasses.
+- **The day with the most steps names its trip.** It said the city before, also after the trip got a name. The owner noticed it on 31 December 2026,
+  because the other cards had the new name. A trip without a name is still told by its city.
+- **A long name has two lines** instead of one that nobody can read (`wrapped` in `src/ui/drawCard.ts`). A name can have 60 letters.
 - **They are meant for others, so they hold less than the app.** Home, work and their cities, single places, notes, moods and screen time are never
-  on them. The squares on the map are the towns where days away were spent, rounded to about eleven kilometers. `cardsOf` in `src/stats/cards.ts`
-  works out all that stands on them, and a test looks through that for anything private.
+  on them. The squares on the map are the towns where days away were spent, rounded to about eleven kilometers. `cardsOf` and `tripCards` in
+  `src/stats/cards.ts` work out all that stands on them, and tests look through that for anything private.
 - **A nearby city can give home away.** A place in the country has no name of its own and is called "40 km from Vienna". Whoever lives in
   Vienna would have it on their card. So a nearby city is only named when it lies more than 30 km from every city of everyday life in that time. Its
   position decides, because the list of cities can write the name in another way than the files. The place keeps its square, without a name.
 - **A city with a place marked as Home or Work is no escape.** Someone who goes there now and then is on a trip for the app, because their files
   can't tell more. On a card it would show others where they live or work, so its days are not gold and not counted. A trip that also went
-  somewhere else stays, and so does one with a name of its own, because someone chose to call it a trip.
+  somewhere else stays, and so does one with a name of its own, because someone chose to call it a trip. Any other has no Trip recap.
 - **A former home can look like a place to visit,** when only a few photos are left of the years there. The app can't tell it from the town of a
   friend, and leaving out everything that comes back often would hide real trips. So the page of the cards says what helps: mark a place there
   as Home, and the city is left out, in all years.
 - **Names of trips and areas are on them,** because someone chose them, and the page says so. A trip for which there is no name to show is called
   "A trip".
-- **The jokes are true.** "Then recaptured" needs a trip that is over, "not caught yet" a last save away from home, and "The rest had Wi-Fi" a
-  rest. Each line follows from the numbers of its card, and none is about other people or compares someone with them, as
+- **The jokes are true.** "Then recaptured" needs a trip that is over and something known after it, "not caught yet" a last save away from home,
+  and "The rest had Wi-Fi" a rest. Files that end during a trip say neither. Each line follows from the numbers of its card, and none is about other people or compares someone with them, as
   "top 5%" would. Most cards have two to four. My year has 15 and the house cat 11, because the owner asked for more of those on
-  31 December 2026, and chose the ones for that year. The year or the month decides which one, so a recap reads the same every time.
+  31 December 2026, and chose the ones for that year. The year, the month or the first day of the trip decides which one, so a recap reads the
+  same every time.
   Nowhere else in the app are there jokes.
 - **The animal** says whether someone was away often (at least one day in 14) and walked much (7,500 steps a day): both is a mountain goat, only
   away a migratory bird, only walking a street dog, and neither a house cat. It needs 30 days with steps and 30 with places.
@@ -874,6 +883,17 @@ right below the map: its name and kind, when someone was there, also before, the
   is already open.
 - **Last here** says when someone was at the place before, as in "Last here 4 days before, on 4 Dec". The owner chose it on 31 December 2026. It
   is missing when that was the day right before, as at home nearly every day, and for the first time. It counts from the open day and not from today.
+- **A photo opens its place too.** The owner tapped the dots of a day from which only photos are left, and nothing happened (31 December 2026).
+  Now the same box opens, with how many photos there are and from when to when. That was the only way missing to name such a place where it is
+  seen. The photos of the open place get the ring, or its number does if it has one. What is nearest to the finger wins, dot or number.
+- **Photos of several places that lie on each other come apart first,** as "+2" does. Once the map is as close as it goes, the nearest one opens.
+- **Dots stay a part of the drawing** and don't become buttons, because a trip can have hundreds of them. So VoiceOver doesn't find them. It gets
+  to the same places on the Map, through **Places without a name**.
+- **The rows of photos below the map got no button for a name.** A day with nothing but photos would be full of them.
+- **A photo never counts as a visit to a place that was saved.** When someone was there comes from the saves alone. Photos add a dot, and
+  their days count among all days there. A phone indoors can be off by more than a save, so photos can make a place next door. Up to 200 meters
+  from a place they belong to it, and up to 500 as soon as both have the same name. A place can begin
+  with an old photo, so two places less than 400 meters apart can become one if a photo was taken between them. No such case is known.
 - **It is a row with an arrow and not a button.** A second capsule right below **Name this place** looked crowded, and the owner had found
   too many buttons in one spot before. Rows with an arrow already open trips and years. Its words are as small as the line above them, which the
   owner asked for, and the row is still 44 px high for a finger. On the Map it is a wide button, where nothing else stands below the name.

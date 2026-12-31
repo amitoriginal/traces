@@ -96,6 +96,9 @@ export function TitleRow({ children, says, label, isOpen, onClick }: { children:
   )
 }
 
+/** The way to the cards of a year, a month, all time or a trip. */
+export const CardsRow = ({ of, onOpen }: { of: string; onOpen: () => void }) => <section className="card"><TitleRow onClick={onOpen}>{`${of} recap`}</TitleRow></section>
+
 /**
  * A step to the one before or after. At the end of the row it is gray and does nothing, but it stays a button that can
  * have the focus. One that is switched off loses it, and a screen reader would start again at the top of the page.

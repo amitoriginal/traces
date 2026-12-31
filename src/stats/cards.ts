@@ -1,13 +1,13 @@
-import { addDays, daysFrom, formatDay, weekday } from '../data/dates'
+import { addDays, dayNumber, daysFrom, formatDay, weekday } from '../data/dates'
 import { distanceKm } from '../data/parse'
 import type { DayKey } from '../data/types'
 import type { Model } from '../model'
-import { counted, formatCount, formatDecimal, formatKm } from '../ui/format'
+import { counted, formatCount, formatDecimal, formatKm, formatTripDays } from '../ui/format'
 import { AREA_KM, areaList, capital, shortName, type Area } from './areas'
 import { chosenHome } from './cities'
 import { isMonth, mean, quantile } from './daily'
 import { MOST_NAMED, totalOf, type DiaryDay, type Total } from './diary'
-import type { Trip } from './trips'
+import { lengthOf, type Trip } from './trips'
 import { MOST, sayWhole, type PeriodStory, type Told } from './year'
 
 /** What a day looks like as a square: away, not here yet, without steps, or with few, some or many of them. */
@@ -20,7 +20,7 @@ export interface CardPlace { name?: string; lat: number; lon: number; days: numb
 /** The words of a card: above, large below its picture, and in a joke below that. */
 interface Words {
   tag: string; big: string; small: string
-  /** Which years a card of all time is about, such as "2014–2026". Steps can begin years after the first photo. */
+  /** Which years a card of all time is about, such as "2014–2026", because steps can begin years after the first photo. Or the days of a trip. */
   span?: string
 }
 /** All that stands on a card. Whatever is not in here can't end up on one. */
@@ -32,6 +32,10 @@ export type RecapCard = Words & (
   /** Such as "2,047 kilometers" and "2,730,000 steps". */
   | { kind: 'walk'; km: string; steps?: string }
   | { kind: 'climb' }
+  /** Every day of a trip as a tower of its steps, with the number of the highest one. A day without steps has no tower. */
+  | { kind: 'skyline'; days: { name: string; steps?: number }[]; most: string }
+  /** Such as "312 photos". */
+  | { kind: 'photos'; photos: string }
   | { kind: 'best'; month: string; date: string; where: string }
   /** `others` stands beside the ones it is not. */
   | { kind: 'animal'; animal: Animal; others: string }
@@ -55,42 +59,26 @@ const MANY_STEPS = 7500
 const AWAY_ONE_IN = 14
 /** Which part of the days with a distance needs steps too, before both stand on one card. */
 const NEARLY_ALL = 0.9
+/** One lap around a stadium has 400 meters. */
+const LAPS_PER_KM = 2.5
+/** With fewer photos, the number beside the days away is enough. */
+const MANY_PHOTOS = 10
+/** In a longer trip, the name of a weekday could be more than one day. */
+const WEEK = 7
 
 export const ANIMALS: Record<Animal, string> = { goat: 'Mountain goat', bird: 'Migratory bird', dog: 'Street dog', cat: 'House cat' }
 
-/**
- * A year, a month or everything as cards that can be shown to others. So they leave out where home and work are, single places, notes and
- * moods. The names that someone gave to trips and areas are on them. A card that would have nothing to say is not there.
- */
-export function cardsOf(model: Pick<Model, 'areas' | 'areaOfDay' | 'everydayOn' | 'tripOf' | 'spots' | 'saves'>, diary: DiaryDay[], range: Told, story: PeriodStory, today: DayKey): RecapCard[] {
-  const { areas, areaOfDay, everydayOn, tripOf, spots, saves } = model
-  const { from, end } = story
-  const isAll = range === 'all'
-  const isRunning = end > today
-  const year = end.slice(0, 4)
-  const tag = isAll ? 'All time' : isRunning ? `${year} so far` : year
-  const known = new Map(diary.map(d => [d.day, d]))
-  const { steps, floors, photos } = story
-  /** A few meters make no card, and no line. */
-  const isFar = (km = 0) => km >= 1
-  const km = isFar(story.km?.value) ? story.km : undefined
-  const days = daysFrom(from, end)
-  // Today counts from the first file that knows something about it.
-  const until = isRunning ? addDays(from, story.length - 1) : end
+type Source = Pick<Model, 'areas' | 'areaOfDay' | 'everydayOn' | 'tripOf' | 'spots' | 'saves'>
+type Joke = (...lines: string[]) => string
 
-  /** The first and the last year with something that a card counts. */
-  const spanOf = (counts: (day: DayKey) => boolean) => {
-    if (!isAll) return {}
-    const years = [days.find(counts), days.findLast(counts)].map(day => (day ?? end).slice(0, 4))
-    return { span: [...new Set(years)].join('–') }
-  }
-  const has = (what: 'steps' | 'distanceKm' | 'floors') => (day: DayKey) => known.get(day)?.record?.[what] !== undefined
-  const yearsWith = (counts: (day: DayKey) => boolean) => new Set(days.filter(counts).map(day => day.slice(0, 4)))
+/** A few meters make no card, and no line. */
+const isFar = (km = 0) => km >= 1
 
-  /** Every year and every month has its own of a few jokes, and keeps it. All time has another one than the year it ends in. */
-  const turn = isAll ? Number(year) + 1 : countUp(range)
-  const joke = (...lines: string[]) => lines[turn % lines.length]!
+/** Each story has its own of a few jokes, and keeps it. */
+const jokesFor = (turn: number): Joke => (...lines) => lines[turn % lines.length]!
 
+/** Where someone was on these days, as far as others may know it. Every card asks here, so none of them says a word about home. */
+function abroad({ areas, areaOfDay, everydayOn, spots, saves }: Source, days: DayKey[], today: DayKey) {
   // Whoever visits a home or a job in another city now and then is on a trip there for the app, but that is no escape, and
   // nobody else's business.
   const marked = [...spots.values()].filter(s => s.kind === 'home' || s.kind === 'work').flatMap(s => s.pieces ?? [s])
@@ -106,12 +94,97 @@ export function cardsOf(model: Pick<Model, 'areas' | 'areaOfDay' | 'everydayOn' 
   const canName = ({ named, name, cityAt }: Area) => (named
     ? !own.some(o => o.name === name || o.city === name)
     : cityAt !== undefined && ![...own, ...marked].some(o => distanceKm(o.lat, o.lon, cityAt.lat, cityAt.lon) <= AREA_KM))
+  return {
+    awayIn,
+    canName,
+    /** Someone who gave it a name, or made a trip out of days at home, wants it to be one. */
+    isEscape({ name, from, to }: Trip) {
+      const there = daysFrom(from, to)
+      return name !== undefined || there.some(awayIn) || !there.some(day => areaOfDay.has(day) && !everydayOn(day).has(areaOfDay.get(day)!))
+    },
+    nameOf: ({ name, from, to }: Trip) => name ?? (areaList([...new Set(daysFrom(from, to).flatMap(day => awayIn(day) ?? []))].filter(canName), MOST_NAMED) || 'A trip'),
+    placesOn: (some: DayKey[]) => [...Map.groupBy(some.filter(awayIn), day => awayIn(day)!)]
+      .map(([area, there]): CardPlace => ({ name: canName(area) ? capital(shortName(area)) : undefined, lat: rough(area.lat), lon: rough(area.lon), days: there.length }))
+      .sort((a, b) => b.days - a.days),
+    /**
+     * Whether someone is back from these trips, or still away. The files can end during a trip, and so can the year. When nothing is
+     * known after it, neither is said.
+     */
+    returnFrom(trips: Trip[], end = today) {
+      const latest = saves.findLast(s => s.day <= today)
+      const lastKnown = [...areaOfDay.keys()].reduce((last, day) => (day > last && day <= today ? day : last), '')
+      const isNow = trips.some(t => t.to >= (end < today ? end : addDays(today, -1)))
+      return {
+        isBack: !isNow && trips.every(t => t.to < lastKnown),
+        // Whoever slept at home again is not on the run any more.
+        isOut: isNow && latest !== undefined && !isOwn(latest.day, latest.area),
+      }
+    },
+  }
+}
 
-  // Someone who gave it a name, or made a trip out of days at home, wants it to be one.
-  const trips = story.trips.filter(({ name, from: first, to }) => {
-    const there = daysFrom(first, to)
-    return name !== undefined || there.some(awayIn) || !there.some(day => areaOfDay.has(day) && !everydayOn(day).has(areaOfDay.get(day)!))
-  })
+/** How long someone was away. Only of those who are back it says so. */
+function sayAway({ days, photos, trips, isBack, isOut }: { days: number; photos: number; trips: number; isBack: boolean; isOut: boolean }, joke: Joke, more: string[] = []) {
+  const gone = counted(days, 'day')
+  const shots = photos ? `, ${counted(photos, 'photo')}` : ''
+  return isOut ? `${gone} on the run${shots}. Not caught yet.` : joke(
+    `${gone} away${shots}. The houseplants were not consulted.`,
+    `${gone} away${shots}. The suitcase wants a holiday.`,
+    ...(isBack ? [`${gone} on the run${shots}. ${trips === 1 ? 'Then recaptured.' : 'Recaptured every time.'}`] : []),
+    ...more.map(line => `${gone} away${shots}. ${line}`),
+  )
+}
+
+/** The distance of these days, and their steps, if both are about the same ones. Otherwise each step would look tiny, or huge. */
+function walkOf(days: DiaryDay[], km: Total) {
+  const walked = totalOf(days.filter(d => d.record?.distanceKm !== undefined), 'steps')
+  return { km: counted(Math.round(km.value), 'kilometer'), ...(walked && walked.days >= km.days * NEARLY_ALL ? { steps: counted(walked.value, 'step') } : {}) }
+}
+
+/** The highest mountain that all floors together reach. */
+function climbOf(floors: Total | undefined, joke: Joke): Pick<Words, 'big' | 'small'> | undefined {
+  const meters = (floors?.value ?? 0) * FLOOR_METERS
+  const peak = PEAKS.find(([, height]) => meters >= height)
+  if (!floors || !peak) return undefined
+  const times = meters / peak[1]
+  const climbed = counted(floors.value, 'floor')
+  return {
+    big: `${times < 10 ? formatDecimal(times) : formatCount(times)} × ${peak[0]}.`,
+    small: joke(`${climbed}. No oxygen, no applause.`, `${climbed}. The view was mostly stairs.`, `${climbed}. The lift feels left out.`),
+  }
+}
+
+/**
+ * A year, a month or everything as cards that can be shown to others. So they leave out where home and work are, single places, notes and
+ * moods. The names that someone gave to trips and areas are on them. A card that would have nothing to say is not there.
+ */
+export function cardsOf(model: Source, diary: DiaryDay[], range: Told, story: PeriodStory, today: DayKey): RecapCard[] {
+  const { areaOfDay, tripOf } = model
+  const { from, end } = story
+  const isAll = range === 'all'
+  const isRunning = end > today
+  const year = end.slice(0, 4)
+  const tag = isAll ? 'All time' : isRunning ? `${year} so far` : year
+  const known = new Map(diary.map(d => [d.day, d]))
+  const { steps, floors, photos } = story
+  const km = isFar(story.km?.value) ? story.km : undefined
+  const days = daysFrom(from, end)
+  // Today counts from the first file that knows something about it.
+  const until = isRunning ? addDays(from, story.length - 1) : end
+
+  /** The first and the last year with something that a card counts. */
+  const spanOf = (counts: (day: DayKey) => boolean) => {
+    if (!isAll) return {}
+    const years = [days.find(counts), days.findLast(counts)].map(day => (day ?? end).slice(0, 4))
+    return { span: [...new Set(years)].join('–') }
+  }
+  const has = (what: 'steps' | 'distanceKm' | 'floors') => (day: DayKey) => known.get(day)?.record?.[what] !== undefined
+  const yearsWith = (counts: (day: DayKey) => boolean) => new Set(days.filter(counts).map(day => day.slice(0, 4)))
+
+  // All time has another joke than the year it ends in.
+  const joke = jokesFor(isAll ? Number(year) + 1 : countUp(range))
+  const { awayIn, canName, isEscape, nameOf, placesOn, returnFrom } = abroad(model, days, today)
+  const trips = story.trips.filter(isEscape)
   const isAway = (day: DayKey) => day <= until && trips.includes(tripOf(day)!)
   const away = days.filter(isAway).length
 
@@ -119,33 +192,23 @@ export function cardsOf(model: Pick<Model, 'areas' | 'areaOfDay' | 'everydayOn' 
   const lookOf = (day: DayKey): DayLook => (day > until ? 'coming' : isAway(day) ? 'away' : stepsLook(known.get(day)?.record?.steps))
 
   const tripsCard = (): RecapCard[] => {
-    const places = [...Map.groupBy(days.filter(day => isAway(day) && awayIn(day)), day => awayIn(day)!)]
-      .map(([area, there]): CardPlace => ({ name: canName(area) ? capital(shortName(area)) : undefined, lat: rough(area.lat), lon: rough(area.lon), days: there.length }))
-      .sort((a, b) => b.days - a.days)
+    const places = placesOn(days.filter(isAway))
     if (!places.length) return []
-    const gone = counted(away, 'day')
-    const taken = days.reduce((sum, day) => sum + (isAway(day) ? known.get(day)?.photos ?? 0 : 0), 0)
-    const shots = taken ? `, ${counted(taken, 'photo')}` : ''
-    // The files can end while someone is still away, and so can the year. Whoever slept at home again is not on the run any more.
-    const isBack = !trips.some(t => t.to >= (end < today ? end : addDays(today, -1)))
-    const latest = saves.findLast(s => s.day <= today)
-    const isOut = (isRunning || isAll) && !isBack && latest !== undefined && !isOwn(latest.day, latest.area)
+    const { isBack, isOut } = returnFrom(trips, end)
     return [{
       kind: 'trips', places, ...spanOf(day => areaOfDay.has(day)),
       tag: !isAll && isMonth(range) ? sayWhole(range) : tag,
       big: `${counted(trips.length, 'escape')}.`,
-      small: isOut ? `${gone} on the run${shots}. Not caught yet.` : joke(
-        `${gone} away${shots}. The houseplants were not consulted.`,
-        `${gone} away${shots}. The suitcase wants a holiday.`,
-        ...(isBack ? [`${gone} on the run${shots}. ${trips.length === 1 ? 'Then recaptured.' : 'Recaptured every time.'}`] : []),
-      ),
+      small: sayAway({
+        days: away, trips: trips.length, isBack, isOut: (isRunning || isAll) && isOut,
+        photos: days.reduce((sum, day) => sum + (isAway(day) ? known.get(day)?.photos ?? 0 : 0), 0),
+      }, joke),
     }]
   }
 
   if (!isAll && isMonth(range)) {
     const [mostSteps, mostPhotos] = [MOST.steps, MOST.photos].map(what => story.most.find(m => m.what === what))
     const starts = trips.map(t => (t.from < from ? from : t.from))
-    const nameOf = ({ name, from, to }: Trip) => name ?? (areaList([...new Set(daysFrom(from, to).flatMap(day => awayIn(day) ?? []))].filter(canName), MOST_NAMED) || 'A trip')
     const on = (day: DayKey) => formatDay(day, { day: 'numeric', month: 'short' })
     const gone = counted(away, 'day')
     return [{
@@ -219,11 +282,9 @@ export function cardsOf(model: Pick<Model, 'areas' | 'areaOfDay' | 'everydayOn' 
 
   if (km) {
     const marathons = Math.floor(km.value / MARATHON_KM)
-    // The distance can be missing for months that have steps. Next to each other, both have to be about the same days.
-    const walked = totalOf(days.flatMap(day => { const d = known.get(day); return d?.record?.distanceKm === undefined ? [] : [d] }), 'steps')
     const patient = 'The finish line is being very patient.'
     cards.push({
-      kind: 'walk', tag, ...spanOf(has('distanceKm')), km: counted(Math.round(km.value), 'kilometer'), ...(walked && walked.days >= km.days * NEARLY_ALL ? { steps: counted(walked.value, 'step') } : {}),
+      kind: 'walk', tag, ...spanOf(has('distanceKm')), ...walkOf(days.flatMap(day => known.get(day) ?? []), km),
       ...(isAll && km.value >= EARTH_KM / 100 ? aroundTheEarth(km, today, patient) : {
         big: marathons ? `${counted(marathons, 'marathon')}.` : 'A marathon in the making.',
         small: marathons ? joke('Just very, very slowly.', 'Medals so far: none.', 'And nobody handed me a banana.') : patient,
@@ -231,21 +292,13 @@ export function cardsOf(model: Pick<Model, 'areas' | 'areaOfDay' | 'everydayOn' 
     })
   }
 
-  const meters = (floors?.value ?? 0) * FLOOR_METERS
-  const peak = PEAKS.find(([, height]) => meters >= height)
-  if (floors && peak) {
-    const times = meters / peak[1]
-    const climbed = counted(floors.value, 'floor')
-    cards.push({
-      kind: 'climb', tag, ...spanOf(has('floors')),
-      big: `${times < 10 ? formatDecimal(times) : formatCount(times)} × ${peak[0]}.`,
-      small: joke(`${climbed}. No oxygen, no applause.`, `${climbed}. The view was mostly stairs.`, `${climbed}. The lift feels left out.`),
-    })
-  }
+  const climb = climbOf(floors, joke)
+  if (climb) cards.push({ kind: 'climb', tag, ...spanOf(has('floors')), ...climb })
 
   const best = story.most.find(m => m.what === MOST.steps)
   if (best) {
-    const place = isAway(best.day) ? awayIn(best.day) : undefined
+    const trip = isAway(best.day) ? tripOf(best.day) : undefined
+    const place = trip && awayIn(best.day)
     const { photos: taken = 0, record } = known.get(best.day) ?? {}
     const shots = taken ? counted(taken, 'photo') : ''
     // Without a file of photos for that year, nobody knows whether there were none.
@@ -256,7 +309,8 @@ export function cardsOf(model: Pick<Model, 'areas' | 'areaOfDay' | 'everydayOn' 
       tag: isAll ? 'Day of all days' : isRunning ? 'Best day so far' : `Day of the year ${year}`,
       month: formatDay(best.day, { month: 'long', ...(isAll ? { year: 'numeric' } : {}) }),
       date: formatDay(best.day, { day: 'numeric' }),
-      where: formatDay(best.day, { weekday: 'long' }) + (!place || !canName(place) ? '' : place.named ? ` in ${place.name}` : `, ${shortName(place)}`),
+      // The name that someone gave to the trip says more than the city.
+      where: formatDay(best.day, { weekday: 'long' }) + (trip?.name ? `, ${trip.name}` : !place || !canName(place) ? '' : place.named ? ` in ${place.name}` : `, ${shortName(place)}`),
       big: `${best.much}.`,
       small: shots ? joke(`${far ? `${far} and` : 'And'} ${shots}, in case nobody believes it.`, `${far && `${far}, `}${shots}. My legs remember it without them.`)
         : joke(...(hasPhotos ? [`${far ? `${far}, no` : 'No'} photos. You’ll just have to believe me.`] : []), `${far && `${far}. `}My legs still talk about it.`),
@@ -302,6 +356,67 @@ export function cardsOf(model: Pick<Model, 'areas' | 'areaOfDay' | 'everydayOn' 
   return cards
 }
 
+/** A single trip as cards, by the same rules. There are none for a visit to another home or job, unless it has a name of its own. */
+export function tripCards(model: Source, diary: DiaryDay[], trip: Trip, today: DayKey): RecapCard[] {
+  const all = daysFrom(trip.from, trip.to)
+  const { isEscape, nameOf, placesOn, returnFrom } = abroad(model, all, today)
+  if (!isEscape(trip)) return []
+  const known = new Map(diary.map(d => [d.day, d]))
+  const days = all.flatMap(day => known.get(day) ?? [])
+  // Trips often begin on the same weekday, or some weeks apart. So their numbers are mixed, or many would have the same jokes.
+  const joke = jokesFor(Math.imul(dayNumber(trip.from), 0x9e3779b1) >>> 16)
+  const name = nameOf(trip)
+  const words = { tag: name, span: formatTripDays(trip, true) }
+  const photos = days.reduce((sum, d) => sum + d.photos, 0)
+  const cards: RecapCard[] = []
+  const sayDay = (day: DayKey) => formatDay(day, all.length > WEEK ? { day: 'numeric', month: 'long' } : { weekday: 'long' })
+  /** The day with the most of something, the first one of several. */
+  const top = (of: (d: DiaryDay) => number) => days.reduce((most, d) => (of(d) > of(most) ? d : most))
+
+  const places = placesOn(all)
+  if (places.length) {
+    // A name can end in a mark of its own, such as "Snow!".
+    const big = /[.!?…]$/.test(name) ? name : `${name}.`
+    cards.push({ kind: 'trips', ...words, tag: 'My escape', places, big, small: sayAway({ days: lengthOf(trip), photos, trips: 1, ...returnFrom([trip]) }, joke, ['Would escape again.', 'The fridge was left in charge.']) })
+  }
+
+  const km = totalOf(days, 'distanceKm')
+  if (km && isFar(km.value)) {
+    const marathons = km.value / MARATHON_KM
+    cards.push({
+      kind: 'walk', ...words, ...walkOf(days, km),
+      big: marathons >= 1 ? `${counted(Math.floor(marathons), 'marathon')}.` : marathons >= 0.9 ? 'Almost a marathon.' : marathons >= 0.5 ? 'Half a marathon.' : `${formatCount(Math.floor(km.value * LAPS_PER_KM))} laps of a stadium.`,
+      small: joke('Including all the wrong turns.', 'The shoes would like a word.', 'Most of it in search of coffee.', 'It was “just around the corner”.'),
+    })
+  }
+
+  // One tower is no skyline.
+  const steps = totalOf(days, 'steps')
+  if (steps && steps.days > 1 && steps.value > 0) {
+    const best = top(d => d.record?.steps ?? 0)
+    const most = best.record!.steps!
+    cards.push({
+      kind: 'skyline', ...words, most: formatCount(most),
+      days: all.map(day => ({ name: formatDay(day, all.length > WEEK ? { day: 'numeric' } : { weekday: 'short' }), steps: known.get(day)?.record?.steps })),
+      big: `${sayDay(best.day)} ${joke('overdid it', 'had big plans', 'got carried away')}.`,
+      small: joke('Planning permission: none.', 'The architect wore sneakers.', 'The neighbors have complained.', 'Best view in town. Stairs only.'),
+    })
+  }
+
+  if (photos >= MANY_PHOTOS) {
+    const best = top(d => d.photos)
+    cards.push({
+      kind: 'photos', ...words, photos: counted(photos, 'photo'),
+      big: joke('Pics, so it happened.', 'Storage almost full.', 'Say cheese.'),
+      small: `${best.photos < photos ? `${formatCount(best.photos)} of them on ${sayDay(best.day)}. ` : ''}${joke('At least one of them is sharp.', 'You will be shown all of them.', 'The view was better in person.', 'Probably mostly food.')}`,
+    })
+  }
+
+  const climb = climbOf(totalOf(days, 'floors'), joke)
+  if (climb) cards.push({ kind: 'climb', ...words, ...climb })
+  return cards
+}
+
 /** How a day or a month without a trip looks next to all others like it, by its steps. */
 function lookBySteps(all: number[]): (steps?: number) => DayLook {
   const [low, high] = all.length ? [quantile(all, 1 / 3), quantile(all, 2 / 3)] : [0, 0]
@@ -334,6 +449,8 @@ export function sayCard(card: RecapCard): string {
     trips: (c: RecapCard & { kind: 'trips' }) => `Map with ${c.places.flatMap(p => p.name ?? []).join(', ') || 'the places of trips'}.`,
     walk: (c: RecapCard & { kind: 'walk' }) => `${c.km} on foot.${c.steps ? ` ${c.steps}.` : ''}`,
     climb: () => '',
+    skyline: (c: RecapCard & { kind: 'skyline' }) => `Each day as a tower of its steps, the highest with ${c.most}.`,
+    photos: (c: RecapCard & { kind: 'photos' }) => `${c.photos}.`,
     best: (c: RecapCard & { kind: 'best' }) => `${c.where}, ${c.date} ${c.month}.`,
     animal: () => '',
     month: (c: RecapCard & { kind: 'month' }) => [`${c.title}.`, ...c.marks.map(m => `${m.says}.`)].join(' '),

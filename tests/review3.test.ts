@@ -92,6 +92,16 @@ describe('opening the app again', () => {
     expect(recallPlace(1000 + 5 * hour)).toEqual({ ...START, tab: 'data', part: 'screen', diary: { part: 'trips' }, range: 365 })
   })
 
+  it('finds the cards of a trip again, but none without a trip', () => {
+    const recall = (diary: object) => {
+      store.set('where-i-was', JSON.stringify({ at: 1000, tab: 'diary', diary: { part: 'trips', ...diary } }))
+      return recallPlace(1000 + hour).diary
+    }
+    expect(recall({ trip: '2026-11-14', cards: true })).toEqual({ part: 'trips', trip: '2026-11-14', cards: true })
+    for (const wrong of [{ cards: true }, { trip: 'soon', cards: true }]) expect(recall(wrong)).toEqual({ part: 'trips' })
+    expect(recall({ trip: '2026-11-14', cards: 'yes' })).toEqual({ part: 'trips', trip: '2026-11-14' })
+  })
+
   it('finds the page behind the Data tab again', () => {
     const recall = (saved: object) => {
       store.set('where-i-was', JSON.stringify({ at: 1000, ...saved }))

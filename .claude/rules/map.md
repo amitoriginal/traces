@@ -48,6 +48,8 @@ and is loaded only while its switch is on. It is on unless the person turns it o
   (`hasPanel` in `DataMap`), because the same places then have less room.
 - **Someone who comes back to the Map gets the very same view** (`left`), with its zoom and tilt. It is kept with the page and never
   written down, because it is a position.
+- **A tilted map stops before the zoom it was asked for,** because `fit` steps back by up to 0.45 so that everything fits. So whoever asks
+  whether the map is as close as it goes needs that much room (`isClosest` in `DayMap`). A map without tilt never shows such a mistake.
 - **A tilt set by hand stays** until the map moves by itself (`tiltedByHand`).
 - **Markers have their own stacking context** (`isolation` in `styles.css`). Without it, circles cover the buttons.
 - **`.map-canvas` is sized with width and height,** because the library's own styles reset its position.
@@ -84,13 +86,15 @@ and is loaded only while its switch is on. It is on unless the person turns it o
   must never get `position: relative`.
 - **A number opens its place below the map,** on a day and on a trip (`src/ui/OpenStop.tsx`). A finger needs 44 px, so touch
   areas are larger than the numbers and can cover a neighbor. What is nearest to the finger wins and not what lies on top
-  (`under`, here and for the circles in `DataMap.tsx`). Its row **See all days here** opens the same list as the Map (`onPlace`), and is missing for a
+  (`under`, here and for the circles in `DataMap.tsx`). Photos count there too: they are drawn and have no element, so `dots.ts` finds the one below
+  the finger, and a tap on the map itself asks it as well (`pressMap`). Its row **See all days here** opens the same list as the Map (`onPlace`), and is missing for a
   place with a single day.
 - **The map makes room when the panel below it grows** for a place. It shows the whole day again as long as
   nobody moved the map (`moved`). After that it only keeps the open place in sight (`reveal`), and whoever comes back from another page
   sees the same part again (`useKept` in `DayMap`).
 - **An open place is kept together with its day,** and found again by its place, or by its time once a new name joined it with
-  one nearby (`sameStop` in `src/stats/day.ts`).
+  one nearby (`sameStop` in `src/stats/day.ts`). Opened from a photo, it is found by where
+  and when that was taken (`samePhotos`), because one position can belong to two places.
 - **The place that is open on the Map,** and the one whose days the Diary lists, are kept by their id alone. `placeNow` in
   `src/stats/diary.ts` leads from there to the place that a common name joined them with.
 - **A new name goes to all `pieces` of a place** (`nameSpot` in `db.ts`), or it falls apart. Everything gets its name on
@@ -124,10 +128,12 @@ Why it looks this way is in [docs/decisions.md](../../docs/decisions.md), under 
   are too small for a finger, so the list below them leads to the days.
 - **Which three are shown is a rule** (`shorten` in `stats/year.ts`), so it has a test.
 - **Three rows and no link** when that is all there is (`Few` in `Recap.tsx`). A new list goes into `MAP_LISTS`, with the title of its page.
-- **The recap cards are seen by others.** What stands on them comes only from `cardsOf` in `src/stats/cards.ts`, and `src/ui/drawCard.ts` draws
-  nothing else. Whatever is added there needs a line in the test that looks for private things, and in the sentence below the cards.
+- **The recap cards are seen by others.** What stands on them comes only from `cardsOf` and `tripCards` in `src/stats/cards.ts`, and
+  `src/ui/drawCard.ts` draws nothing else. Whatever is added there needs a line in the tests that look for private things, and in the sentence below the cards.
+  A distance from home is private too, because three of them give away where it is.
 - **A name on a card goes through `canName`.** An area without a name of its own is called by the next city, and that can be the one at home.
-  `awayIn` and `isAway` leave out cities with a place marked as Home or Work, so nothing on a card may ask `everydayOn` or `tripOf` by itself.
+  `abroad` leaves out cities with a place marked as Home or Work, for a period and for a trip, so nothing on a card may ask `everydayOn` by itself.
+- **A trip on a card has the name that someone gave it,** on every card that is about it. Only one without a name is told by its cities.
 - **Two numbers next to each other on a card are about the same days.** Steps, distance and photos are each missing for other months, and
   "no photos" needs a year of which some are known. Only the photos of the days away can't be checked: a day without any looks like one
   whose file is missing. On a card of all time, `spanOf` says for which years its number is known.

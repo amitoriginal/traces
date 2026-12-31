@@ -4,7 +4,7 @@ import type { DayKey, DayNote, DayRecord, Mood } from '../data/types'
 import type { Model } from '../model'
 import { formatCount } from '../ui/format'
 import { areaList, type Area } from './areas'
-import { lastDayOf, tellDay, type RoutePoint, type Stop } from './day'
+import { lastDayOf, tellDay, type PhotoStop, type RoutePoint, type Stop } from './day'
 import { specialsOf, type Special } from './special'
 import type { Spot } from './spots'
 import { lengthOf, type Trip } from './trips'
@@ -245,6 +245,7 @@ export interface TripStory {
   /** Minutes count from the first midnight of the trip and run on over its days. */
   route: RoutePoint[]
   stops: Stop[]
+  photoStops: PhotoStop[]
   length: number
   steps?: Total
   km?: Total
@@ -255,10 +256,12 @@ export function tellTrip(model: Model, trip: Trip, diary: DiaryDay[]): TripStory
   const days = diary.filter(d => d.day >= trip.from && d.day <= trip.to).toReversed()
   const route: RoutePoint[] = []
   const stops: Stop[] = []
+  const photoStops: PhotoStop[] = []
   for (const { day } of days) {
     const start = daysBetween(trip.from, day) * DAY_MINUTES
     const story = tellDay(model.data, day, model.spots, model.spotOf)
     route.push(...story.route.map(p => ({ ...p, minute: p.minute + start })))
+    photoStops.push(...story.photoStops.map(s => ({ ...s, from: s.from + start, to: s.to + start })))
     for (const stop of story.stops) {
       const last = stops.at(-1)
       // Whoever wakes up where they went to bed never left, so the night doesn't start a new stop.
@@ -270,6 +273,7 @@ export function tellTrip(model: Model, trip: Trip, diary: DiaryDay[]): TripStory
     days,
     route,
     stops,
+    photoStops,
     length: lengthOf(trip) * DAY_MINUTES,
     steps: totalOf(days, 'steps'),
     km: totalOf(days, 'distanceKm'),

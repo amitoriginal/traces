@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { kindBeside } from '../data/entries'
 import type { DayKey } from '../data/types'
 import type { Model } from '../model'
-import { sameStop, type DayStory, type Stop } from '../stats/day'
+import { samePhotos, sameStop, type DayStory, type PhotoStop, type Stop } from '../stats/day'
 import { daysAt, lastHere, type PlaceRef } from '../stats/diary'
 import type { Spot } from '../stats/spots'
 import { counted, formatCount, formatEarlier, listed } from './format'
@@ -14,24 +14,28 @@ import { Chevron } from './parts'
 /** Of many visits to one place, only the first ones are told. */
 const MOST_VISITS = 3
 
-/** Which number on the map of a day or a trip is open, also after coming back to it. */
-export function useOpenStop({ day, stops }: Pick<DayStory, 'day' | 'stops'>) {
-  const [opened, setOpened] = useKept<{ day: string; stop: Stop } | undefined>('number on the map', undefined)
+/** Which place is open on the map of a day or a trip, from its number or from the dot of a photo, also after coming back to it. */
+export function useOpenStop({ day, stops, photoStops }: Pick<DayStory, 'day' | 'stops' | 'photoStops'>) {
+  const [opened, setOpened] = useKept<{ day: string; stop: Stop | PhotoStop } | undefined>('place on the map', undefined)
   // A step to another day or trip stays on the same page, and there nothing is open yet.
   if (opened && opened.day !== day) setOpened(undefined)
-  const stop = opened && sameStop(stops, opened.stop)
+  const stop = opened && ('photos' in opened.stop ? samePhotos(photoStops, opened.stop) : sameStop(stops, opened.stop))
+  const isHere = (s: Stop) => s.spot.id === stop?.spot.id
+  const [saved, taken] = [stops.filter(isHere), photoStops.filter(isHere)]
   const open = (to?: Stop) => setOpened(to && { day, stop: to })
   return {
     stop,
-    visits: stops.filter(s => s.spot.id === stop?.spot.id),
-    /** A second tap on the same number closes it. */
+    /** Photos tell of a visit only where nothing was saved. */
+    visits: saved.length ? saved : taken,
+    photos: taken.reduce((sum, s) => sum + s.photos.length, 0),
+    /** A second tap on the same number or dot closes it. */
     toggle: (to: Stop) => open(stop?.spot.id === to.spot.id ? undefined : to),
     close: () => open(undefined),
   }
 }
 
-/** The place behind a number on the map of a day or a trip: its name, when someone was there, also before, the way to name it, and all days there. */
-export function OpenStop({ model, first, open: { stop, visits }, say, onName, onPlace }: {
+/** The place behind a number or a photo on the map of a day or a trip: its name, when someone was there, also before, the way to name it, and all days there. */
+export function OpenStop({ model, first, open: { stop, visits, photos }, say, onName, onPlace }: {
   model: Model
   /** The day on the map, or the first one of the trip. */
   first: DayKey
@@ -59,7 +63,7 @@ export function OpenStop({ model, first, open: { stop, visits }, say, onName, on
     <div ref={title} className="split trip-title">
       <div>
         <h2>{spot.name}</h2>
-        <p className="small">{[kindBeside(spot), listed(visits.map(v => say(v.from, v.to)), MOST_VISITS)].filter(Boolean).join(' · ')}</p>
+        <p className="small">{[kindBeside(spot), listed(visits.map(v => say(v.from, v.to)), MOST_VISITS), photos > 0 && counted(photos, 'photo')].filter(Boolean).join(' · ')}</p>
         {before && <p className="small">Last here {counted(before.ago, 'day')} before, on {formatEarlier(before.last, first)}</p>}
       </div>
       {onName && <NameButton what="place" named={spot.named} onClick={() => onName(spot)} />}

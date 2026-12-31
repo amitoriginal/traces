@@ -1,10 +1,11 @@
-import { Marker, type Map as MapView } from 'maplibre-gl'
+import { Marker, type Map as MapView, type MapMouseEvent } from 'maplibre-gl'
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { distanceKm } from '../data/parse'
 import { placeAt, type DayStory, type RoutePoint, type Stop } from '../stats/day'
 import type { Camera } from '../stats/mapData'
 import { ignoreSecondTap } from '../ui/doubleTap'
 import { useKept } from '../ui/kept'
+import { dotUnder } from './dots'
 import { MapFrame } from './MapFrame'
 import { together } from './together'
 import { boundsOf, cameraOf, collection, draw, drawPhotos, hasSize, useBaseMap, type Position } from './useBaseMap'
@@ -18,22 +19,22 @@ const at = (p: { lat: number; lon: number }) => [p.lon, p.lat]
 const line = (route: RoutePoint[]) => collection(route.length > 1 ? [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: route.map(at) } }] : [])
 
 /** What the map needs of a day, or of a whole trip, whose days run on in one line of time. */
-export type MapStory = Pick<DayStory, 'day' | 'route' | 'stops'>
+export type MapStory = Pick<DayStory, 'day' | 'route' | 'stops' | 'photoStops'>
 
 interface DayMapProps {
   story: MapStory
   minute: number
   focus?: Position
   fine?: boolean
-  /** The place whose number is open. That makes the panel below the map taller. */
+  /** The place that is open. That makes the panel below the map taller. */
   open?: string
-  /** A tap on the number of a place. */
+  /** A tap on the number of a place, or on a photo that was taken there. */
   onStop: (stop: Stop) => void
 }
 
 /** The saves of a day or a trip in order. The line joins them; it is not the exact way that was taken. */
 export default function DayMap({ story, minute, focus, fine = false, open, onStop }: DayMapProps) {
-  const { day, route, stops } = story
+  const { day, route, stops, photoStops } = story
   const extent = useMemo(() => `${day}: ${route.length} places in ${boundsOf(route)}`, [day, route])
   // Whoever comes back from the page for a name, or from any other one, sees the part of the map that they had moved to.
   const [seen, setSeen] = useKept<{ extent: string; camera: Camera } | undefined>('part of the route', undefined)
@@ -49,6 +50,10 @@ export default function DayMap({ story, minute, focus, fine = false, open, onSto
   const moved = useRef(left !== undefined)
   // Places visited twice keep one marker, with the number of the first visit.
   const places = useMemo(() => stops.filter((s, i) => stops.findIndex(other => other.spot.id === s.spot.id) === i), [stops])
+  /** One dot for each photo. */
+  const dots = useMemo(() => photoStops.flatMap(stop => stop.photos.map(at => ({ ...at, stop }))), [photoStops])
+  /** The photo that was tapped last, unless a number was tapped after it. */
+  const tapped = useRef<(typeof dots)[number]>(undefined)
 
   /** Marks the number whose place is open. One that stands for several places zooms in instead, so nothing says it is pressed. */
   const mark = useEffectEvent(() => {
@@ -58,7 +63,10 @@ export default function DayMap({ story, minute, focus, fine = false, open, onSto
       else element.setAttribute('aria-pressed', String(id === open))
     }
   })
-  const choose = useEffectEvent((stop: Stop) => onStop(stop))
+  const choose = useEffectEvent((stop: Stop, dot?: (typeof dots)[number]) => {
+    tapped.current = dot
+    onStop(stop)
+  })
   const remember = useEffectEvent((view: MapView) => { if (moved.current && hasSize(view)) setSeen({ extent, camera: cameraOf(view) }) })
 
   useEffect(() => {
@@ -70,7 +78,9 @@ export default function DayMap({ story, minute, focus, fine = false, open, onSto
       { type: 'line', paint: { 'line-color': '#ffffff', 'line-width': fine ? 5 : 8 }, layout: round } as never,
       { type: 'line', paint: { 'line-color': theme.places, 'line-width': fine ? 2.5 : 5 }, layout: round } as never,
     ])
-    drawPhotos(view, theme, route.filter(p => p.photo))
+    // The photos of the open place get a ring, as its number would.
+    draw(view, 'open photos', collection([]), [{ type: 'circle', paint: { 'circle-color': theme.ink, 'circle-radius': 11 } } as never])
+    drawPhotos(view, theme, dots)
     // The day is read again after any change, such as a new name. Only a different route moves the map.
     if (fitted.current !== extent) {
       fit(route, 0)
@@ -148,24 +158,49 @@ export default function DayMap({ story, minute, focus, fine = false, open, onSto
     // Touch areas are larger than the numbers and can cover a neighbor, so the one nearest to the finger wins. Chrome names no
     // position for a key, and then it is the one that was pressed.
     const under = ({ clientX, clientY, detail, currentTarget }: MouseEvent) => {
-      if (!detail) return markers.findIndex(m => m.element === currentTarget)
+      if (!detail) return { i: markers.findIndex(m => m.element === currentTarget), gap: 0 }
       const away = markers.map(({ element }) => {
         if (element.style.visibility) return Infinity
         const { left, right, top, bottom } = element.getBoundingClientRect()
         return Math.hypot(Math.max(left - clientX, clientX - right, 0), Math.max(top - clientY, clientY - bottom, 0))
       })
-      return away.indexOf(Math.min(...away))
+      const gap = Math.min(...away)
+      return { i: away.indexOf(gap), gap }
+    }
+    const photoUnder = ({ clientX, clientY }: MouseEvent) => {
+      const { left, top } = view.getContainer().getBoundingClientRect()
+      return dotUnder(dots.map(({ lat, lon, stop }) => ({ ...view.project([lon, lat]), place: stop.spot.id })), { x: clientX - left, y: clientY - top })
+    }
+    /** Whether the map came as close as a tap brings it. Tilted, it steps back from there by up to 0.45 (`fit`). */
+    const isClosest = () => view.getZoom() > APART - 0.5
+    /** Opens the place of a photo. Where photos of several places lie on each other, they come apart first. */
+    const pressPhoto = ({ index, others }: NonNullable<ReturnType<typeof photoUnder>>) => {
+      const dot = dots[index]!
+      if (!others.length || isClosest()) return choose(dot.stop, dot)
+      moved.current = true
+      fit([dot, ...others.map(i => dots[i]!)], 600, 0, APART)
     }
     const press = (event: MouseEvent) => {
+      // The map would take it for a tap on a photo below.
+      event.stopPropagation()
       // It would close the place again. A key is pressed on purpose, and the next one can be on another number.
       if (event.detail) ignoreSecondTap()
-      const i = under(event)
+      const { i, gap } = under(event)
+      const photo = event.detail ? photoUnder(event) : undefined
+      if (photo && photo.gap < gap) return pressPhoto(photo)
       // Several places in one spot come apart when the map comes closer. As close as it goes, the first of them opens.
-      if (!markers[i]!.more.textContent || view.getZoom() > APART - 0.01) return choose(places[i]!)
+      if (!markers[i]!.more.textContent || isClosest()) return choose(places[i]!)
       moved.current = true
       fit(markers.filter((_, k) => shownWith[k] === i), 600, 0, APART)
     }
     for (const m of markers) m.element.addEventListener('click', press)
+    const pressMap = ({ originalEvent }: MapMouseEvent) => {
+      const photo = photoUnder(originalEvent)
+      if (!photo) return
+      ignoreSecondTap()
+      pressPhoto(photo)
+    }
+    view.on('click', pressMap)
     arrange()
     mark()
     view.on('move', arrange)
@@ -174,12 +209,19 @@ export default function DayMap({ story, minute, focus, fine = false, open, onSto
     const rest = () => remember(view)
     view.on('moveend', rest)
     return () => {
+      view.off('click', pressMap)
       view.off('move', arrange)
       view.off('movestart', byHand)
       view.off('moveend', rest)
       for (const m of markers) m.marker.remove()
     }
-  }, [view, theme, day, extent, route, places, fit, fine])
+  }, [view, theme, day, extent, route, places, dots, fit, fine])
+
+  useEffect(() => {
+    if (!view) return
+    const hasNumber = places.some(p => p.spot.id === open)
+    draw(view, 'open photos', collection(dots.filter(d => !hasNumber && d.stop.spot.id === open).map(d => ({ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: at(d) } }))), [])
+  }, [view, theme, open, places, dots])
 
   useEffect(() => {
     if (!view) return
@@ -210,9 +252,10 @@ export default function DayMap({ story, minute, focus, fine = false, open, onSto
     mark()
     const stop = places.find(p => p.spot.id === open)
     if (stop) focused.current = { day, at: stop }
-    // The panel below has just grown or shrunk. Every number stays in sight, or at least the open one once someone moved the map.
+    const photo = tapped.current?.stop.spot.id === open ? tapped.current : undefined
+    // The panel below has just grown or shrunk. Everything stays in sight, or at least what was opened once someone moved the map.
     if (!moved.current) fit(route, 300)
-    else if (stop) reveal(stop)
+    else if (photo ?? stop) reveal((photo ?? stop)!)
   }, [open, places, route, day, fit, reveal])
 
   return <MapFrame base={base} />

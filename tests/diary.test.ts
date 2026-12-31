@@ -128,6 +128,8 @@ describe('a trip', () => {
     // A night in the same place is one stop, from the evening to the next morning.
     expect(story.stops.map(s => [s.from, s.to])).toEqual([[480, 480], [720, 720], [1140, 1140], [1320, 1440 + 540], [1440 + 900, 1440 + 900]])
     expect(story.route.at(-1)).toMatchObject({ minute: 1440 + 906, photo: true })
+    expect(story.photoStops.at(-1)).toMatchObject({ from: 1440 + 905, to: 1440 + 906 })
+    expect(story.photoStops.flatMap(s => s.photos)).toHaveLength(story.photos)
   })
 
   it('says where the person was last seen, also in the middle of a night', () => {

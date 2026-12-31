@@ -4,6 +4,7 @@ import { setTripDays } from '../data/db'
 import type { DayKey } from '../data/types'
 import type { Model } from '../model'
 import { lastSeen } from '../stats/day'
+import { tripCards } from '../stats/cards'
 import { aboutTotal, tellTrip, tripTitle, type DiaryDay, type PlaceRef } from '../stats/diary'
 import { changeTrip, endsFor, lengthOf, overlap, type Trip, type TripEnd } from '../stats/trips'
 import { DayRow } from '../ui/DayRow'
@@ -13,7 +14,7 @@ import { DayMap } from '../ui/Maps'
 import { MoodSummary } from '../ui/Mood'
 import { NameButton, NotStored } from '../ui/NameForm'
 import { OpenStop, useOpenStop } from '../ui/OpenStop'
-import { Arrow, Facts, Head, Select } from '../ui/parts'
+import { Arrow, CardsRow, Facts, Head, Select } from '../ui/parts'
 import { Replay, useReplay } from '../ui/Replay'
 import { showPhotos } from '../ui/shortcuts'
 import { Stage } from '../ui/Stage'
@@ -71,12 +72,15 @@ function DaysForm({ model, trip, onStay }: {
 }
 
 /** A whole trip: all its days on one map, which can be replayed, and then each of them. */
-export function TripPage({ model, diary, trip, onTrip, onBack, onDay, onPlace, onName }: {
+export function TripPage({ model, diary, trip, today, onTrip, onCards, onBack, onDay, onPlace, onName }: {
   model: Model
   diary: DiaryDay[]
   trip: Trip
+  today: DayKey
   /** Opens the trip that has this day. */
   onTrip: (day: DayKey) => void
+  /** Opens the cards of this trip. */
+  onCards: () => void
   onBack: () => void
   onDay: (day: DayKey) => void
   /** Opens all days at a place, also the ones of other trips. */
@@ -84,6 +88,7 @@ export function TripPage({ model, diary, trip, onTrip, onBack, onDay, onPlace, o
   onName: (toName: ToName) => void
 }) {
   const story = useMemo(() => tellTrip(model, trip, diary), [model, trip, diary])
+  const hasCards = useMemo(() => tripCards(model, diary, trip, today).length > 0, [model, diary, trip, today])
   const replay = useReplay(`${trip.from} ${trip.to}`, story.length, Math.max(10, Math.round(story.length / TICKS)))
   const [changing, setChanging] = useKept('other days', false)
   // The page itself stays, so the focus stays on the arrow or the menu that led to another trip or other days.
@@ -99,7 +104,7 @@ export function TripPage({ model, diary, trip, onTrip, onBack, onDay, onPlace, o
   const { isSample } = model.data
   const at = model.trips.findIndex(t => t.from === trip.from)
   const [before, after] = [model.trips[at - 1], model.trips[at + 1]]
-  const map = useMemo(() => ({ day: `trip ${trip.from} ${trip.to}`, route: story.route, stops: story.stops }), [trip.from, trip.to, story])
+  const map = useMemo(() => ({ day: `trip ${trip.from} ${trip.to}`, route: story.route, stops: story.stops, photoStops: story.photoStops }), [trip.from, trip.to, story])
   const open = useOpenStop(map)
   const count = lengthOf(trip)
   const where = trip.name ? tripTitle({ from: trip.from, to: trip.to }, model) : undefined
@@ -137,6 +142,7 @@ export function TripPage({ model, diary, trip, onTrip, onBack, onDay, onPlace, o
       </Stage>
 
       {facts.length > 0 && <section className="card"><Facts facts={facts} /></section>}
+      {hasCards && <CardsRow of="Trip" onOpen={onCards} />}
       <section className="card">
         <div className="card-head">
           <h2>Day by day</h2>

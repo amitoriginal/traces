@@ -11,6 +11,8 @@ const ELSEWHERE_KM = 0.5
 const BUSY_HOUR_SECONDS = 20 * 60
 /** After this many minutes with little on the screen, or without a photo, a new row begins. One quiet hour doesn't end one. */
 const PAUSE = 120
+/** Photos at one place count as one visit until there is a longer pause than this. In minutes. */
+const NEXT_PHOTO = 60
 
 export interface Stop {
   spot: Spot
@@ -21,6 +23,12 @@ export interface Stop {
   to: number
   /** What the person entered, for a place that they added by hand. */
   added?: AddedPlace
+}
+
+/** One visit to a place that photos tell of, also where nothing was saved. */
+export interface PhotoStop extends Stop {
+  /** Where each of them was taken. */
+  photos: { lat: number; lon: number }[]
 }
 
 export type EntryKind = 'moment' | 'stop' | 'event' | 'photos' | 'screen'
@@ -47,6 +55,7 @@ export interface DayStory {
   record?: DayRecord
   route: RoutePoint[]
   stops: Stop[]
+  photoStops: PhotoStop[]
   events: { title: string; from: number; to: number }[]
   allDay: string[]
   /** Times in Sleep mode, between the two moments when the phone was told so. */
@@ -157,7 +166,7 @@ export function tellDay(data: DaySource, day: DayKey, spots: Map<string, Spot>, 
       continue
     }
     const last = groups.at(-1)
-    const again = last && (last.spot.id === p.spot.id ? p.minute - last.to <= 60 : !saved && !last.spot.named && last.spot.name === p.spot.name && p.minute - last.to <= PAUSE)
+    const again = last && (last.spot.id === p.spot.id ? p.minute - last.to <= NEXT_PHOTO : !saved && !last.spot.named && last.spot.name === p.spot.name && p.minute - last.to <= PAUSE)
     if (again) {
       [last.to, last.count] = [p.minute, last.count + 1]
       last.spots.add(p.spot.id)
@@ -168,6 +177,17 @@ export function tellDay(data: DaySource, day: DayKey, spots: Map<string, Spot>, 
     id: `photos-${i}`, kind: 'photos', minute: g.from, until: g.to > g.from ? g.to : undefined,
     title: counted(g.count, 'photo'), detail: g.spots.size > 1 ? g.spot.name.replace(/^Place /, `${g.spots.size} places `) : g.spot.name, spot: g.spot, at: { lat: g.lat, lon: g.lon },
   }))
+
+  // The list joins the photos of a walk. On the map each place stands for itself, so it can get a name.
+  const photoStops: PhotoStop[] = []
+  for (const { source, spot, lat, lon, minute } of points) {
+    if (source !== 'photo') continue
+    const last = photoStops.findLast(s => s.spot.id === spot.id)
+    if (last && minute - last.to <= NEXT_PHOTO) {
+      last.to = minute
+      last.photos.push({ lat, lon })
+    } else photoStops.push({ spot, lat, lon, from: minute, to: minute, photos: [{ lat, lon }] })
+  }
 
   events.forEach((e, i) => entries.push({ id: `event-${i}`, kind: 'event', minute: e.from, until: e.to > e.from ? e.to : undefined, title: e.title }))
 
@@ -186,6 +206,7 @@ export function tellDay(data: DaySource, day: DayKey, spots: Map<string, Spot>, 
     record: data.days.find(d => d.date === day),
     route: points.map(p => ({ minute: p.minute, lat: p.lat, lon: p.lon, photo: p.source === 'photo' })),
     stops,
+    photoStops,
     events,
     allDay: dayEvents.filter(e => e.allDay).map(e => e.title),
     sleeps,
@@ -203,6 +224,12 @@ export function tellDay(data: DaySource, day: DayKey, spots: Map<string, Spot>, 
  * another place, so it is found by its time.
  */
 export const sameStop = (stops: Stop[], { spot, from }: Stop) => stops.find(s => s.spot.id === spot.id) ?? stops.find(s => s.from <= from && from <= s.to)
+
+/**
+ * Photos that someone opened, after the day was read again. A photo keeps its position and its time, whatever its place is called.
+ * One position can belong to two places, when someone saved a nearer one between two photos.
+ */
+export const samePhotos = (photoStops: PhotoStop[], { lat, lon, from }: Stop) => photoStops.find(s => s.from <= from && from <= s.to && s.photos.some(p => p.lat === lat && p.lon === lon))
 
 /** Where the person was at a given minute: the last save before it. Nothing is guessed between saves. */
 export const placeAt = (route: RoutePoint[], minute: number) => route.findLast(p => p.minute <= minute)

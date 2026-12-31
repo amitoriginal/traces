@@ -7,21 +7,21 @@ import { isCalendar, type Range } from '../stats/daily'
 import { daysAt, placeNow, yearsOf, type PlaceRef } from '../stats/diary'
 import { inSight, LAYERS, mapBubbles, MOST_CIRCLES, type Bubble, type Layer, type MapWindow } from '../stats/mapData'
 import type { Trip } from '../stats/trips'
-import { numbersOf, sayKnown, sayPlaced, tellPeriod, type PeriodStory } from '../stats/year'
+import { numbersOf, sayKnown, sayPeriod, sayPlaced, tellPeriod, type PeriodStory } from '../stats/year'
 import { counted, formatCount } from '../ui/format'
 import { glideTo } from '../ui/glide'
 import { useKept } from '../ui/kept'
 import { LensRow } from '../ui/LensRow'
 import { DataMap } from '../ui/Maps'
 import { NameButton } from '../ui/NameForm'
-import { Card, Facts, Head, MonthPicker, RangePicker, TAB_NAMES } from '../ui/parts'
+import { Card, CardsRow, Facts, Head, MonthPicker, RangePicker, TAB_NAMES } from '../ui/parts'
 import type { MapView } from '../ui/place'
 import { PlaceRows } from '../ui/PlaceRows'
 import { Stage } from '../ui/Stage'
 import { CardsPage } from './CardsPage'
 import type { ToName } from './NamePage'
 import { UnnamedCard } from './NamePlaces'
-import { CardsRow, Recap, RecapList } from './Recap'
+import { Recap, RecapList } from './Recap'
 
 const MOST_ROWS = 12
 
@@ -154,7 +154,7 @@ function PlacesMap({ model, view, story, onRange, onView, onOpen, onBack, onDay,
         ? <Recap {...{ model, range, story, onDay, onTrip }} {...about} places={here} onChoose={showOnMap} onList={list => onOpen({ ...view, list, seen })} />
         : bubbles.length > 0 && <Card title={about.title} note={about.note}><PlaceRows places={bubbles.slice(0, MOST_ROWS)} range={range} onChoose={showOnMap} /></Card>}
       {/* Within a single year, this would be the recap of that one. */}
-      {range === 'all' && yearsOf(model.daysWithData).length > 1 && <CardsRow range={range} onOpen={() => onOpen({ ...view, list: 'cards', seen })} />}
+      {range === 'all' && yearsOf(model.daysWithData).length > 1 && <CardsRow of={sayPeriod(range)} onOpen={() => onOpen({ ...view, list: 'cards', seen })} />}
       <UnnamedCard model={model} onNaming={onNaming} />
     </>
   )

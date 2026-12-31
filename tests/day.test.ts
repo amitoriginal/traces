@@ -7,7 +7,7 @@ import { parseCalendar, parsePlaces, parseScreenTime } from '../src/data/parse'
 import { makeSample } from '../src/data/sample'
 import type { Dataset, PlaceKind } from '../src/data/types'
 import { buildModel } from '../src/model'
-import { placeAt, sameStop, tellDay, type Stop } from '../src/stats/day'
+import { placeAt, samePhotos, sameStop, tellDay, type Stop } from '../src/stats/day'
 import { mapBubbles } from '../src/stats/mapData'
 import { placeNow } from '../src/stats/diary'
 import { findSpots, namesNear } from '../src/stats/spots'
@@ -262,6 +262,84 @@ describe('a stop that someone opened', () => {
   it('is found by its time when a new name joined its place with one nearby', () => {
     expect(sameStop([at('work', 300), at('home', 420, 540)], at('bakery', 480))?.spot.id).toBe('home')
     expect(sameStop([at('work', 300), at('home', 420, 460)], at('bakery', 480))).toBeUndefined()
+  })
+})
+
+describe('photos on the map of a day', () => {
+  const day = '2026-12-15'
+  const [PARK, LAKE] = ['48.2082 | 16.3738', '48.2282 | 16.3738']
+  const lines = (...photos: [time: string, at: string][]) => photos.map(([time, at]) => `${day}T${time}:00 | ${at}`).join('\n')
+  const storyOf = (part: Partial<Dataset>) => {
+    const model = buildModel(dataset(part))!
+    return tellDay(model.data, day, model.spots, model.spotOf)
+  }
+  const photos = parsePlaces(lines(['10:00', PARK], ['10:20', LAKE], ['10:50', '48.2083 | 16.3738'], ['11:51', PARK]), 'photo').points
+  const times = ({ photoStops }: ReturnType<typeof storyOf>) => photoStops.map(s => [s.spot.name, s.from, s.to, s.photos.length])
+
+  it('tell when someone was at each place, also when they went back and forth', () => {
+    const [park, lake] = photos
+    const story = storyOf({ points: photos, spotNames: [{ id: 'p', lat: park.lat, lon: park.lon, name: 'Park' }, { id: 'l', lat: lake.lat, lon: lake.lon, name: 'Lake' }] })
+    // More than an hour without a photo there, and nobody knows whether they stayed.
+    expect(times(story)).toEqual([['Park', 600, 650, 2], ['Lake', 620, 620, 1], ['Park', 711, 711, 1]])
+    expect(story.photoStops.flatMap(s => s.photos)).toHaveLength(story.photos)
+    expect(story.stops).toEqual([])
+  })
+
+  it('stand for each place, also where the list joins those of a walk', () => {
+    const story = storyOf({ points: photos.slice(0, 3) })
+    expect(story.entries.filter(e => e.kind === 'photos')).toHaveLength(1)
+    expect(new Set(story.photoStops.map(s => s.spot.id)).size).toBe(2)
+  })
+
+  it('belong to the place that was saved there too', () => {
+    const story = storyOf({ points: [...photos, ...parsePlaces(lines(['09:00', PARK]), 'log').points] })
+    expect(story.stops.map(s => s.spot.id)).toEqual([story.photoStops[0].spot.id])
+  })
+
+  it('share a name with saves nearby, whichever of the two got it', () => {
+    // 150 meters away, as a photo indoors can be. The name was given at the photo, years before anything was saved there.
+    const early = parsePlaces(`2019-06-01T10:00:00 | ${PARK}`, 'photo').points
+    const saved = parsePlaces(lines(['09:00', '48.20955 | 16.3738'], ['12:00', '48.20955 | 16.3738']), 'log').points
+    const spotNames = [{ id: 'p', lat: early[0].lat, lon: early[0].lon, name: 'Park' }]
+    const story = storyOf({ points: [...early, ...saved, ...photos.slice(0, 1)], spotNames })
+    expect(story.stops.map(s => [s.spot.name, s.from, s.to])).toEqual([['Park', 540, 720]])
+    expect(story.photoStops.map(s => s.spot.id)).toEqual([story.stops[0].spot.id])
+    // Without the photos, the saves keep the name and their times.
+    expect(storyOf({ points: saved, spotNames }).stops.map(s => [s.spot.name, s.from, s.to])).toEqual([['Park', 540, 720]])
+  })
+
+  it('that lie a little too far off are a place next door, until it gets the same name', () => {
+    const saved = parsePlaces(lines(['09:00', '48.2110 | 16.3738'], ['12:00', '48.2110 | 16.3738']), 'log').points
+    const points = [...saved, ...photos.slice(0, 1)]
+    const names = [{ id: 's', lat: saved[0].lat, lon: saved[0].lon, name: 'Park' }]
+    const apart = storyOf({ points, spotNames: names })
+    expect(apart.photoStops[0].spot.id).not.toBe(apart.stops[0].spot.id)
+    const joined = storyOf({ points, spotNames: [...names, { id: 'f', lat: photos[0].lat, lon: photos[0].lon, name: 'Park' }] })
+    expect(joined.photoStops[0].spot.id).toBe(joined.stops[0].spot.id)
+    // Photos never change when someone was at a place that was saved.
+    expect(joined.stops.map(s => [s.from, s.to])).toEqual([[540, 720]])
+  })
+
+  it('are found again by where they were taken, whatever the place is called now', () => {
+    const { photoStops } = storyOf({ points: photos })
+    const [park, lake] = photoStops
+    const renamed = photoStops.map(s => ({ ...s, spot: { ...s.spot, id: `new ${s.spot.id}` } }))
+    // At 10:20 someone was between two photos of the park, so the time alone would lead there.
+    expect(samePhotos(renamed, lake)?.spot.id).toBe(`new ${lake.spot.id}`)
+    expect(samePhotos(renamed, park)?.spot.id).toBe(`new ${park.spot.id}`)
+    expect(samePhotos([renamed[0]], lake)).toBeUndefined()
+  })
+
+  it('of one position can belong to two places, and each finds its own again', () => {
+    // 150 and 250 meters east of the first save. A photo between both belongs to the nearest place that was known by then.
+    const [east, far] = ['48.2082 | 16.37582', '48.2082 | 16.37717']
+    const points = [
+      ...parsePlaces(lines(['09:00', PARK], ['11:00', far]), 'log').points,
+      ...parsePlaces(lines(['10:00', east], ['12:00', east]), 'photo').points,
+    ].sort((a, b) => a.key.localeCompare(b.key))
+    const { photoStops } = storyOf({ points })
+    expect(new Set(photoStops.map(s => s.spot.id)).size).toBe(2)
+    expect(photoStops.map(s => samePhotos(photoStops, s) === s)).toEqual([true, true])
   })
 })
 

@@ -37,13 +37,13 @@ What would hurt most if it didn't work stands at the top.
 9. **Skipping the files that haven't changed** in a large folder. That needs Safari to give the moment of their last change. Without
    it, every file is read.
 10. **The diary with the real folder:** a trip's page and changing its days, moments, the stars, On this day, the years next to each
-    other, a year or a month on the Map with its short and full lists, the recap cards of all time, and whether a recap card
+    other, a year or a month on the Map with its short and full lists, the recap cards of all time and of a trip, and whether a recap card
     goes through the share menu to Photos or a friend. Also naming places one after the other. The words in the real places files haven't been
     seen, so some may show up that nobody planned.
 11. **The taller maps,** and scrolling on the Map tab, where a finger on the map moves the map. In Edge, a swipe that starts at the title, the
     box, the edge of the card or the tabs scrolls the page. A place there closes with another tap on its circle or with one beside it, and a
     double tap beside it only zooms in.
-12. **A tap on a number on the map of a day or a trip,** which opens its place, and from there **Last here**, **See all days here** and the way back. Also the page
+12. **A tap on a number or on the dot of a photo, on the map of a day or a trip,** which opens its place, and from there **Last here**, **See all days here** and the way back. Also the page
     for a name behind its pencil: whether the keyboard comes up by itself, whether Save stays in sight above it, and whether Back leads to the
     same spot. Then a tap on a name in use, and Separate for two places that share a name by mistake.
 13. **The mood of a day:** the blank face, the five faces, a tap beside them that closes them, and opening today before its files are loaded.
@@ -107,10 +107,6 @@ How to make each one is in [shortcuts.md](shortcuts.md), and what went wrong on 
 
 Chosen because they need no daily effort and Apple doesn't offer them. The order comes from research on 23 December 2026
 into web apps, apps that log a life by themselves, and travel and diary apps.
-
-**Looking back:**
-
-- **A trip as a recap card,** as a year, a month and all time have since 31 December 2026.
 
 **Easier to use:**
 

@@ -5,12 +5,12 @@ import type { Model } from '../model'
 import type { Calendar } from '../stats/daily'
 import type { Bubble } from '../stats/mapData'
 import type { Trip } from '../stats/trips'
-import { numbersOf, sayPeriod, sayPlaced, shorten, type Most, type PeriodStory, type Told } from '../stats/year'
+import { numbersOf, sayPeriod, sayPlaced, shorten, type Most, type PeriodStory } from '../stats/year'
 import { DayRow } from '../ui/DayRow'
 import { counted, formatCount } from '../ui/format'
 import { MoodSummary } from '../ui/Mood'
 import { MoodDays } from '../ui/MoodDays'
-import { Card, Chevron, Head, MAP_LISTS, TitleRow, type MapList } from '../ui/parts'
+import { Card, CardsRow, Chevron, Head, MAP_LISTS, TitleRow, type MapList } from '../ui/parts'
 import { PlaceRows } from '../ui/PlaceRows'
 import { TripRows } from '../ui/TripRows'
 
@@ -55,9 +55,6 @@ const MostRow = ({ most: { what, much, day }, onDay }: { most: Most; onDay: (day
   </li>
 )
 
-/** The way to the cards of a year, a month or all time. */
-export const CardsRow = ({ range, onOpen }: { range: Told; onOpen: () => void }) => <section className="card"><TitleRow onClick={onOpen}>{`${sayPeriod(range)} recap`}</TitleRow></section>
-
 const withKnown = (note: string, story: PeriodStory) => [note, sayPlaced(story)].filter(Boolean).join(' ')
 
 /** The moods of a year or a month, the first few of its places, trips and highlights, and the way to its cards. */
@@ -90,7 +87,7 @@ export function Recap({ model, range, story, places, title, note, onChoose, onDa
           </ul>
         </Few>
       )}
-      {numbersOf(story).length > 0 && <CardsRow range={range} onOpen={() => onList('cards')} />}
+      {numbersOf(story).length > 0 && <CardsRow of={sayPeriod(range)} onOpen={() => onList('cards')} />}
     </>
   )
 }
