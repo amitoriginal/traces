@@ -1,8 +1,8 @@
 import { AREA_KM } from '../stats/areas'
 import { distanceKm } from './parse'
 
-/** Where a position is, such as "near Graz" or "60 km from Graz", and the city that this names. */
-export interface Nearby { text: string; city: string }
+/** Where a position is, such as "near Graz" or "60 km from Graz", and the city that this names, with its own position. */
+export interface Nearby { text: string; city: string; cityAt: { lat: number; lon: number } }
 
 /**
  * Names a position by the cities around it. Far from every city it says nothing. A text that is `taken` belongs to another
@@ -52,8 +52,9 @@ export function readCityNames(text: string): NameNear {
     const pull = (c: Around) => c.thousands / (c.km + CITY_KM) ** 2
     const near = around.filter(c => c.km <= AREA_KM).sort((a, b) => pull(b) - pull(a))
     const far = around.filter(c => c.km > AREA_KM && c.km <= FAR_KM).sort((a, b) => a.km - b.km)
-    const distance = (c: Around): Nearby => ({ text: `${Math.max(10, Math.round(c.km / 10) * 10)} km from ${c.name}`, city: c.name })
-    const answers = [...near.map((c): Nearby => ({ text: `near ${c.name}`, city: c.name })), ...near.map(distance), ...far.map(distance)]
+    const say = (text: string, { name, lat, lon }: Around): Nearby => ({ text: `${text} ${name}`, city: name, cityAt: { lat, lon } })
+    const distance = (c: Around) => say(`${Math.max(10, Math.round(c.km / 10) * 10)} km from`, c)
+    const answers = [...near.map(c => say('near', c)), ...near.map(distance), ...far.map(distance)]
     return answers.find(answer => !taken?.has(answer.text)) ?? answers[0]
   }
 }

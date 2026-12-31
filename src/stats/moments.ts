@@ -9,7 +9,9 @@ const LONGEST_SLEEP = 16 * 60
 /** The same for a ride: a car that was connected in the morning and disconnected in the evening made two of them. */
 const LONGEST_RIDE = 6 * 60
 
-/** The words that mean going to sleep and waking up. Any other event is shown as it was written. */
+/** What the words below are shown as. The phone only knows when a mode went on and off, and not when someone really slept. */
+export const SLEEP_MODE = { on: 'Sleep mode on', off: 'Sleep mode off' }
+/** The words that turn it on and off. Any other event is shown as it was written. */
 const SLEEP = /^(?:(?:go(?:ing)? to )?(?:sleep|bed)|bedtime|sleep mode(?: on)?)$/i
 const WAKE = /^(?:w(?:ake|oke)[ -]?up|awake|sleep mode off)$/i
 /** Something that starts and ends, such as "Car connected" and "Car disconnected", or "Airplane Mode on" and "off". */
@@ -66,15 +68,15 @@ function saidAround(points: PlacePoint[], day: DayKey): Said[] {
 export interface Night { bed: number; up: number; slept: number }
 
 /**
- * The events of a day, and the times asleep that fall on it. Sleep lies between "sleep" and the next "wake up", so it is
- * only known when both were saved. In `sleeps`, one that began the evening before starts at midnight.
+ * The events of a day, and the times in Sleep mode that fall on it. Such a time lies between "sleep" and the next "wake up",
+ * so it is only known when both were saved. In `sleeps`, one that began the evening before starts at midnight.
  */
 export function momentsOf(points: PlacePoint[], day: DayKey): { moments: Moment[]; sleeps: { from: number; to: number }[]; nights: Night[] } {
   const moments: Moment[] = []
   const sleeps: { from: number; to: number }[] = []
   const nights: Night[] = []
   const running = new Map<string, { shown: Moment; began: number; today: boolean; ended?: number }>()
-  let asleep: Said | undefined
+  let on: Said | undefined
   for (const said of saidAround(points, day)) {
     const { minute, moment, text, kind, about, at } = said
     const today = minute >= 0 && minute < DAY_MINUTES
@@ -84,16 +86,16 @@ export function momentsOf(points: PlacePoint[], day: DayKey): { moments: Moment[
       return shown
     }
     if (kind === 'sleep') {
-      asleep = said
-      add('Went to sleep')
+      on = said
+      add(SLEEP_MODE.on)
     } else if (kind === 'wake') {
-      const slept = asleep && moment - asleep.moment <= LONGEST_SLEEP ? moment - asleep.moment : undefined
-      if (asleep && slept !== undefined) {
-        sleeps.push({ from: asleep.minute, to: minute })
-        if (today) nights.push({ bed: asleep.minute, up: minute, slept })
+      const slept = on && moment - on.moment <= LONGEST_SLEEP ? moment - on.moment : undefined
+      if (on && slept !== undefined) {
+        sleeps.push({ from: on.minute, to: minute })
+        if (today) nights.push({ bed: on.minute, up: minute, slept })
       }
-      asleep = undefined
-      add('Woke up', slept !== undefined ? `${formatSpan(slept)} after going to sleep` : undefined)
+      on = undefined
+      add(SLEEP_MODE.off, slept !== undefined ? `On for ${formatSpan(slept)}` : undefined)
     } else if (kind === 'start') {
       const last = running.get(about)
       // Back within moments means that it never really ended.

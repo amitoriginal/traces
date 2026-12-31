@@ -92,7 +92,7 @@ describe('lines that cannot be read', () => {
 
 it('names the nearest of several cities far away', () => {
   const near = readCityNames('# a credit\n47,15;Farther|5|10|900;Nearer|30|50|20')
-  expect(near(47.7, 15.5)).toEqual({ text: '40 km from Nearer', city: 'Nearer' })
+  expect(near(47.7, 15.5)).toEqual({ text: '40 km from Nearer', city: 'Nearer', cityAt: { lat: 47.3, lon: 15.5 } })
 })
 
 it('compares a week with at least four before it, and says when some of them are missing', () => {

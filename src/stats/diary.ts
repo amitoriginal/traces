@@ -198,8 +198,15 @@ export function daysAt({ data, areaOfSave, spotOf, lastPlaceDay }: Pick<Model, '
   return new Set(data.points.filter(p => p.day <= lastPlaceDay && placeOf.get(p.key) === place.id).map(p => p.day))
 }
 
+/** The last of the days at a place that lies before `day`. Nothing where it is the day right before, which is no news. */
+export function lastHere(days: Set<DayKey>, day: DayKey) {
+  const last = [...days].filter(d => d < day).sort().at(-1)
+  const ago = last ? daysBetween(last, day) : 0
+  return last && ago > 1 ? { last, ago } : undefined
+}
+
 /** How many areas or places are named in one line before the rest is only counted. */
-const MOST_NAMED = 3
+export const MOST_NAMED = 3
 
 /** What a title needs to know about the days of a trip. */
 export type TitleSource = Pick<Model, 'areas' | 'areaOfDay' | 'everydayOn'>
@@ -219,7 +226,7 @@ export function tripTitle({ name, from, to }: Trip, { areas, areaOfDay, everyday
 /** What days add up to, with how many of them it is known for, and whether one of them isn't over yet. */
 export interface Total { value: number; days: number; unfinished: boolean }
 
-export function totalOf(days: DiaryDay[], field: 'steps' | 'distanceKm'): Total | undefined {
+export function totalOf(days: DiaryDay[], field: 'steps' | 'distanceKm' | 'floors'): Total | undefined {
   const known = days.flatMap(d => (d.record?.[field] === undefined ? [] : [d.record]))
   return known.length ? { value: known.reduce((sum, r) => sum + r[field]!, 0), days: known.length, unfinished: known.some(r => r.inProgress) } : undefined
 }

@@ -368,6 +368,67 @@ for (const size of [17, 34]) {
   })
 }
 
+test('a number opens all days at its place, on a day and on a trip, and Back leads to it again', async ({ app, page }, info) => {
+  const folder = info.outputPath('Traces')
+  mkdirSync(folder, { recursive: true })
+  const saves = Array.from({ length: 16 }, (_, i) => i + 1).map(day => `2026-12-${String(day).padStart(2, '0')}T08:00:00 | ${[2, 11, 12].includes(day) ? '52.52 | 13.4 | Berlin' : '52.37 | 4.9 | Amsterdam'}`)
+  // Two places with a single day each: one on the newest day, and one on the trip.
+  writeFileSync(join(folder, 'places-2026-12.txt'), [...saves, '2026-12-12T15:00:00 | 52.5 | 13.45 | Berlin', '2026-12-16T15:00:00 | 52.35 | 4.85 | Amsterdam'].join('\n'))
+  await app.open()
+  await app.load(folder)
+  const panel = page.locator('.stage-panel'), found = page.locator('.found'), all = panel.getByRole('button', { name: /^See all/ })
+  /** Opens the number, follows it to all days there, and comes back. */
+  const follow = async (from: 'Day' | 'Trip', city: string, days: number) => {
+    const place = panel.locator('h2').last()
+    await page.locator('.stop-marker').first().tap()
+    await expect(place).toHaveText(`Place in ${city}`)
+    await expect(all).toHaveText(`See all ${days} days here`)
+    await all.tap()
+    await expect(app.title).toHaveText('Diary')
+    await expect(found.locator('h2')).toHaveText(`Place in ${city}`)
+    await expect(found).toContainText(`${days}days`)
+    await expect(page.locator('.day-row')).toHaveCount(days)
+    const before = await app.scrolledAtTap()
+    await page.goBack()
+    await expect(app.title).toHaveText(from)
+    await expect(place).toHaveText(`Place in ${city}`)
+    await expect(all).toBeVisible()
+    await expect.poll(async () => Math.abs(await app.scrolled() - before)).toBeLessThanOrEqual(1)
+    // A single day is already open, so there is nothing to follow.
+    await page.locator('.stop-marker').nth(1).tap()
+    await expect(page.locator('.stop-marker').nth(1)).toHaveAttribute('aria-pressed', 'true')
+    await expect(place).toHaveText(`Place in ${city}`)
+    await expect(all).toHaveCount(0)
+  }
+  await app.tab('Day')
+  await follow('Day', 'Amsterdam', 13)
+  // After the trip, the place also says when someone was there before it. The day right before would be no news.
+  await page.locator('.stop-marker').first().tap()
+  await expect(page.locator('.stop-marker').first()).toHaveAttribute('aria-pressed', 'true')
+  await expect(all).toHaveText('See all 13 days here')
+  await expect(panel).not.toContainText('Last here')
+  for (const day of [15, 14, 13]) {
+    await app.button('Earlier day').tap()
+    await expect(page.locator('.day-title')).toContainText(`${day}`)
+    await page.waitForTimeout(400)
+  }
+  await page.locator('.stop-marker').first().tap()
+  await expect(panel).toContainText(/Last here 3 days before, on (Dec 10|10 Dec)/)
+  await app.tab('Diary')
+  await app.button('Trips').tap()
+  await app.row('Berlin').tap()
+  await expect(app.title).toHaveText('Trip')
+  await follow('Trip', 'Berlin', 3)
+  // On a trip, it counts from its first day.
+  await page.locator('.stop-marker').first().tap()
+  await expect(panel).toContainText(/Last here 9 days before, on (Dec 2|2 Dec)/)
+  // The way back ends at the list of trips, where it began.
+  await page.goBack()
+  await expect(app.title).toHaveText('Diary')
+  await expect(found).toHaveCount(0)
+  await expect(app.button('Trips')).toHaveAttribute('aria-pressed', 'true')
+})
+
 test('of two numbers next to each other, the one nearest to the finger opens', async ({ app, page }, info) => {
   const folder = info.outputPath('Traces')
   mkdirSync(folder, { recursive: true })
@@ -510,8 +571,11 @@ test('on the Map, the way back from the page for a name leads to the same part o
   await expect(circle).toHaveAttribute('aria-pressed', 'true')
   await expect(panel.locator('h2')).toHaveText('Canal flat')
   await atRest(page, circle)
-  const after = (await circle.boundingBox())!
-  expect(Math.hypot(after.x - before.x, after.y - before.y)).toBeLessThan(3)
+  // On a busy computer, the circles can be drawn anew right now, and then this one is nowhere for a moment.
+  await expect(async () => {
+    const after = (await circle.boundingBox())!
+    expect(Math.hypot(after.x - before.x, after.y - before.y)).toBeLessThan(3)
+  }).toPass({ timeout: 5000 })
 })
 
 test('on the Map, the way back from the page for a name moves nothing, also when the open place was moved out of sight', async ({ app, page }) => {

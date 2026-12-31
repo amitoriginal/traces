@@ -103,8 +103,8 @@ fields, such as `charger` and `focus` from the Save places shortcut, stay in the
 - Saves within 200 meters of each other count as one place, and within about 30 km as one area.
 - **An event** is a word that another shortcut hands to Save places. The Day tab lists it as it was written, such as
   `alarm stopped`, except for these (`src/stats/moments.ts`):
-  - `sleep` or `bedtime`, and `wake up`, `woke up` or `awake`, show as *Went to sleep* and *Woke up*. The time between
-    the two is shown as sleep, if both were saved and lie at most 16 hours apart.
+  - `sleep` or `bedtime`, and `wake up`, `woke up` or `awake`, show as *Sleep mode on* and *Sleep mode off*. The
+    time between the two is shown too, if both were saved and lie at most 16 hours apart.
   - A text that ends in `connected` or `on` lasts until the same text with `disconnected` or `off`, if that comes on the
     same day. So `Car connected` and `Car disconnected` become one ride, also when it ends after midnight. If they lie more
     than 6 hours apart, saves are missing in between, and both stand on their own. Write a car exactly like this, because

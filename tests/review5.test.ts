@@ -18,7 +18,7 @@ describe('a photo dated to the year 1', () => {
 
 describe('two areas near one city', () => {
   it('are named differently', () => {
-    const near: NameNear = (_lat, lon, taken) => ({ city: 'Berlin', text: taken?.has('near Berlin') ? `near ${lon < 13.3 ? 'Potsdam' : 'Bernau'}` : 'near Berlin' })
+    const near: NameNear = (_lat, lon, taken) => ({ city: 'Berlin', cityAt: { lat: 52.52, lon: 13.4 }, text: taken?.has('near Berlin') ? `near ${lon < 13.3 ? 'Potsdam' : 'Bernau'}` : 'near Berlin' })
     const points = photos(...run('2026-01-01', 40, day => shot(day, 1, '48.2082 | 16.3738')).flat(), ...shot('2026-02-20', 3, '52.6800 | 13.5900'), ...shot('2026-02-20', 2, '52.3900 | 13.0600').map(l => l.replace('T12', 'T14')))
     const there = modelOf({ points }, near).diary().find(d => d.day === '2026-02-20')!.areas.map(inLine)
     expect(there.length).toBeGreaterThanOrEqual(2)
@@ -198,8 +198,8 @@ describe('a night and a ride', () => {
     const all = night([before, '20:30', 'sleep'], [day, '00:30', 'wake up'], [day, '04:00', 'sleep'], [day, '09:30', 'wake up'])
     expect([all[before], all[day]]).toEqual([[], []])
     // The pieces of one night add up.
-    expect(night([before, '21:00', 'sleep'], [day, '03:00', 'wake up'], [day, '03:20', 'sleep'], [day, '07:20', 'wake up'])[day]).toEqual(['Longest night in 40 days | 10h 00m'])
-    expect(night([before, '22:20', 'sleep'], [day, '05:10', 'wake up'])[day]).toEqual([`Earliest wake-up in 40 days | ${plain(formatClock(310))}`])
+    expect(night([before, '21:00', 'sleep'], [day, '03:00', 'wake up'], [day, '03:20', 'sleep'], [day, '07:20', 'wake up'])[day]).toEqual(['Longest time in Sleep mode in 40 days | 10h 00m'])
+    expect(night([before, '22:20', 'sleep'], [day, '05:10', 'wake up'])[day]).toEqual([`Earliest end of Sleep mode in 40 days | ${plain(formatClock(310))}`])
   })
 
   it('take as long as they really did, also over a change of the clocks', () => {

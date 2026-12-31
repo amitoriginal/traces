@@ -61,8 +61,8 @@ means other people wrote about it. **Tested** means it was tried with this app o
 
 ## Not available
 
-- **Sleep** needs an Apple Watch ([Apple](https://support.apple.com/en-us/108906)). What the Day tab shows as sleep is the
-  time between two words, `sleep` and `wake up`, that other shortcuts hand to Save places. It says nothing about the sleep
+- **Sleep** needs an Apple Watch ([Apple](https://support.apple.com/en-us/108906)). The Day tab shows only how long Sleep
+  mode was on, from two words, `sleep` and `wake up`, that other shortcuts hand to Save places. It says nothing about the sleep
   itself.
 - **Heart rate, blood oxygen and cardio fitness** need a watch or another wearable
   ([Sahha](https://sahha.ai/blog/apple-health-without-apple-watch/)).

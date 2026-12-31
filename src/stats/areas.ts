@@ -19,6 +19,7 @@ export interface Area {
    */
   near?: string
   city?: string
+  cityAt?: { lat: number; lon: number }
   /** Whether the person chose this name, instead of it coming from a file. */
   ownName: boolean
   days: number
@@ -27,7 +28,7 @@ export interface Area {
 const coordinates = (lat: number, lon: number) =>
   `${Math.abs(lat).toFixed(1)}°${lat < 0 ? 'S' : 'N'}, ${Math.abs(lon).toFixed(1)}°${lon < 0 ? 'W' : 'E'}`
 
-const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
+export const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 /** An area anywhere but at the start of a line, such as "Mostly Vienna" or "Mostly near Graz". */
 export const inLine = (area: Area) => (area.named ? area.name : area.name.replace(/^Near /, 'near '))
 
@@ -101,7 +102,7 @@ export function findAreas(points: PlacePoint[], names: AreaName[], nameNear?: Na
       lon: c.lon,
       name: given ?? city ?? capital(own ?? `near ${coordinates(c.lat, c.lon)}`),
       named: Boolean(given ?? city),
-      ...(near ? { near: near.text, city: near.city } : {}),
+      ...(near ? { near: near.text, city: near.city, cityAt: near.cityAt } : {}),
       ownName: Boolean(given),
       days: groups[i]!.days.size,
     }

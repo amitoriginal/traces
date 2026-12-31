@@ -2,11 +2,12 @@ import { useContext, useState } from 'react'
 import { backupSaved } from '../data/db'
 import { countEntries, describeEntries, toBackupText } from '../data/entries'
 import type { Model } from '../model'
-import { shareBackup } from './backup'
+import { shareFile } from './shareFile'
 import { StoredHere } from './stored'
 
 type BackupState = 'idle' | 'saving' | 'downloaded' | 'failed'
 
+const BACKUP_FILE = 'backup.json'
 const STEPS = 'In the menu that opens, choose Save to Files, then the Traces folder.'
 
 /**
@@ -28,7 +29,7 @@ export function useBackup(model: Model) {
     try {
       // Never before the last change. After a wrong clock was set right, it would look older than what it holds.
       const savedAt = new Date(Math.max(Date.now(), Date.parse(changedAt ?? '') || 0)).toISOString()
-      const handed = await shareBackup(toBackupText(own, savedAt))
+      const handed = await shareFile(new File([toBackupText(own, savedAt)], BACKUP_FILE, { type: 'application/json' }))
       if (handed !== 'cancelled') await backupSaved(savedAt)
       setState(handed === 'downloaded' ? 'downloaded' : 'idle')
     } catch (error) {

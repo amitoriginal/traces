@@ -29,7 +29,10 @@ const BRNO = '49.1951 | 16.6068 | Brno'
 /** The same without the name of a city, as photos come. */
 const bare = (place: string) => place.split(' | ').slice(0, 2).join(' | ')
 const home = (from: string, count: number) => run(from, count, day => at(day, MORNING_NOON_NIGHT, VIENNA)).flat()
-const near: Parameters<typeof modelOf>[1] = (lat, lon) => (lat > 49 ? { text: 'near Brno', city: 'Brno', km: 4 } : lon < 14 ? { text: 'near Salzburg', city: 'Salzburg', km: 4 } : { text: 'near Vienna', city: 'Vienna', km: 9 }) as ReturnType<NonNullable<Parameters<typeof modelOf>[1]>>
+const near: Parameters<typeof modelOf>[1] = (lat, lon) => {
+  const city = lat > 49 ? 'Brno' : lon < 14 ? 'Salzburg' : 'Vienna'
+  return { text: `near ${city}`, city, cityAt: { lat, lon } }
+}
 
 describe('photos next to saves', () => {
   it('make no trip when nobody saved a place there, because they can come from someone else', () => {
@@ -149,13 +152,13 @@ describe('stars', () => {
     const lone = [evening('2026-05-31'), ...nights('2026-06-01', 80), morning('2026-08-20', '04:12'), evening('2026-08-20'), ...nights('2026-08-21', 6), morning('2026-08-27', '04:32')].filter(line => !line.startsWith('2026-08-19T23'))
     expect(stars({ points: saves(...lone) })['2026-08-27']!.filter(s => s.startsWith('Earliest'))).toEqual([])
     const clear = [evening('2026-05-31'), ...nights('2026-06-01', 87), morning('2026-08-27', '04:32')]
-    expect(stars({ points: saves(...clear) })['2026-08-27']!.some(s => s.startsWith('Earliest wake-up'))).toBe(true)
+    expect(stars({ points: saves(...clear) })['2026-08-27']!.some(s => s.startsWith('Earliest end of Sleep mode'))).toBe(true)
   })
 
   it('about an evening know every one, also where the morning after wasn’t saved', () => {
     const late = '2026-08-21T01:40'
     const lone = [evening('2026-05-31'), ...nights('2026-06-01', 80), morning('2026-08-20'), `${late}:00Z | ${VIENNA} | event sleep`, evening('2026-08-21'), ...nights('2026-08-22', 5), morning('2026-08-27'), `2026-08-28T00:30:00Z | ${VIENNA} | event sleep`, morning('2026-08-28')]
-    expect(stars({ points: saves(...lone) })['2026-08-27']!.filter(s => s.startsWith('Latest bedtime'))).toEqual([])
+    expect(stars({ points: saves(...lone) })['2026-08-27']!.filter(s => s.startsWith('Latest start of Sleep mode'))).toEqual([])
   })
 
   it('call no day at home the first since long before one that may have been one', () => {

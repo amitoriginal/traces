@@ -66,9 +66,11 @@ all of these pass there. So push only when the owner asks for it. It runs on the
 - **Libraries are at least a week old.** npm refuses newer releases (`.npmrc`), because a hacked one is usually found within
   days, and one in this app could read everything it knows. Steps of the publishing run are pinned to exact commits. Look up
   both with every update.
+- **The recap cards are for others and hold less than the app** (`src/stats/cards.ts`): never home, work or a town next to them, single places,
+  notes, moods or screen time.
 - **Never guess.** A missing day is missing, not zero. Between two saves there is a straight line and no invented
   route. A value based on few days says so. A pattern is never called a cause.
-- **Plain words on screen.** Simple and professional: short sentences, no jargon and no jokes. A *save* is one entry from a shortcut, a *place* is a
+- **Plain words on screen.** Simple and professional: short sentences, no jargon and no jokes, except on the recap cards. A *save* is one entry from a shortcut, a *place* is a
   single spot, and an *area* is about the size of a city. *Names and notes* are everything the person enters in the
   app: names and kinds of places, places added to a day by hand, notes, moods, trip names, chosen days of trips and the home city.
 - **One row of tabs per screen.** Tabs choose what to look at. A setting such as the period is a menu at the top right.

@@ -5,7 +5,7 @@ import { kindBeside } from '../data/entries'
 import type { DayKey } from '../data/types'
 import type { Model } from '../model'
 import type { Calendar } from '../stats/daily'
-import { daysAt, eventsFound, findDays, placeNow, specialFor, tripTitle, yearsOf, type DiaryDay } from '../stats/diary'
+import { daysAt, eventsFound, findDays, placeNow, specialFor, tripTitle, yearsOf, type DiaryDay, type PlaceRef } from '../stats/diary'
 import type { Trip } from '../stats/trips'
 import { compareYears } from '../stats/year'
 import { DayRow } from '../ui/DayRow'
@@ -38,6 +38,8 @@ interface DiaryProps {
   /** Opens a year or a month on the Map. */
   onPeriod: (period: Calendar) => void
   onDay: (day: DayKey) => void
+  /** Opens all days at a place on top of a trip. */
+  onPlace: (place: PlaceRef) => void
   onName: (toName: ToName) => void
   /** How far the list was scrolled, so it can be left for a day or a trip and found again as it was. */
   scrollRef: RefObject<number>
@@ -46,11 +48,11 @@ interface DiaryProps {
 
 /** All days as a list to scroll and search, or one trip. */
 export function Diary(props: DiaryProps) {
-  const { model, view, onView, onBack, onDay, onName } = props
+  const { model, view, onView, onBack, onDay, onPlace, onName } = props
   const diary = model.diary()
   const place = useMemo(() => placeNow(model, view.place), [model, view.place])
   const trip = view.trip ? model.tripOf(view.trip) : undefined
-  if (trip) return <TripPage model={model} diary={diary} trip={trip} onTrip={day => onView({ ...view, trip: day })} {...{ onBack, onDay, onName }} />
+  if (trip) return <TripPage model={model} diary={diary} trip={trip} onTrip={day => onView({ ...view, trip: day })} {...{ onBack, onDay, onPlace, onName }} />
   // A list of its own for each place, so going back from one to all days finds the place where that one was left.
   return <DiaryList key={place ? `${place.kind} ${place.id}` : 'all'} {...props} view={{ ...view, place }} diary={diary} />
 }

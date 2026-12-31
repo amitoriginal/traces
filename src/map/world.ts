@@ -1,4 +1,7 @@
 import type { Feature, FeatureCollection, Geometry, Position } from 'geojson'
+import { feature } from 'topojson-client'
+import type { GeometryCollection, Topology } from 'topojson-specification'
+import worldUrl from 'world-atlas/countries-50m.json?url'
 
 /**
  * The outlines are drawn for a globe, so Russia, Fiji and Antarctica step from longitude 180 to -180.
@@ -33,3 +36,14 @@ export const forFlatMap = (world: FeatureCollection): FeatureCollection => ({
   ...world,
   features: world.features.map((f): Feature => ({ ...f, geometry: f.geometry && unrollGeometry(f.geometry) })),
 })
+
+let world: Promise<FeatureCollection> | undefined
+
+/** Country outlines that ship with the app. */
+export function loadWorld() {
+  world ??= fetch(worldUrl)
+    .then(response => response.json())
+    .then((topology: Topology<{ countries: GeometryCollection }>) => forFlatMap(feature(topology, topology.objects.countries) as FeatureCollection))
+  world.catch(() => (world = undefined))
+  return world
+}

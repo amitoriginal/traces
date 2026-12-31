@@ -1,4 +1,4 @@
-import { dayFormat, formatClock, formatFullDay, toDayKey } from '../data/dates'
+import { dayFormat, formatClock, formatDay, formatFullDay, toDayKey } from '../data/dates'
 import type { DayKey } from '../data/types'
 
 /** Texts in one line, such as "Home, Work and Gym". Of a long list only the first ones are named. */
@@ -66,6 +66,9 @@ export function formatTripDays({ from, to }: { from: DayKey; to: DayKey }, withY
   const style = dayFormat({ day: 'numeric', month: 'short', ...(hasYear ? { year: 'numeric' } : {}) })
   return style.formatRange(new Date(`${from}T00:00:00Z`), new Date(`${to}T00:00:00Z`))
 }
+
+/** A day as seen from a later one, such as "8 Feb". It has its year only where that is another one. */
+export const formatEarlier = (earlier: DayKey, day: DayKey) => formatDay(earlier, { day: 'numeric', month: 'short', ...(earlier.slice(0, 4) === day.slice(0, 4) ? {} : { year: 'numeric' }) })
 
 /** On how many days something was, and from the first to the last of them. Empty without one, as at a photo with a date in the future. */
 export function sayDays(days: Iterable<DayKey>) {

@@ -2,10 +2,10 @@ import type { ReactNode } from 'react'
 import { formatDay } from '../data/dates'
 import type { DayKey } from '../data/types'
 import type { Model } from '../model'
-import { isMonth, type Calendar } from '../stats/daily'
+import type { Calendar } from '../stats/daily'
 import type { Bubble } from '../stats/mapData'
 import type { Trip } from '../stats/trips'
-import { sayPlaced, shorten, type Most, type PeriodStory } from '../stats/year'
+import { numbersOf, sayPeriod, sayPlaced, shorten, type Most, type PeriodStory } from '../stats/year'
 import { DayRow } from '../ui/DayRow'
 import { counted, formatCount } from '../ui/format'
 import { MoodSummary } from '../ui/Mood'
@@ -57,7 +57,7 @@ const MostRow = ({ most: { what, much, day }, onDay }: { most: Most; onDay: (day
 
 const withKnown = (note: string, story: PeriodStory) => [note, sayPlaced(story)].filter(Boolean).join(' ')
 
-/** The moods of a year or a month, and the first few of its places, trips and highlights. */
+/** The moods of a year or a month, the first few of its places, trips and highlights, and the way to its cards. */
 export function Recap({ model, range, story, places, title, note, onChoose, onDay, onTrip, onList }: RecapProps & { onList: (list: MapList) => void }) {
   const { length, trips, most, special, moods } = story
   const first = shorten(story, FEW)
@@ -87,13 +87,14 @@ export function Recap({ model, range, story, places, title, note, onChoose, onDa
           </ul>
         </Few>
       )}
+      {numbersOf(story).length > 0 && <section className="card"><TitleRow onClick={() => onList('cards')}>{`${sayPeriod(range)} recap`}</TitleRow></section>}
     </>
   )
 }
 
 /** All moods, places, trips or highlights of a year or a month, on a page of their own. */
-export function RecapList({ list, model, range, story, places, title, note, today, onChoose, onDay, onTrip, onBack }: RecapProps & { list: MapList; today: DayKey; onBack: () => void }) {
-  const rows: Record<MapList, () => ReactNode> = {
+export function RecapList({ list, model, range, story, places, title, note, today, onChoose, onDay, onTrip, onBack }: RecapProps & { list: Exclude<MapList, 'cards'>; today: DayKey; onBack: () => void }) {
+  const rows: Record<typeof list, () => ReactNode> = {
     mood: () => <MoodDays range={range} days={story.moods} openDays={model.openDays} today={today} onDay={onDay} />,
     places: () => <Card title={title} note={withKnown(note, story)}><PlaceRows places={places} range={range} onChoose={onChoose} /></Card>,
     trips: () => <section className="card"><TripRows trips={story.trips} diary={model.diary()} model={model} onTrip={onTrip} /></section>,
@@ -111,6 +112,3 @@ export function RecapList({ list, model, range, story, places, title, note, toda
     </>
   )
 }
-
-/** Such as "2025" or "Mar 2025". */
-const sayPeriod = (range: Calendar) => (isMonth(range) ? formatDay(`${range}-01`, { month: 'short', year: 'numeric' }) : range)

@@ -49,7 +49,7 @@ export interface DayStory {
   stops: Stop[]
   events: { title: string; from: number; to: number }[]
   allDay: string[]
-  /** Times asleep, between the two moments when the phone was told so. */
+  /** Times in Sleep mode, between the two moments when the phone was told so. */
   sleeps: { from: number; to: number }[]
   screenSeconds?: number
   /** Seconds on screen for each hour, when it was saved hour by hour. */

@@ -96,7 +96,7 @@ both, but nobody has confirmed that it can tell the shortcut which of the two it
 **Input** choose the variable **Text**. Do the same for **Disconnected** with `Car disconnected`. Both also save the place, so the times
 of leaving and arriving are exact.
 
-The Day tab shows these words on its timeline. `sleep` and `wake up` also give the hours asleep, and a pair such as
+The Day tab shows these words on its timeline. `sleep` and `wake up` show how long Sleep mode was on, and a pair such as
 `Car connected` and `Car disconnected` becomes one ride ([files.md](files.md)). So keep each word short, and always the
 same.
 

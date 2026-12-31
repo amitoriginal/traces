@@ -3,15 +3,12 @@ import { addProtocol, AttributionControl, LngLat, LngLatBounds, Map as MapView, 
 import 'maplibre-gl/dist/maplibre-gl.css'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
-import { feature } from 'topojson-client'
-import type { GeometryCollection, Topology } from 'topojson-specification'
-import worldUrl from 'world-atlas/countries-50m.json?url'
 import { useTheme, type Theme } from '../charts/theme'
 import { useSetting } from '../data/settings'
 import type { Camera } from '../stats/mapData'
 import { BEND, bendUnderGlass } from './bend'
 import { atNight } from './night'
-import { forFlatMap } from './world'
+import { loadWorld } from './world'
 
 setWorkerUrl(workerUrl)
 
@@ -51,17 +48,6 @@ addProtocol(VIA_PAGE, async ({ url, type }, { signal }) => {
 export interface Position { lat: number; lon: number }
 
 export const collection = (features: Feature[]): FeatureCollection => ({ type: 'FeatureCollection', features })
-
-let world: Promise<FeatureCollection> | undefined
-
-/** Country outlines that ship with the app. */
-function loadWorld() {
-  world ??= fetch(worldUrl)
-    .then(response => response.json())
-    .then((topology: Topology<{ countries: GeometryCollection }>) => forFlatMap(feature(topology, topology.objects.countries) as FeatureCollection))
-  world.catch(() => (world = undefined))
-  return world
-}
 
 /** The outlines are rough: close up they can put a coastal city in the sea. So they fade out before that shows. */
 const fade = (far: unknown, near: unknown) => ['interpolate', ['linear'], ['zoom'], 7.5, far, 9, near] as never

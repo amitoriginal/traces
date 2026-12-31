@@ -12,7 +12,7 @@ export interface DayValue { date: DayKey; value: number }
 
 export const mean = (values: number[]) => values.reduce((sum, v) => sum + v, 0) / values.length
 
-function quantile(values: number[], q: number) {
+export function quantile(values: number[], q: number) {
   const sorted = [...values].sort((a, b) => a - b)
   const at = (sorted.length - 1) * q
   const low = Math.floor(at)

@@ -226,8 +226,8 @@ export type DataPage = keyof typeof DATA_PAGES
 export const DIARY_PARTS = { days: 'Days', trips: 'Trips' }
 export type DiaryPart = keyof typeof DIARY_PARTS
 
-/** The lists of a year or a month that the Map opens in full, by the titles of their pages. */
-export const MAP_LISTS = { mood: 'Mood', places: 'Places', trips: 'Trips', highlights: 'Highlights' }
+/** The lists of a year or a month that the Map opens in full, and its cards, by the titles of their pages. */
+export const MAP_LISTS = { mood: 'Mood', places: 'Places', trips: 'Trips', highlights: 'Highlights', cards: 'Recap' }
 export type MapList = keyof typeof MAP_LISTS
 
 export const TRENDS_PARTS = { overview: 'Overview', cities: 'Cities', movement: 'Movement', screen: 'Screen time' }

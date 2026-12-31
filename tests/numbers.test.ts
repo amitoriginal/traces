@@ -237,7 +237,7 @@ it('starts with 30 days while there is little data, and with 90 later', () => {
 
 it('knows where a moment was, so a tap on it finds the place on the map', () => {
   const model = modelOf({ points: saves(said(DAY, '07:00', 'wake up'), `${DAY}T08:10:00Z | ${GRAZ} | event Car connected`) })
-  expect(tellDay(model.data, DAY, model.spots, model.spotOf).entries.filter(e => e.kind === 'moment').map(e => [e.title, e.at])).toEqual([['Woke up', { lat: 48.2082, lon: 16.3738 }], ['Car connected', { lat: 47.0707, lon: 15.4395 }]])
+  expect(tellDay(model.data, DAY, model.spots, model.spotOf).entries.filter(e => e.kind === 'moment').map(e => [e.title, e.at])).toEqual([['Sleep mode off', { lat: 48.2082, lon: 16.3738 }], ['Car connected', { lat: 47.0707, lon: 15.4395 }]])
 })
 
 it('puts photos of one place into one row within an hour, and knows where they were taken', () => {
@@ -258,7 +258,7 @@ it('tells one sleep only once, however often the phone says that someone woke up
   const lines = [said('2026-03-03', '23:00', 'sleep'), said(DAY, '07:00', 'wake up'), said(DAY, '07:20', 'wake up')]
   const model = modelOf({ points: saves(...lines), spotNames: [HOME] })
   const story = tellDay(model.data, DAY, model.spots, model.spotOf)
-  expect(story.entries.filter(e => e.kind === 'moment').map(e => [e.minute, e.detail && plain(e.detail)])).toEqual([[420, '8h 00m after going to sleep'], [440, undefined]])
+  expect(story.entries.filter(e => e.kind === 'moment').map(e => [e.minute, e.detail && plain(e.detail)])).toEqual([[420, 'On for 8h 00m'], [440, undefined]])
 })
 
 it('reads what phones really write: a mark at the start, narrow spaces and meters', () => {

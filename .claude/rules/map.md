@@ -6,6 +6,10 @@ paths:
   - "src/stats/mapData.ts"
   - "src/screens/MapScreen.tsx"
   - "src/screens/Recap.tsx"
+  - "src/screens/CardsPage.tsx"
+  - "src/stats/cards.ts"
+  - "src/ui/cardArt.ts"
+  - "src/ui/drawCard.ts"
   - "src/ui/MoodDays.tsx"
   - "src/stats/year.ts"
   - "src/data/settings.ts"
@@ -80,7 +84,8 @@ and is loaded only while its switch is on. It is on unless the person turns it o
   must never get `position: relative`.
 - **A number opens its place below the map,** on a day and on a trip (`src/ui/OpenStop.tsx`). A finger needs 44 px, so touch
   areas are larger than the numbers and can cover a neighbor. What is nearest to the finger wins and not what lies on top
-  (`under`, here and for the circles in `DataMap.tsx`).
+  (`under`, here and for the circles in `DataMap.tsx`). Its row **See all days here** opens the same list as the Map (`onPlace`), and is missing for a
+  place with a single day.
 - **The map makes room when the panel below it grows** for a place. It shows the whole day again as long as
   nobody moved the map (`moved`). After that it only keeps the open place in sight (`reveal`), and whoever comes back from another page
   sees the same part again (`useKept` in `DayMap`).
@@ -119,6 +124,18 @@ Why it looks this way is in [docs/decisions.md](../../docs/decisions.md), under 
   are too small for a finger, so the list below them leads to the days.
 - **Which three are shown is a rule** (`shorten` in `stats/year.ts`), so it has a test.
 - **Three rows and no link** when that is all there is (`Few` in `Recap.tsx`). A new list goes into `MAP_LISTS`, with the title of its page.
+- **The recap cards are seen by others.** What stands on them comes only from `cardsOf` in `src/stats/cards.ts`, and `src/ui/drawCard.ts` draws
+  nothing else. Whatever is added there needs a line in the test that looks for private things, and in the sentence below the cards.
+- **A name on a card goes through `canName`.** An area without a name of its own is called by the next city, and that can be the one at home.
+  `awayIn` and `isAway` leave out cities with a place marked as Home or Work, so nothing on a card may ask `everydayOn` or `tripOf` by itself.
+- **A joke on a card must be true for every year and month it can appear in,** and fit into two lines. `tests/cards.test.ts` looks for text that
+  leaves its card or lies on another. The first days of a year, a trip that isn't over and a year with nothing but photos are where a joke goes wrong.
+  Changed art has to be looked at, also for years with other digits and months of four to six weeks.
+- **A card is worked out once** (`sceneOf`) and then only drawn (`drawScene`), up to 120 times a second while its squares fall. Measuring text or
+  looking for land belongs into the first.
+- **Other cards get a new page** (the `key` in `CardsPage.tsx`), because files can be loaded while it is open. Resetting the state while
+  drawing was not enough: React first finishes the drawing with the old state and the new cards, and that crashed.
+- The security rule allows pictures only as `data:`, not as `blob:`.
 
 ## Also
 

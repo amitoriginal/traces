@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, type PointerEvent, type ReactNode } from 'react'
+import { prefersStill } from './glide'
 
 /** A finger has to move this far sideways before it drags the lens, so a shaky tap stays a tap. */
 const DRAG_START = 8
@@ -92,7 +93,7 @@ export function LensRow<T extends string>({ className, label, items, value, onCh
     const parts = [lens.current!, copy.current!] as const
     parts.forEach(e => e.getAnimations().forEach(a => a.cancel()))
     const to = settle()
-    if (!to || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    if (!to || prefersStill()) return
     const distance = Math.hypot(to.x - from.x, to.y - from.y)
     const stretch = Math.min(0.3, distance / to.width / 7)
     const poses = Array.from({ length: FRAMES + 1 }, (_, i): Pose => {

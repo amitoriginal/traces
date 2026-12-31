@@ -4,7 +4,7 @@ import { setTripDays } from '../data/db'
 import type { DayKey } from '../data/types'
 import type { Model } from '../model'
 import { lastSeen } from '../stats/day'
-import { aboutTotal, tellTrip, tripTitle, type DiaryDay } from '../stats/diary'
+import { aboutTotal, tellTrip, tripTitle, type DiaryDay, type PlaceRef } from '../stats/diary'
 import { changeTrip, endsFor, lengthOf, overlap, type Trip, type TripEnd } from '../stats/trips'
 import { DayRow } from '../ui/DayRow'
 import { counted, factsOf, formatCount, formatKm, formatTimes, formatTripDays } from '../ui/format'
@@ -71,7 +71,7 @@ function DaysForm({ model, trip, onStay }: {
 }
 
 /** A whole trip: all its days on one map, which can be replayed, and then each of them. */
-export function TripPage({ model, diary, trip, onTrip, onBack, onDay, onName }: {
+export function TripPage({ model, diary, trip, onTrip, onBack, onDay, onPlace, onName }: {
   model: Model
   diary: DiaryDay[]
   trip: Trip
@@ -79,6 +79,8 @@ export function TripPage({ model, diary, trip, onTrip, onBack, onDay, onName }: 
   onTrip: (day: DayKey) => void
   onBack: () => void
   onDay: (day: DayKey) => void
+  /** Opens all days at a place, also the ones of other trips. */
+  onPlace: (place: PlaceRef) => void
   onName: (toName: ToName) => void
 }) {
   const story = useMemo(() => tellTrip(model, trip, diary), [model, trip, diary])
@@ -129,7 +131,7 @@ export function TripPage({ model, diary, trip, onTrip, onBack, onDay, onName }: 
           </div>
           {!isSample && <NameButton what="trip" named={Boolean(trip.name)} onClick={() => onName({ what: 'trip', of: trip })} />}
         </div>
-        <OpenStop open={open} say={(from, to) => formatTimes(from, to, sayDay)} onName={isSample ? undefined : spot => onName({ what: 'place', of: spot })} />
+        <OpenStop {...{ model, open, onPlace }} first={trip.from} say={(from, to) => formatTimes(from, to, sayDay)} onName={isSample ? undefined : spot => onName({ what: 'place', of: spot })} />
         <Replay replay={replay} beginning={(story.route[0]?.minute ?? 0) - 30} what="trip" say={sayDay} />
         {replay.minute < story.length && <p className="card-note">{lastSeen(story, replay.minute, sayTime)}</p>}
       </Stage>

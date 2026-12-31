@@ -68,6 +68,6 @@ Why it works this way is in [docs/decisions.md](../../docs/decisions.md), under 
 ## Check after a change
 
 Use the built app in Edge and in Safari's engine, with the browser's own Back: from a day deep in the diary, from a trip
-opened from its year on the Map, from the full lists there, from the days at a place to the Map, from the guide, and after switching tabs with a trip open. Tap
+opened from its year on the Map, from the full lists there, from the days at a place to the Map, a day or a trip, from the guide, and after switching tabs with a trip open. Tap
 twice within 60 and 150 ms, on Back and on a day. Watch every state with a `MutationObserver`, because a wrong page can be
 there for a tenth of a second. A real swipe can only be tried on an iPhone.

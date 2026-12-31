@@ -48,14 +48,14 @@ describe('moments', () => {
 
   it('keep a night after getting up again for a moment', () => {
     const night: [string, string][] = [['2026-03-02T23:10:00+01:00', 'sleep'], ['2026-03-02T23:12:00+01:00', 'wake up'], ['2026-03-02T23:14:00+01:00', 'sleep'], ['2026-03-03T07:00:00+01:00', 'wake up']]
-    expect(told('2026-03-03', ...night)).toEqual({ sleeps: [[0, 420]], moments: [[420, 'Woke up', undefined, '7h 46m after going to sleep']] })
+    expect(told('2026-03-03', ...night)).toEqual({ sleeps: [[0, 420]], moments: [[420, 'Sleep mode off', undefined, 'On for 7h 46m']] })
     // Another word for the same, a few seconds later, is still one event.
     expect(told('2026-03-02', ['2026-03-02T23:10:00+01:00', 'sleep'], ['2026-03-02T23:10:07+01:00', 'bedtime']).moments).toHaveLength(1)
   })
 
   it('count the hours that really passed, over a clock change and over a flight', () => {
-    expect(told('2026-03-29', ['2026-03-28T23:00:00+01:00', 'sleep'], ['2026-03-29T07:00:00+02:00', 'wake up']).moments).toEqual([[420, 'Woke up', undefined, '7h 00m after going to sleep']])
-    expect(told('2026-03-11', ['2026-03-10T22:00:00+01:00', 'sleep'], ['2026-03-11T08:00:00+04:00', 'wake up']).moments).toEqual([[480, 'Woke up', undefined, '7h 00m after going to sleep']])
+    expect(told('2026-03-29', ['2026-03-28T23:00:00+01:00', 'sleep'], ['2026-03-29T07:00:00+02:00', 'wake up']).moments).toEqual([[420, 'Sleep mode off', undefined, 'On for 7h 00m']])
+    expect(told('2026-03-11', ['2026-03-10T22:00:00+01:00', 'sleep'], ['2026-03-11T08:00:00+04:00', 'wake up']).moments).toEqual([[480, 'Sleep mode off', undefined, 'On for 7h 00m']])
   })
 
   it('make no ride out of the start of one and the end of another', () => {

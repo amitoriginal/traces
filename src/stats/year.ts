@@ -1,15 +1,18 @@
-import { addDays, daysBetween, daysFrom } from '../data/dates'
+import { addDays, daysBetween, daysFrom, formatDay } from '../data/dates'
 import { distanceKm } from '../data/parse'
 import type { DayKey } from '../data/types'
 import type { Model } from '../model'
-import { counted, formatCount } from '../ui/format'
+import { counted, factsOf, formatCount, formatKm } from '../ui/format'
 import { shortName } from './areas'
-import { lastPlaceIn, period, type Calendar } from './daily'
-import { totalOf, type DiaryDay, type Total } from './diary'
+import { isMonth, lastPlaceIn, period, type Calendar } from './daily'
+import { soFar, totalOf, type DiaryDay, type Total } from './diary'
 import { lengthOf, type Trip } from './trips'
 
 /** The most of something in a year or a month: how much, and the day it was. */
 export interface Most { what: string; much: string; day: DayKey }
+
+/** The names of what a day can have the most of. */
+export const MOST = { steps: 'Most steps', photos: 'Most photos', far: 'Farthest from home', floors: 'Most floors' }
 
 /** A calendar year or month as one story. */
 export interface PeriodStory {
@@ -19,6 +22,7 @@ export interface PeriodStory {
   placed: number
   steps?: Total
   km?: Total
+  floors?: Total
   photos: number
   /** Every trip with a day in this time. One over New Year belongs to both years, and one over the end of a month to both months. */
   trips: Trip[]
@@ -29,6 +33,19 @@ export interface PeriodStory {
   /** The days that have a mood. */
   moods: DiaryDay[]
 }
+
+/** A year or a month as a title, such as "2025" or "Mar 2025", and in full, such as "March 2025". */
+export const sayPeriod = (range: Calendar) => (isMonth(range) ? formatDay(`${range}-01`, { month: 'short', year: 'numeric' }) : range)
+export const sayWhole = (range: Calendar) => (isMonth(range) ? formatDay(`${range}-01`, { month: 'long', year: 'numeric' }) : range)
+
+/** What a year or a month adds up to. */
+export const numbersOf = ({ steps, km, photos, away }: Pick<PeriodStory, 'steps' | 'km' | 'photos' | 'away'>) => factsOf([
+  steps && [formatCount(steps.value), soFar('steps', steps)],
+  // Said once, because both are saved together.
+  km && [formatKm(km.value), steps ? 'on foot' : soFar('on foot', km)],
+  photos > 0 && [formatCount(photos), photos === 1 ? 'photo' : 'photos'],
+  away > 0 && [formatCount(away), away === 1 ? 'day away' : 'days away'],
+])
 
 /** For how many days the numbers are known, where some are missing, such as "Distance is known for 45 of 350 days." */
 export function sayKnown({ steps, km, length }: Pick<PeriodStory, 'steps' | 'km' | 'length'>) {
@@ -98,17 +115,17 @@ export function tellPeriod(model: Omit<Model, 'range' | 'period' | 'diary'>, ran
     }, undefined)
     if (top) most.push({ what, much: say(top.value, top.d), day: top.d.day })
   }
-  best('Most steps', d => d.record?.steps, v => `${formatCount(v)} steps`)
-  best('Most photos', d => d.photos, v => counted(v, 'photo'))
+  best(MOST.steps, d => d.record?.steps, v => counted(v, 'step'))
+  best(MOST.photos, d => d.photos, v => counted(v, 'photo'))
   if (home) {
     const away = (d: DiaryDay) => d.areas.filter(a => !everydayOn(d.day).has(a.id)).map(area => ({ area, km: distanceKm(home.lat, home.lon, area.lat, area.lon) })).sort((a, b) => b.km - a.km)[0]
-    best('Farthest from home', d => away(d)?.km, (v, d) => {
+    best(MOST.far, d => away(d)?.km, (v, d) => {
       const { area } = away(d)!
       return `${formatCount(Math.round(v / 10) * 10)} km, ${shortName(area)}`
     })
   }
   // Last, because a short list has no room for it.
-  best('Most floors', d => d.record?.floors, v => counted(v, 'floor'))
+  best(MOST.floors, d => d.record?.floors, v => counted(v, 'floor'))
 
   const listed = new Set(most.map(m => m.day))
   const until = lastPlaceIn(whole, lastDay, lastPlaceDay)
@@ -120,6 +137,7 @@ export function tellPeriod(model: Omit<Model, 'range' | 'period' | 'diary'>, ran
     placed: daysFrom(from, until).filter(day => areaOfDay.has(day)).length,
     steps: totalOf(days, 'steps'),
     km: totalOf(days, 'distanceKm'),
+    floors: totalOf(days, 'floors'),
     photos: days.reduce((sum, d) => sum + d.photos, 0),
     trips,
     away: daysFrom(from, until).filter(day => model.tripOf(day)).length,

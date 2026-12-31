@@ -17,7 +17,7 @@ you can look around before telling it anything about yourself.
 
 ## What you get
 
-- **Day:** replay any day on a map, with its meetings, photos, sleep and screen time. Press play and watch yourself go to
+- **Day:** replay any day on a map, with its meetings, photos, Sleep mode and screen time. Press play and watch yourself go to
   work and come back. The plot is thin, but the lead is excellent. If your phone missed a scene, add the place yourself: pick
   one that you've named before, or put a pin on the map and say when you were there.
 - **Diary:** every day you've had, in one long list that you never had to write. Scroll through your months, or ask it
@@ -25,20 +25,23 @@ you can look around before telling it anything about yourself.
   again. Next to each other, the years show which of them had the most new cities, and which had the most sofa. Old photos
   fill in the years before the app existed, down to the city they were taken near.
 - **Looking back:** a star marks the days that were different, such as your most steps since February, your return to
-  Graz after two years or the earliest you've been up in months. Most days get no star, and nobody makes a fuss about it. The Day tab also
+  Graz after two years or the earliest end of Sleep mode in months. Most days get no star, and nobody makes a fuss about it. The Day tab also
   brings up this date in earlier years.
 - **Map:** where you spend your days, walk, take photos and scroll. At least two of these are the sofa. Pick a year or a month, and
   it adds up your steps, trips and highlights, like a report card that nobody signs.
+- **Recap:** the same year or month as a few cards for your friends. A giant 2026 is made of 365 squares, one for each day, your floors
+  become a mountain, and you find out whether you were a mountain goat or a house cat. Your home, work, exact places, notes and moods stay out of
+  it, and so do the hours on the sofa.
 - **Cities,** in Trends: for everyone who works in one city and lives in another. Every week in colors, both cities side by side,
   and exactly how much of your life happens on the way between them. Sit down first. A third city gets its own color.
   With a fourth, please consider going home.
 - **Trends:** finds patterns, such as walking more at weekends, and compares you with yourself in the same weeks of last
   year. When it doesn't have enough days to be sure, it says so. For a dashboard, that counts as character.
 - **Your own words:** name your places and say what they are, so it can count your hours at work. A name you gave once
-  is a button the next time. Tap a number on the map of a day to do it right there, or let the Map lead you from one
-  nameless place to the next, for evenings when nothing is on. Write a note on a day, or say how it was with one of five
-  faces, for days that leave no words. And give a trip a name, or another first and last day, because you decide when a holiday
-  is over, at least in here. The app can't tell that Tuesday was a fever, but it
+  is a button the next time. Tap a number on the map of a day to do it right there, to see when you were there before, and how many
+  days ended up in the same café. Or let the Map lead you from one nameless place to the next, for evenings when nothing is on. Write a note on a day,
+  or say how it was with one of five faces, for days that leave no words. And give a trip a name, or another first and last day,
+  because you decide when a holiday is over, at least in here. The app can't tell that Tuesday was a fever, but it
   listens. A few taps save it all as a backup next to your other files.
 
 The controls are made of glass that looks like Apple's, so your bad habits have never been this well presented. Light or

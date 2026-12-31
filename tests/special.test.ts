@@ -234,7 +234,7 @@ describe('places and weekends that are no star', () => {
   const at = (day: DayKey, place: string) => saves(...stay(day, place))
 
   it('calls a place by the city nearby, and says nothing of one that nobody can name', () => {
-    const near: NameNear = lat => (lat < 47.5 ? { text: 'near Graz', city: 'Graz' } : undefined)
+    const near: NameNear = lat => (lat < 47.5 ? { text: 'near Graz', city: 'Graz', cityAt: { lat, lon: 15.44 } } : undefined)
     const [graz, somewhere, last] = ['2026-03-07', '2026-03-10', '2026-03-12']
     const points = [...run('2026-01-05', 60, day => at(day, VIENNA)).flat(), ...at(graz, '47.0707 | 15.4395'), ...at(somewhere, '50.9000 | 10.1000'), ...at(last, VIENNA)]
     expect([graz, somewhere].map(day => only({ points }, day, 'New', near))).toEqual([['New in Traces: near Graz'], []])
@@ -264,11 +264,11 @@ describe('sleep, the car and the screen', () => {
 
   it('know the earliest morning, the latest evening and the longest night', () => {
     const early = told({ points: saves(...nights(40), ...night('2026-02-11', '22:20', '05:10')) })
-    expect(early).toEqual({ '2026-02-11': [`Earliest wake-up in 40 days | ${plain(formatClock(310))}`] })
+    expect(early).toEqual({ '2026-02-11': [`Earliest end of Sleep mode in 40 days | ${plain(formatClock(310))}`] })
     // Going to bed at half past one belongs to the evening before.
     const late = [`2026-02-11T01:30:00Z | ${said('sleep')}`, `2026-02-11T07:30:00Z | ${said('wake up')}`]
-    expect(told({ points: saves(...nights(40), ...late) })).toEqual({ '2026-02-10': [`Latest bedtime in 40 days | ${plain(formatClock(90))}`] })
-    expect(told({ points: saves(...nights(40), ...night('2026-02-11', '21:30', '07:15')) })).toEqual({ '2026-02-11': ['Longest night in 40 days | 9h 45m'] })
+    expect(told({ points: saves(...nights(40), ...late) })).toEqual({ '2026-02-10': [`Latest start of Sleep mode in 40 days | ${plain(formatClock(90))}`] })
+    expect(told({ points: saves(...nights(40), ...night('2026-02-11', '21:30', '07:15')) })).toEqual({ '2026-02-11': ['Longest time in Sleep mode in 40 days | 9h 45m'] })
   })
 
   it('take no nap for a night, and say nothing after a week without these words', () => {
@@ -281,13 +281,13 @@ describe('sleep, the car and the screen', () => {
 
   it('know a night by its hours, whatever sleep comes after it', () => {
     const sleep = (from: string, until: string) => [`2026-02-11T${from}:00Z | ${said('sleep')}`, `2026-02-11T${until}:00Z | ${said('wake up')}`]
-    const early = { '2026-02-11': [`Earliest wake-up in 40 days | ${plain(formatClock(310))}`] }
+    const early = { '2026-02-11': [`Earliest end of Sleep mode in 40 days | ${plain(formatClock(310))}`] }
     for (const nap of [sleep('10:00', '13:00'), sleep('13:00', '14:30')]) expect(told({ points: saves(...nights(40), ...night('2026-02-11', '22:20', '05:10'), ...nap) })).toEqual(early)
     // From five in the morning to three in the afternoon is no usual night, and no longest one.
     expect(told({ points: saves(...nights(40), ...sleep('05:00', '15:00')) })).toEqual({})
     // Whoever went back to sleep got up later, and nobody knows when. So that morning doesn't stand against the next one.
     const back = [`2026-02-11T05:00:00Z | ${said('wake up')}`, `2026-02-11T05:30:00Z | ${said('sleep')}`]
-    expect(told({ points: saves(...nights(40), ...back, ...night('2026-02-12', '22:20', '05:10')) })['2026-02-12']).toEqual([`Earliest wake-up in 41 days | ${plain(formatClock(310))}`])
+    expect(told({ points: saves(...nights(40), ...back, ...night('2026-02-12', '22:20', '05:10')) })['2026-02-12']).toEqual([`Earliest end of Sleep mode in 41 days | ${plain(formatClock(310))}`])
   })
 
   it('know the longest ride in the car, and no other connection', () => {

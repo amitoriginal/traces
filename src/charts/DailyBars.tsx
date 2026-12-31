@@ -7,6 +7,7 @@ import { addDays, formatDay } from '../data/dates'
 import type { DayKey } from '../data/types'
 import type { Bucket, BucketSize } from '../stats/daily'
 import { DayReadout } from '../ui/DayReadout'
+import { prefersStill } from '../ui/glide'
 import { useKept } from '../ui/kept'
 import type { TableData } from '../ui/parts'
 import { useTheme } from './theme'
@@ -91,7 +92,7 @@ export function DailyBars({ buckets, size, kind, format, axisFormat, axisStep, u
     const labelEvery = Math.max(1, Math.ceil(buckets.length / 4))
     // Follows the text size chosen on the phone.
     const fontSize = Math.round(0.72 * parseFloat(getComputedStyle(document.documentElement).fontSize))
-    const time = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 250
+    const time = prefersStill() ? 0 : 250
     return {
       animationDuration: time,
       animationDurationUpdate: time,

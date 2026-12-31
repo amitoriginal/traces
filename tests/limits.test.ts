@@ -40,7 +40,7 @@ describe('what is too little for a star', () => {
     }
     expect(night(['03:00', '12:30'], ['02:50', '11:00'])).toEqual([])
     expect(night(['22:00', '08:00'], ['22:50', '08:00'])).toEqual([])
-    expect(night(['22:00', '08:00'], ['23:10', '08:00'])).toEqual(['Latest bedtime'])
+    expect(night(['22:00', '08:00'], ['23:10', '08:00'])).toEqual(['Latest start of Sleep mode'])
     expect(night(['23:30', '05:00'], ['23:00', '05:30'])).toEqual([])
     // Two hours are a nap, even at night.
     expect(night(['22:00', '08:00'], ['03:00', '05:00'])).toEqual([])

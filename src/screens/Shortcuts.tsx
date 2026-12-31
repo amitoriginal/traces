@@ -60,7 +60,7 @@ const GUIDES: Guide[] = [
         <p>Add weather, battery or the song that is playing to the end of the same line. Start each with its name:</p>
         <pre> | weather <V>Weather Conditions › Temperature</V> <V>Weather Conditions › Condition</V> | battery <V>Battery Level</V> | song <V>Current Song › Title</V></pre>
         <p>The values come from <b>Get Current Weather</b>, <b>Get Battery Level</b> and <b>Get Current Song</b>, placed before the Text.</p>
-        <p>The Day tab can also show when you went to sleep, woke up or got into the car. Add this to the end of the line:</p>
+        <p>The Day tab can also show when Sleep mode went on and off, or when you got into the car. Add this to the end of the line:</p>
         <pre> | event <V>Shortcut Input</V></pre>
         <p>{RECEIVE}</p>
         <p>Let your other shortcuts and automations hand it a word: add a <b>Text</b> such as “sleep”, “wake up”, “Car connected” or “Car disconnected”, then <b>Run Shortcut</b>: Save places, with that Text as its input.</p>

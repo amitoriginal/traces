@@ -1,8 +1,8 @@
 # Where the project stands
 
-Last updated on 30 December 2026. Correct this file whenever something below changes.
+Last updated on 31 December 2026. Correct this file whenever something below changes.
 
-The app is called Traces and lives at https://amitoriginal.github.io/traces/, last published on 30 December 2026.
+The app is called Traces and lives at https://amitoriginal.github.io/traces/, last published on 31 December 2026.
 
 ## Seen on the iPhone
 
@@ -35,13 +35,15 @@ What would hurt most if it didn't work stands at the top.
 9. **Skipping the files that haven't changed** in a large folder. That needs Safari to give the moment of their last change. Without
    it, every file is read.
 10. **The diary with the real folder:** a trip's page and changing its days, moments, the stars, On this day, the years next to each
-    other, a year or a month on the Map with its short and full lists, naming places one after the other. The words in the real places files haven't been seen, so some may show up that nobody planned.
+    other, a year or a month on the Map with its short and full lists, and its recap: whether the squares fall smoothly, and whether a card goes
+    through the share menu to Photos or a friend. Also naming places one after the other. The words in the real places files haven't been
+    seen, so some may show up that nobody planned.
 11. **The taller maps,** and scrolling on the Map tab, where a finger on the map moves the map. In Edge, a swipe that starts at the title, the
     box, the edge of the card or the tabs scrolls the page. A place there closes with another tap on its circle or with one beside it, and a
     double tap beside it only zooms in.
-12. **A tap on a number on the map of a day or a trip,** which opens its place, and the page for a name behind its pencil: whether the keyboard
-    comes up by itself, whether Save stays in sight above it, and whether Back leads to the same spot. Also a tap on a name in use, and
-    Separate for two places that share a name by mistake.
+12. **A tap on a number on the map of a day or a trip,** which opens its place, and from there **Last here**, **See all days here** and the way back. Also the page
+    for a name behind its pencil: whether the keyboard comes up by itself, whether Save stays in sight above it, and whether Back leads to the
+    same spot. Then a tap on a name in use, and Separate for two places that share a name by mistake.
 13. **The mood of a day:** the blank face, the five faces, a tap beside them that closes them, and opening today before its files are loaded.
 14. **Adding a place:** it worked there on 30 December 2026, before the row got its one pencil and the card its plus. Still to see are those two,
     the pin with the map moving under it, and the two fields for the times, which are the iPhone's own.
@@ -96,11 +98,9 @@ How to make each one is in [shortcuts.md](shortcuts.md), and what went wrong on 
 5. Build **Show photos**, then tap the number of photos on a day and on a trip.
 6. Make the two automations for the car, one for Connected and one for Disconnected ([shortcuts.md](shortcuts.md), under Save places).
    Then look at a day with the car, `sleep` or `wake up` on the Day tab, and see whether every word there makes sense. From
-   February 2027 on, read the first stars about sleep, the car and screen time, which need a month or two of saves.
+   February 2027 on, read the first stars about Sleep mode, the car and screen time, which need a month or two of saves.
 7. Take newer libraries once their releases are a week old: TypeScript 7.1 from 25 December, Oxlint 1.99 and MapLibre 6.23
    from 28 December, and Vite 8.4.6 from 31 December 2026. In a copy, every check passed with them.
-8. A tap that is missing on Day, noted by the owner on 29 December 2026: a place that is open on Day or on a trip gets **See all days
-   here**, as on the Map (`OpenStop.tsx`).
 
 ## Ideas for later, best first
 
@@ -109,21 +109,19 @@ into web apps, apps that log a life by themselves, and travel and diary apps.
 
 **Looking back:**
 
-- **Last here:** when and how often before, below each stop of a day.
-- **Share a trip or a year as a picture,** without home, exact places and notes.
+- **A trip as a recap card,** as a year and a month have since 31 December 2026.
 
 **Easier to use:**
 
 - **The descriptions for Siri in the app,** each with a button that copies it. All shortcuts that work were built from them, and they are
   needed on the phone.
-- **Offer to undo** after a note or a name was taken away, and after **Needs no name**.
 - **Loaded files by kind,** such as "Screen time: 365 files, up to 21 Dec", with the single files behind it.
 
 **More to find out:**
 
-- **Sleep over the weeks:** when the person goes to sleep and gets up, from the words `sleep` and `wake up`, which the Day
-  tab already shows for single days. Where a word is missing, hour-by-hour screen time could tell when the phone went
-  quiet. Timing only, never sleep quality.
+- **Sleep mode over the weeks:** when it goes on and off, from the words `sleep` and `wake up`, which the Day tab already shows
+  for single days. Where a word is missing, hour-by-hour screen time could tell when the phone went quiet. It isn't the time
+  of sleeping, and must not be called so.
 - **How I walk:** walking speed and step length over months. Needs two more measures in the steps shortcut.
 - **Mood next to steps, places or screen time,** once there are a few months of moods. Never as a cause.
 - **In the car:** how many rides and hours a month or a year had, on the Map and in Trends. And where the car was left, which is the
@@ -139,6 +137,7 @@ into web apps, apps that log a life by themselves, and travel and diary apps.
 
 **Turned down by the owner** on 23 December 2026: anything about the weather, which everyone can look up, and about the
 calendar, which they hardly use. The app still shows both for anyone whose files have them.
+On 31 December 2026 also a way to undo, after a note or a name was taken away.
 
 **Better not:** streaks and daily reminders, texts written by AI, words that cheer or judge, and maps that need the position
 all day. Research and reviews of other apps speak against each of them.

@@ -6,7 +6,7 @@ import { makeSample } from '../src/data/sample'
 import type { Dataset } from '../src/data/types'
 import { buildModel } from '../src/model'
 import { lastSeen, tellDay } from '../src/stats/day'
-import { daysAt, eventsFound, findDays, tellTrip, tripTitle } from '../src/stats/diary'
+import { daysAt, eventsFound, findDays, lastHere, tellTrip, tripTitle } from '../src/stats/diary'
 import { mapBubbles } from '../src/stats/mapData'
 import { listed } from '../src/ui/format'
 import { plain } from './madeUp'
@@ -155,13 +155,13 @@ describe('moments from other shortcuts', () => {
 
   it('tell when someone went to sleep and woke up, over midnight', () => {
     const lines = ['02 23:10 sleep', '03 07:00 wake up', '03 23:30 Sleep']
-    expect(told('02', ...lines)).toEqual({ sleeps: [[1390, 1440]], moments: [[1390, 'Went to sleep', undefined, undefined]] })
-    expect(told('03', ...lines)).toEqual({ sleeps: [[0, 420]], moments: [[420, 'Woke up', undefined, '7h 50m after going to sleep'], [1410, 'Went to sleep', undefined, undefined]] })
+    expect(told('02', ...lines)).toEqual({ sleeps: [[1390, 1440]], moments: [[1390, 'Sleep mode on', undefined, undefined]] })
+    expect(told('03', ...lines)).toEqual({ sleeps: [[0, 420]], moments: [[420, 'Sleep mode off', undefined, 'On for 7h 50m'], [1410, 'Sleep mode on', undefined, undefined]] })
   })
 
   it('claim no sleep when one of its ends was not saved', () => {
     expect(told('03', '03 07:00 wake up').sleeps).toEqual([])
-    expect(told('03', '02 13:00 sleep', '03 07:00 wake up')).toEqual({ sleeps: [], moments: [[420, 'Woke up', undefined, undefined]] })
+    expect(told('03', '02 13:00 sleep', '03 07:00 wake up')).toEqual({ sleeps: [], moments: [[420, 'Sleep mode off', undefined, undefined]] })
     expect(told('02', '02 23:10 sleep').sleeps).toEqual([])
   })
 
@@ -237,5 +237,19 @@ describe('a search', () => {
     }
     expect(await read('en-GB')).toEqual(['2026-09-05'])
     expect(await read('en-US')).toEqual(['2026-05-09'])
+  })
+})
+
+describe('when someone was last at a place', () => {
+  const days = new Set(['2026-03-10', '2026-01-04', '2026-03-09', '2026-05-01'])
+
+  it('is the newest day before that one', () => {
+    expect(lastHere(days, '2026-05-01')).toEqual({ last: '2026-03-10', ago: 52 })
+    expect(lastHere(days, '2026-03-09')).toEqual({ last: '2026-01-04', ago: 64 })
+  })
+
+  it('says nothing about the first time, and nothing when that was the day right before', () => {
+    expect(lastHere(days, '2026-01-04')).toBeUndefined()
+    expect(lastHere(days, '2026-03-10')).toBeUndefined()
   })
 })

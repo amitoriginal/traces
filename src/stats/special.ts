@@ -2,12 +2,12 @@ import { addDays, DAY_MINUTES, dayNumber, daysBetween, daysFrom, formatClock, fo
 import { distanceKm, isSave } from '../data/parse'
 import type { DayKey } from '../data/types'
 import type { Model } from '../model'
-import { formatCount, formatDuration, formatSpan, listed } from '../ui/format'
+import { formatCount, formatDuration, formatEarlier, formatSpan, listed } from '../ui/format'
 import { shortName } from './areas'
 import { startOf, type Save } from './cities'
 import { median, PHOTO_GAP } from './daily'
 import type { DiaryDay } from './diary'
-import { momentsOf, type Night } from './moments'
+import { momentsOf, SLEEP_MODE, type Night } from './moments'
 import { lengthOf, type Trip } from './trips'
 
 /**
@@ -79,10 +79,9 @@ export function lastLike(values: Value[], gap: number): LastLike[] {
   })
 }
 
-const dateOf = (since: DayKey, day: DayKey) => formatDay(since, { day: 'numeric', month: 'short', ...(since.slice(0, 4) === day.slice(0, 4) ? {} : { year: 'numeric' }) })
 /** Rounded down, so it never says more than is known. */
 const spanOf = (days: number) => (days < 92 ? `${days} days` : days < 731 ? `${Math.floor(days / 30.44)} months` : `${Math.floor(days / 365.25)} years`)
-const sinceWhen = ({ since, days, day }: LastLike) => (since ? `since ${dateOf(since, day)}` : `in ${spanOf(days)}`)
+const sinceWhen = ({ since, days, day }: LastLike) => (since ? `since ${formatEarlier(since, day)}` : `in ${spanOf(days)}`)
 const isLongAgo = ({ never, days }: LastLike) => days >= (never ? LEAST_KNOWN : LEAST_SINCE)
 
 /** Who walks more than this has been out, even if every save of the day was made at home. */
@@ -237,7 +236,7 @@ export function specialsOf(model: Source, lines: Line[], savesOn: Map<DayKey, Sa
     }
     const again = (name: string, last: DayKey) => {
       const what = `${name.charAt(0).toUpperCase()}${name.slice(1)} again`
-      add(l.day, { kind: 'again', days: daysBetween(last, l.day), what, title: `${what}, last on ${dateOf(last, l.day)}` })
+      add(l.day, { kind: 'again', days: daysBetween(last, l.day), what, title: `${what}, last on ${formatEarlier(last, l.day)}` })
     }
     const fresh = new Set<string>()
     for (const area of l.areas) {
@@ -269,7 +268,7 @@ export function specialsOf(model: Source, lines: Line[], savesOn: Map<DayKey, Sa
       if (!spot.named || spot.kind === 'home' || spot.kind === 'work') continue
       if (!ROUND.includes(count + 1) || span < Math.max(LEAST_KNOWN, (count + 1) * 2)) continue
       const what = `${formatCount(count + 1)}th day at ${spot.name}`
-      add(l.day, { kind: 'count', days: span, what, title: `${what} since ${dateOf(first, l.day)}` })
+      add(l.day, { kind: 'count', days: span, what, title: `${what} since ${formatEarlier(first, l.day)}` })
     }
     // From now on someone was there, also with a single save on the way or with nothing but a photo.
     for (const p of points) {
@@ -343,8 +342,8 @@ export function specialsOf(model: Source, lines: Line[], savesOn: Map<DayKey, Sa
     const night = nightOf(told.nights)
     if (night) nights.push({ day, ...night })
     for (const { title, minute } of told.moments) {
-      if (title === 'Woke up' && minute <= LATEST_UP) mornings.set(day, minute)
-      if (title !== 'Went to sleep') continue
+      if (title === SLEEP_MODE.off && minute <= LATEST_UP) mornings.set(day, minute)
+      if (title !== SLEEP_MODE.on) continue
       // Whoever went to sleep once more got up again later, and nobody knows when.
       if (minute <= LATEST_UP) mornings.delete(day)
       if (minute > LATEST_BED && minute < EVENING) continue
@@ -362,9 +361,9 @@ export function specialsOf(model: Source, lines: Line[], savesOn: Map<DayKey, Sa
   }
   const [clearUp, clearBed] = [new Set(nights.map(n => n.day)), new Set(nights.map(n => addDays(n.day, -1)))]
   const inOrder = (found: Map<DayKey, number>, sign: 1 | -1) => [...found].sort(([a], [b]) => a.localeCompare(b)).map(([day, minute]) => ({ day, value: sign * minute }))
-  record('early', inOrder(mornings, -1), GAP.words, (v, day) => (clearUp.has(day) && -v >= 120 && -v <= 600 ? ['Earliest wake-up', formatClock(-v)] : undefined))
-  record('late', inOrder(evenings, 1), GAP.words, (v, day) => (clearBed.has(day) && v >= 1380 ? ['Latest bedtime', formatClock(v % DAY_MINUTES)] : undefined))
-  record('night', nights.map(n => ({ day: n.day, value: n.slept })), GAP.words, v => (v >= 420 ? ['Longest night', formatSpan(v)] : undefined))
+  record('early', inOrder(mornings, -1), GAP.words, (v, day) => (clearUp.has(day) && -v >= 120 && -v <= 600 ? ['Earliest end of Sleep mode', formatClock(-v)] : undefined))
+  record('late', inOrder(evenings, 1), GAP.words, (v, day) => (clearBed.has(day) && v >= 1380 ? ['Latest start of Sleep mode', formatClock(v % DAY_MINUTES)] : undefined))
+  record('night', nights.map(n => ({ day: n.day, value: n.slept })), GAP.words, v => (v >= 420 ? ['Longest time in Sleep mode', formatSpan(v)] : undefined))
   record('ride', rides, GAP.rides, v => (v >= 30 ? ['Longest car ride', formatSpan(v)] : undefined))
 
   // Only less screen time is worth a word. More would sound like blame.

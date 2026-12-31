@@ -27,7 +27,7 @@ describe('the name of a city nearby', () => {
   })
 
   it('comes with its distance when it is not near, and not at all from far away', () => {
-    expect(small(46.6, 15.02)).toEqual({ text: '60 km from Farm', city: 'Farm' })
+    expect(small(46.6, 15.02)).toEqual({ text: '60 km from Farm', city: 'Farm', cityAt: { lat: 46.02, lon: 15.02 } })
     expect(small(40, 15)).toBeUndefined()
   })
 

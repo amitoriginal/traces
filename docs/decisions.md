@@ -557,7 +557,7 @@ The owner asked on 29 December 2026 for a mood next to the note, with five level
 
 Any past day could be opened from the start, but only by its date and one at a time. The owner asked on 23 December 2026
 what would make that a better diary, and chose all five ideas: every day in a list, all days at a place, a page for each
-trip, moments such as sleep on the timeline, and the way to a day's photos.
+trip, moments such as Sleep mode on the timeline, and the way to a day's photos.
 
 - **A tab of its own.** The list is another way to choose a day, but it is long, and it has to stay where someone left it.
   With it there are five tabs, as many as Apple's own tab bar shows on an iPhone before it hides some under More.
@@ -605,8 +605,8 @@ much. What lies longest ago says most. Swarm told its users such things after ea
   `sleep` aren't there every day, so for them only a longer silence counts as a gap (`GAP`). A trip has a length only when
   the days right before and after it are known.
 - **What is half known counts as missing, or against a star.** A day that may have been spent at home and a trip that may
-  have been longer end the search. A wake-up without the evening before brings no star of its own, but the next early
-  morning isn't called the earliest any more. In made-up lives with a skipped save now and then, one star in forty was
+  have been longer end the search. An end of Sleep mode without its start brings no star of its own, but the next early
+  one isn't called the earliest any more. In made-up lives with a skipped save now and then, one star in forty was
   untrue before that.
 - **"New in Traces" and not "for the first time",** because the app doesn't know what came before its data. The one day
   that nothing has beaten has the most "in Traces" too, but not while photos tell of a longer trip or a farther place.
@@ -750,9 +750,13 @@ place where the day began. Days at a place without any screen time count too, or
 Save places writes down any word that another shortcut hands it, such as `sleep`, `wake up` or `Car connected`. Since
 23 December 2026 the Day tab shows them (`src/stats/moments.ts`). Two words that belong together make a time: a night, or
 a ride. If one of the two is missing, the app shows the other alone and claims no time. Two that lie too far apart belong
-to different nights or rides, so a sleep ends after 16 hours at most and a ride after 6. The hours are those that really
-passed, also over a flight or a clock change. A night says "after going to sleep" and not "of sleep", because the phone
-only knows when it was told so.
+to different nights or rides, so a night ends after 16 hours at most and a ride after 6. The hours are those that really
+passed, also over a flight or a clock change.
+
+**The app says Sleep mode, and never sleep.** `sleep` first showed as "Went to sleep" and `wake up` as "Woke up". But Sleep
+mode says nothing about when someone fell asleep or woke up, so on 31 December 2026 the owner asked for words that don't
+claim more. So the timeline says "Sleep mode on" and "Sleep mode off", with how long it was on, and the stars are about its
+earliest end, its latest start and its longest time. The words that the shortcuts write stay the same, so no automation has to change.
 
 ## The story of a day stays short
 
@@ -792,11 +796,54 @@ two boxes left a third of the screen for the map itself. The owner asked for big
 - **A title of two rows makes the map lower,** by as much as it moves down. With larger text and an **Update** button, the box stood
   behind the tabs.
 
+## A year or a month as cards to share
+
+On 31 December 2026 the owner wanted their year as a picture, and each month too. The first version was one plain picture with a map, numbers
+and trips. They asked for the logo on it, and for something as playful as the recaps of other apps. Spotify, Strava and Flighty all
+show a few cards with one thought each, in strong colors, made for a story in a messenger. The owner chose the cards from a sketch and
+asked for more humor in the text. **2026 recap** is the last row of a year on the Map, and of a month as well. It opens a page with the
+cards next to each other and one button, **Share**, for the one in the middle (`src/screens/CardsPage.tsx`).
+
+- **Everything is built out of squares,** because a square is a day in the logo. They fall into place when a card is first looked at. The colors
+  are those of the logo and a few that go with them, the same in light and dark mode.
+- **A year has up to six cards:** the year written with exactly as many squares as it has days, with those away in gold; a map with the towns of
+  its trips; the distance in marathons; the floors in mountains; the day with the most steps; and an animal. **A month** is a page of a calendar
+  with stickers for the start of a trip, the most steps and the most photos, and the map if there was a trip. A card with nothing to say is missing.
+- **They are meant for others, so they hold less than the app.** Home, work and their cities, single places, notes, moods and screen time are never
+  on them. The squares on the map are the towns where days away were spent, rounded to about eleven kilometers. `cardsOf` in `src/stats/cards.ts`
+  works out all that stands on them, and a test looks through that for anything private.
+- **A nearby city can give home away.** A place in the country has no name of its own and is called "40 km from Vienna". Whoever lives in
+  Vienna would have it on their card. So a nearby city is only named when it lies more than 30 km from every city of everyday life in that time. Its
+  position decides, because the list of cities can write the name in another way than the files. The place keeps its square, without a name.
+- **A city with a place marked as Home or Work is no escape.** Someone who goes there now and then is on a trip for the app, because their files
+  can't tell more. On a card it would show others where they live or work, so its days are not gold and not counted. A trip that also went
+  somewhere else stays, and so does one with a name of its own, because someone chose to call it a trip.
+- **Names of trips and areas are on them,** because someone chose them, and the page says so. A trip for which there is no name to show is called
+  "A trip".
+- **The jokes are true.** "Then recaptured" needs a trip that is over, "not caught yet" a last save away from home, and "The rest had Wi-Fi" a
+  rest. Each line follows from the numbers of its card, and none is about other people or compares someone with them, as
+  "top 5%" would. Most cards have two to four. My year has 15 and the house cat 11, because the owner asked for more of those on
+  31 December 2026, and chose the ones for that year. The year or the month decides which one, so a recap reads the same every time.
+  Nowhere else in the app are there jokes.
+- **The animal** says whether someone was away often (at least one day in 14) and walked much (7,500 steps a day): both is a mountain goat, only
+  away a migratory bird, only walking a street dog, and neither a house cat. It needs 30 days with steps and 30 with places.
+- **The mountains** count a floor as three meters, as an iPhone does, and take the highest one that was reached: Everest, Mont Blanc, Mount Fuji or
+  Vesuvius. Below that there is no card.
+- **Digits are not all equally large,** so they lose as many corners as they have squares too many (`yearCells` in `src/ui/cardArt.ts`). In a year with
+  slim digits, such as 2027, the last days make a line below it.
+- **The map shows at least 36 degrees from left to right,** so there is a coast on it. It comes from the outlines in the app and not from the
+  street map, so it works without internet, and nobody is asked for a map.
+- **It shows land and sea, and no borders.** Natural Earth draws borders as they are held, which differs from the official maps of some countries.
+  That is one thing in an app of one's own, and another on a card that goes to others.
+- **They are made before anyone taps,** because Safari opens the share menu only right after a tap. What is shared is a still picture of 1080 × 1920
+  pixels, as large as a story in Instagram or WhatsApp.
+- **Nothing falls with Reduce Motion.** The words on the cards are read out as the text of each picture.
+
 ## A number on the map opens its place
 
 The map of a day and of a trip numbers its places. The numbers looked like buttons, and a tap did nothing. The owner
 expected the name there, and a way to change it, as with the circles on the Map (25 December 2026). Now the place stands
-right below the map: its name and kind, when someone was there, and the button to name it (`src/ui/OpenStop.tsx`).
+right below the map: its name and kind, when someone was there, also before, the button to name it, and the way to all days there (`src/ui/OpenStop.tsx`).
 
 - **Below the map and not in a bubble on it,** the same as on the Map. Apple advises against
   [popovers](https://developer.apple.com/design/human-interface-guidelines/popovers) on narrow screens, and on an iPhone its detailed
@@ -805,6 +852,14 @@ right below the map: its name and kind, when someone was there, and the button t
 - **The slider stays where it is.** Someone can be at a place several times a day, so a tap on it picks no moment.
 - **A number with "+2" still zooms in first,** because nobody can know which of the three places is meant.
 - **Choosing something else in the list closes it.** The map goes there, and what stands below must not be about another place.
+- **See all days here** leads on to the list in the diary, the same one as from the Map. The owner noted on 29 December 2026 that this way was
+  missing, and it was built on 31 December. It counts all time, also on a trip. For a place with a single day the row is missing, because that day
+  is already open.
+- **Last here** says when someone was at the place before, as in "Last here 4 days before, on 4 Dec". The owner chose it on 31 December 2026. It
+  is missing when that was the day right before, as at home nearly every day, and for the first time. It counts from the open day and not from today.
+- **It is a row with an arrow and not a button.** A second capsule right below **Name this place** looked crowded, and the owner had found
+  too many buttons in one spot before. Rows with an arrow already open trips and years. Its words are as small as the line above them, which the
+  owner asked for, and the row is still 44 px high for a finger. On the Map it is a wide button, where nothing else stands below the name.
 
 ## A place that no shortcut saved is added by hand
 

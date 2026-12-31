@@ -15,6 +15,53 @@ test('the folder takes the place of the made-up person, and a second time only n
   await expect(app.notice).toContainText(`Nothing new. ${files} files had not changed since the last load.`)
 })
 
+test('a recap that is open while files load never mixes old cards with new ones', async ({ app, page }, info) => {
+  await app.open()
+  // Reading waits until the recap is open.
+  await page.evaluate(() => {
+    const read = File.prototype.text
+    let isAllowed = Promise.resolve()
+    File.prototype.text = async function () {
+      await isAllowed
+      return read.call(this)
+    }
+    addEventListener('hold', () => { isAllowed = new Promise(go => { addEventListener('read', () => go(), { once: true }) }) })
+  })
+  const pictures = page.locator('.deck').getByRole('img')
+  const loadWithRecap = async (folder: string, count: number) => {
+    await page.evaluate(() => dispatchEvent(new Event('hold')))
+    await app.tab('Data')
+    const picker = page.waitForEvent('filechooser')
+    await app.button('Load Traces folder').tap()
+    await (await picker).setFiles(folder)
+    await app.tab('Map')
+    await page.getByLabel('Period').selectOption('2026')
+    await app.row('2026 recap').tap()
+    await expect(pictures).toHaveCount(count)
+    await page.locator('.deck li').last().evaluate(card => card.scrollIntoView({ block: 'nearest', inline: 'center' }))
+    await expect(page.locator('.deck-dots i').last()).toHaveClass('on')
+    await page.evaluate(() => dispatchEvent(new Event('read')))
+  }
+  // The made-up person has one card more. Their pages close once own files are here.
+  await loadWithRecap(FOLDER, 6)
+  await expect(app.title).toHaveText('Map', { timeout: 30_000 })
+  await expect(app.row('2026 recap')).toBeVisible()
+  const folder = info.outputPath('Traces')
+  cpSync(FOLDER, folder, { recursive: true })
+  for (const name of ['places-2026-11.txt', 'places-2026-12.txt']) {
+    writeFileSync(join(folder, name), readFileSync(join(folder, name), 'utf8').replace(/ \| 5\d\.\d+ \| \d+\.\d+ \| (?!Amsterdam)[^|\r\n]+/g, ' | 52.3702 | 4.8952 | Amsterdam'))
+  }
+  const photos = join(folder, 'photos-2026-12-16.txt')
+  writeFileSync(photos, readFileSync(photos, 'utf8').replace(/ \| 48\.\d+ \| 16\.\d+/g, ' | 52.3702 | 4.8952'))
+  // Own pages stay open. Without its trips, the same year has one card less.
+  await loadWithRecap(folder, 5)
+  await expect(pictures.first()).toHaveAccessibleName(/^Card 1 of 4\. My year so far\. 350 days so far\. Some assembly still required\.$/, { timeout: 30_000 })
+  await expect(app.title).toHaveText('Recap')
+  await expect(pictures).toHaveCount(4)
+  await expect(page.locator('.deck-dots i').first()).toHaveClass('on')
+  await expect(app.button('Share')).toBeVisible()
+})
+
 test('a file that can’t be read is named, and the others still count', async ({ app, page }, info) => {
   const folder = info.outputPath('Traces')
   cpSync(FOLDER, folder, { recursive: true })

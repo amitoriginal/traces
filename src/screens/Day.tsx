@@ -5,7 +5,7 @@ import { kindBeside } from '../data/entries'
 import type { AddedPlace, DayKey } from '../data/types'
 import type { Model } from '../model'
 import { lastSeen, tellDay, type DayStory, type Entry, type EntryKind } from '../stats/day'
-import { tripTitle } from '../stats/diary'
+import { tripTitle, type PlaceRef } from '../stats/diary'
 import type { Special } from '../stats/special'
 import { Calendar } from '../ui/Calendar'
 import { Star } from '../ui/DayRow'
@@ -29,11 +29,11 @@ const PLAY_STEP = 10
 const MOST_SPECIAL = 3
 const percent = (minutes: number) => `${(minutes / DAY_MINUTES) * 100}%`
 
-/** The whole day at a glance: one row each for sleep, places, meetings and screen time. */
+/** The whole day at a glance: one row each for Sleep mode, places, meetings and screen time. */
 function Lanes({ story, minute }: { story: DayStory; minute: number }) {
   const busiest = Math.max(...(story.hourly ?? []), 1)
   const lanes = [
-    { name: 'Sleep', shown: story.sleeps.length > 0, parts: story.sleeps.map((s, i) => <i key={i} style={{ left: percent(s.from), width: percent(s.to - s.from), background: KIND_COLORS.moment }} />) },
+    { name: 'Sleep mode', shown: story.sleeps.length > 0, parts: story.sleeps.map((s, i) => <i key={i} style={{ left: percent(s.from), width: percent(s.to - s.from), background: KIND_COLORS.moment }} />) },
     { name: 'Places', shown: story.stops.length > 0, parts: story.stops.map((s, i) => <i key={i} style={{ left: percent(s.from), width: percent(s.to - s.from), background: KIND_COLORS.stop }} />) },
     { name: 'Calendar', shown: story.events.length > 0, parts: story.events.map((e, i) => <i key={i} style={{ left: percent(e.from), width: percent(e.to - e.from), background: KIND_COLORS.event }} />) },
     { name: 'Screen', shown: Boolean(story.hourly), parts: story.hourly?.map((s, h) => s > 0 && <i key={h} className="hour" style={{ left: percent(h * 60), width: `calc(${percent(60)} - 1px)`, height: `${(s / busiest) * 100}%`, background: KIND_COLORS.screen }} />) },
@@ -140,7 +140,7 @@ function Row({ entry, later, onChoose, onName, canName, onChange }: {
   )
 }
 
-export function Day({ model, day, today, onDay, onOpen, onTrip, onName, onAdd, notes }: {
+export function Day({ model, day, today, onDay, onOpen, onTrip, onPlace, onName, onAdd, notes }: {
   model: Model
   day: DayKey
   /** Given when the newest day is shown, as when the app opens, or today itself. Then the memories are those of today. */
@@ -149,6 +149,8 @@ export function Day({ model, day, today, onDay, onOpen, onTrip, onName, onAdd, n
   /** Opens another day on top of this one, from which someone can come back. */
   onOpen: (day: DayKey) => void
   onTrip: (day: DayKey) => void
+  /** Opens all days at a place. */
+  onPlace: (place: PlaceRef) => void
   onName: (toName: ToName) => void
   /** Adds a place that no shortcut has saved, or changes one that was added. */
   onAdd: (changed?: AddedPlace) => void
@@ -207,7 +209,7 @@ export function Day({ model, day, today, onDay, onOpen, onTrip, onName, onAdd, n
     <>
       <Stage map={map || undefined} top={dates}>
         {!map && <p className="small">{sayNoMap}</p>}
-        <OpenStop open={open} say={formatTimes} onName={data.isSample ? undefined : spot => onName({ what: 'place', of: spot })} />
+        <OpenStop {...{ model, open, onPlace }} first={story.day} say={formatTimes} onName={data.isSample ? undefined : spot => onName({ what: 'place', of: spot })} />
         {story.entries.length > 0 && <Replay replay={replay} beginning={story.entries[0]!.minute - 30} what="day" say={formatClock} />}
         {hasAnything && <Lanes story={story} minute={minute} />}
         {minute < DAY_MINUTES && <p className="card-note">{lastSeen(story, minute, formatClock)}</p>}

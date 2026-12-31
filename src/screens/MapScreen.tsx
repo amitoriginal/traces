@@ -4,11 +4,11 @@ import { kindBeside } from '../data/entries'
 import type { DayKey } from '../data/types'
 import type { Model } from '../model'
 import { isCalendar, type Range } from '../stats/daily'
-import { daysAt, placeNow, soFar, yearsOf, type PlaceRef } from '../stats/diary'
+import { daysAt, placeNow, yearsOf, type PlaceRef } from '../stats/diary'
 import { inSight, LAYERS, mapBubbles, MOST_CIRCLES, type Bubble, type Layer, type MapWindow } from '../stats/mapData'
 import type { Trip } from '../stats/trips'
-import { sayKnown, sayPlaced, tellPeriod, type PeriodStory } from '../stats/year'
-import { counted, factsOf, formatCount, formatKm } from '../ui/format'
+import { numbersOf, sayKnown, sayPlaced, tellPeriod, type PeriodStory } from '../stats/year'
+import { counted, formatCount } from '../ui/format'
 import { glideTo } from '../ui/glide'
 import { useKept } from '../ui/kept'
 import { LensRow } from '../ui/LensRow'
@@ -18,6 +18,7 @@ import { Card, Facts, Head, MonthPicker, RangePicker, TAB_NAMES } from '../ui/pa
 import type { MapView } from '../ui/place'
 import { PlaceRows } from '../ui/PlaceRows'
 import { Stage } from '../ui/Stage'
+import { CardsPage } from './CardsPage'
 import type { ToName } from './NamePage'
 import { UnnamedCard } from './NamePlaces'
 import { Recap, RecapList } from './Recap'
@@ -30,15 +31,6 @@ const ABOUT: Record<Layer, { name: string; title: string; color: string; note: s
   screen: { name: 'Screen', title: 'Where you use your phone', color: 'var(--screen)', note: 'The average for days you were there.', empty: 'No screen time with places in this period. For single places, save screen time hour by hour.' },
   photos: { name: 'Photos', title: 'Where you took photos', color: 'var(--photos)', note: 'Photos that have a location.', empty: 'No photo locations in this period.' },
 }
-
-/** What a year or a month adds up to. */
-const numbersOf = ({ steps, km, photos, away }: PeriodStory) => factsOf([
-  steps && [formatCount(steps.value), soFar('steps', steps)],
-  // Said once, because both are saved together.
-  km && [formatKm(km.value), steps ? 'on foot' : soFar('on foot', km)],
-  photos > 0 && [formatCount(photos), photos === 1 ? 'photo' : 'photos'],
-  away > 0 && [formatCount(away), away === 1 ? 'day away' : 'days away'],
-])
 
 const fullDay = (day: DayKey) => formatDay(day, { day: 'numeric', month: 'short', year: 'numeric' })
 
@@ -60,13 +52,14 @@ interface MapProps {
   notes?: ReactNode
 }
 
-/** All places on a map. A year or a month also has its numbers, trips and highlights, and pages with all of them. */
+/** All places on a map. A year or a month also has its numbers, trips and highlights, pages with all of them, and cards to share. */
 export function MapScreen(props: MapProps) {
   const { model, view, today, onOpen, onBack, onDay, onTrip } = props
   const { range } = model
   const story = useMemo(() => (isCalendar(range) ? tellPeriod(model, range, model.diary(), today) : undefined), [model, range, today])
   if (!view.list || !story || !isCalendar(range)) return <PlacesMap {...props} story={story} />
   const { layer, list, seen } = view
+  if (list === 'cards') return <CardsPage {...{ model, range, story, today, onBack }} />
   const places = inSight(mapBubbles(model, layer, seen?.close ?? false), seen)
   return <RecapList {...{ list, model, range, story, places, today, onDay, onTrip, onBack }} {...ABOUT[layer]} onChoose={({ id, kind }) => onOpen({ layer, opened: range, pick: { id, kind } })} />
 }

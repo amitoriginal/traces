@@ -1003,8 +1003,9 @@ button[aria-disabled='true'] {
   font-size: 1.25rem;
 }
 
-/* These words stand on the soft color of the page itself. */
+/* These words stand on the soft color of the page itself, where the usual gray is too pale. */
 .about p,
+.on-page,
 .map-message {
   color: var(--ink-2-on-glass);
 }
@@ -2513,7 +2514,7 @@ html:not(.native-switch) .switch input:checked::after {
 
 .lane {
   display: grid;
-  grid-template-columns: 3.2rem 1fr;
+  grid-template-columns: 4.2rem 1fr;
   gap: 4px;
   align-items: center;
 }
@@ -3001,6 +3002,7 @@ p:focus {
 }
 
 .trip-days > .plain-row svg,
+.trip-title > .plain-row svg,
 .list .plain-row.split > svg {
   flex: none;
   align-self: center;
@@ -3024,6 +3026,67 @@ p:focus {
 /* On a trip, the place of a number stands below the name of the trip. */
 .trip-title + .trip-title {
   margin-top: 12px;
+}
+
+/* A row of its own below the name and its button, in words as small as the line above it. The gap is part of what a finger can tap. */
+.trip-title > .plain-row {
+  flex: 1 0 100%;
+  margin-top: -12px;
+  padding-block: 8px;
+  font-size: 0.8rem;
+}
+
+/* The cards of a year or a month, next to each other. The whole card fits on the screen, with a bit of the next one beside it. */
+.deck {
+  --wide: max(min(65cqi, 15rem), min(87cqi, calc((100svh - 19rem) * 9 / 16)));
+  position: relative;
+  display: flex;
+  gap: 12px;
+  margin: 4px -16px 0;
+  /* A percentage counts from the page inside its edges, over which the row reaches on both sides. */
+  padding: 0 calc((100% + 32px - var(--wide)) / 2);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.deck > li {
+  position: relative;
+  flex: none;
+  width: var(--wide);
+  aspect-ratio: 9 / 16;
+  border-radius: 20px;
+  overflow: hidden;
+  scroll-snap-align: center;
+}
+
+/* A finger held on a card opens the iPhone's own menu for pictures. While its squares fall, a canvas covers it. */
+.deck img,
+.deck canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.deck-dots {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.deck-dots i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ink-2-on-glass);
+  opacity: 0.35;
+}
+
+.deck-dots .on {
+  opacity: 1;
 }
 
 .trip-title > :first-child {
