@@ -123,10 +123,12 @@ function makeApp(page: Page, website: Website) {
       await page.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name, exact: true }).tap()
       await expect(title).toHaveText(shows)
     },
+    /** The rows lie at the same spot once they are scrolled there, so a quick tap on the next one would count as a double tap. */
     dataPage: async (name: DataPageName) => {
       await app.tab('Data')
       await app.row(name).tap()
       await expect(title).toHaveText(name)
+      await page.waitForTimeout(400)
     },
     load: async (folder = FOLDER) => {
       await app.tab('Data')

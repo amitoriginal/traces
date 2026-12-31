@@ -1,4 +1,4 @@
-import { cpSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdirSync, readdirSync, readFileSync, utimesSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, FOLDER, test } from './app'
 
@@ -129,6 +129,9 @@ test('loaded files stand by kind, with the day they go up to, and a tap unfolds 
   cpSync(FOLDER, folder, { recursive: true })
   // The clock of the camera was wrong for the second one.
   writeFileSync(join(folder, 'photos-2026-12-17.txt'), ['2026-12-14', '2031-01-01'].map(day => `${day}T12:00:00 | 52.36800 | 4.90421`).join('\n'))
+  // When a copy counts as changed depends on the computer, so each gets a time of its own. One was changed after all others.
+  // They are minutes apart, because Safari's engine on Windows can be a second off.
+  readdirSync(folder).sort().forEach((name, i) => utimesSync(join(folder, name), new Date(), new Date(2026, 11, name === 'screentime-2026-12-12.txt' ? 17 : 16, 0, i)))
   await app.open()
   await app.load(folder)
   await app.dataPage('Loaded files')
@@ -137,7 +140,8 @@ test('loaded files stand by kind, with the day they go up to, and a tap unfolds 
   await expect(page.locator('td:visible')).toHaveCount(0)
   await kinds.nth(3).locator('summary').tap()
   await expect(page.locator('td:visible')).toHaveCount(2 * 21)
-  await expect(page.locator('td:visible').first()).toHaveText('screentime-2026-12-15.txt')
+  await expect(page.locator('td:visible').first()).toHaveText('screentime-2026-12-12.txt')
+  await expect(page.locator('td:visible').nth(2)).toHaveText('screentime-2026-12-15.txt')
 })
 
 test('a file without anything to use says nothing about days, as those on the screen are made up', async ({ app, page }, info) => {
