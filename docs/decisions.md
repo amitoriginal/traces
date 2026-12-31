@@ -677,7 +677,7 @@ with a long log wanted to see months and years.
 - **A trip over New Year** belongs to both years, and one over the end of a month to both months. Its days count where they are. The list of
   trips has it once, under the year in which it began. First only that year had it, but then the next one could say
   "0 trips" next to "6 days away".
-- **The other periods stay as they were.** 30 days, 90 days, 1 year and all time have the map and one list of places. The Map starts with
+- **The other periods stay as they were.** 30 days, 90 days, 1 year and all time have the map and one list of places, and all time has cards to share. The Map starts with
   all time, because it is about where someone has ever been, and 90 days hid every older trip. Trends keeps a period of its own.
 
 **Your years** stands above the trips and puts the years next to each other: how many areas each has, and how many of them
@@ -796,7 +796,7 @@ two boxes left a third of the screen for the map itself. The owner asked for big
 - **A title of two rows makes the map lower,** by as much as it moves down. With larger text and an **Update** button, the box stood
   behind the tabs.
 
-## A year or a month as cards to share
+## A year, a month or all time as cards to share
 
 On 31 December 2026 the owner wanted their year as a picture, and each month too. The first version was one plain picture with a map, numbers
 and trips. They asked for the logo on it, and for something as playful as the recaps of other apps. Spotify, Strava and Flighty all
@@ -809,6 +809,20 @@ cards next to each other and one button, **Share**, for the one in the middle (`
 - **A year has up to six cards:** the year written with exactly as many squares as it has days, with those away in gold; a map with the towns of
   its trips; the distance in marathons; the floors in mountains; the day with the most steps; and an animal. **A month** is a page of a calendar
   with stickers for the start of a trip, the most steps and the most photos, and the map if there was a trip. A card with nothing to say is missing.
+- **More numbers on three of them.** The owner asked on 31 December 2026 for the photos of the days away on the map, the steps below
+  the kilometers, and the kilometers of the day with the most steps. The kilometers stay the large number. The steps next to them are only those of days
+  with a distance, because the distance can be missing for months, and a year of steps beside two months of kilometers looks wrong.
+- **A year without steps has at most two cards,** itself and its trips, because the others are made of steps, distance and floors. That is how years look of which only photos
+  are saved, so the page says there which shortcut brings the rest.
+- **All time has the same cards,** as the owner asked on 31 December 2026. **All-time recap** is the last row of the list on the Map when it shows
+  all time, once there is more than one year. The first card has a block for every year with a square for each month: gold with a day away,
+  and lighter with more steps. The distance is told as a share of the way around the Earth, with the year of arrival at the pace
+  so far, because "305 marathons" says little. The numbers of all time are only on the cards, so the page of the Map stays as it was.
+- **Each card of all time names its years,** small below its title, because the owner wanted to see which ones are in it. They are the years that
+  this card knows something about. Steps can begin ten years after the first photo, and "2014–2026" beside them would be wrong. The animal
+  leaves out trips from years without steps for the same reason. A new year gets its block with the first file that knows something about it.
+- **All time begins with the first photo,** even when a year has only that one. A camera with a wrong clock can make it begin in 1980, but nothing
+  tells such a photo from the first one of a real year.
 - **They are meant for others, so they hold less than the app.** Home, work and their cities, single places, notes, moods and screen time are never
   on them. The squares on the map are the towns where days away were spent, rounded to about eleven kilometers. `cardsOf` in `src/stats/cards.ts`
   works out all that stands on them, and a test looks through that for anything private.
@@ -818,6 +832,9 @@ cards next to each other and one button, **Share**, for the one in the middle (`
 - **A city with a place marked as Home or Work is no escape.** Someone who goes there now and then is on a trip for the app, because their files
   can't tell more. On a card it would show others where they live or work, so its days are not gold and not counted. A trip that also went
   somewhere else stays, and so does one with a name of its own, because someone chose to call it a trip.
+- **A former home can look like a place to visit,** when only a few photos are left of the years there. The app can't tell it from the town of a
+  friend, and leaving out everything that comes back often would hide real trips. So the page of the cards says what helps: mark a place there
+  as Home, and the city is left out, in all years.
 - **Names of trips and areas are on them,** because someone chose them, and the page says so. A trip for which there is no name to show is called
   "A trip".
 - **The jokes are true.** "Then recaptured" needs a trip that is over, "not caught yet" a last save away from home, and "The rest had Wi-Fi" a

@@ -29,7 +29,7 @@ you can look around before telling it anything about yourself.
   brings up this date in earlier years.
 - **Map:** where you spend your days, walk, take photos and scroll. At least two of these are the sofa. Pick a year or a month, and
   it adds up your steps, trips and highlights, like a report card that nobody signs.
-- **Recap:** the same year or month as a few cards for your friends. A giant 2026 is made of 365 squares, one for each day, your floors
+- **Recap:** the same year or month, or all of your years at once, as a few cards for your friends. A giant 2026 is made of 365 squares, one for each day, your floors
   become a mountain, and you find out whether you were a mountain goat or a house cat. Your home, work, exact places, notes and moods stay out of
   it, and so do the hours on the sofa.
 - **Cities,** in Trends: for everyone who works in one city and lives in another. Every week in colors, both cities side by side,

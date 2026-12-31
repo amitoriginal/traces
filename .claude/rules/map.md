@@ -128,7 +128,11 @@ Why it looks this way is in [docs/decisions.md](../../docs/decisions.md), under 
   nothing else. Whatever is added there needs a line in the test that looks for private things, and in the sentence below the cards.
 - **A name on a card goes through `canName`.** An area without a name of its own is called by the next city, and that can be the one at home.
   `awayIn` and `isAway` leave out cities with a place marked as Home or Work, so nothing on a card may ask `everydayOn` or `tripOf` by itself.
-- **A joke on a card must be true for every year and month it can appear in,** and fit into two lines. `tests/cards.test.ts` looks for text that
+- **Two numbers next to each other on a card are about the same days.** Steps, distance and photos are each missing for other months, and
+  "no photos" needs a year of which some are known. Only the photos of the days away can't be checked: a day without any looks like one
+  whose file is missing. On a card of all time, `spanOf` says for which years its number is known.
+- **All time is only told for its cards** (`told` in `MapScreen.tsx`). The Map starts with all time and shows none of its numbers, so it must not wait for them.
+- **A joke on a card must be true for every year and month it can appear in, and for all time,** and fit into two lines. `tests/cards.test.ts` looks for text that
   leaves its card or lies on another. The first days of a year, a trip that isn't over and a year with nothing but photos are where a joke goes wrong.
   Changed art has to be looked at, also for years with other digits and months of four to six weeks.
 - **A card is worked out once** (`sceneOf`) and then only drawn (`drawScene`), up to 120 times a second while its squares fall. Measuring text or

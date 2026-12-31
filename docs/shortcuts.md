@@ -9,7 +9,7 @@ the guides, so change all three together.
 
 | Shortcut | Saves | Runs | State on 24 December 2026 |
 |---|---|---|---|
-| Save places | One line per save in `places-yyyy-MM.txt` | Several times a day, and when you arrive or leave: 9:00, 15:00 and 21:00, charger on and off, Do Not Disturb on and off, Arrive and Leave, and when another shortcut hands it an event | Built with Siri. Correct lines by hand and from Do Not Disturb. The fixed times, the charger, Arrive and Leave and saving while locked aren't confirmed yet |
+| Save places | One line per save in `places-yyyy-MM.txt` | Several times a day, and when you arrive or leave: 9:00, 12:30, 15:00, 19:30 and 21:30, charger on and off, Do Not Disturb on and off, Arrive and Leave, and when another shortcut hands it an event | Built with Siri. Correct lines by hand and from Do Not Disturb, and it saves while the iPhone is locked. On 31 December all its steps were checked. The file its owner shared had no Arrive and Leave, and nobody has looked at each of its times |
 | Save screen time | The day before, hour by hour, in `screentime-yyyy-MM-dd.txt` | Every morning at 11:00, or for a day the Data tab hands it | Built with Siri. A correct file when run by hand. The 11:00 run isn't confirmed yet |
 | Save steps | The last 60 days in `health-yyyy-MM-dd.txt`, a new file on each run | About once a week, when the Data tab asks, from its button or in the Shortcuts app | Built with Siri on 22 December. A correct file when run by hand and from the Data tab. A 20-year version ran for over 2 minutes, then failed |
 | Save steps year | One calendar year, asked for when it runs, in `health-yyyy.txt` | Once for each year you want to see, and when the Data tab asks after a long break, which is one of more than two months | Built with Siri on 22 December. A correct file for 2025 |
@@ -72,16 +72,24 @@ These all happened on 22 and 24 December 2026, and the descriptions below are wr
 ## Save places
 
 ```text
-Create a shortcut named "Save places". It can receive text from other shortcuts, and if it gets no input, it continues without asking. First get my current location, the battery level, whether the iPhone is connected to a charger, and the current Focus. Then make one line of text in exactly this form: the current date in ISO 8601 format with the time, " | ", the latitude, " | ", the longitude, " | ", the city, " | battery ", the battery level, " | charger ", whether it is connected to a charger, " | focus ", the name of the current Focus, " | event ", and the shortcut input. Append this line as a new line to the text file named "places-" followed by the current year and month as yyyy-MM and ".txt", such as "places-2026-12.txt", in the folder "Traces" in iCloud Drive, and create the file if it doesn't exist. Run it by itself, without asking and without a notification: every day at 9:00, 15:00 and 21:00; when my iPhone is connected to a charger and when it is disconnected; and when Do Not Disturb turns on and when it turns off. Do nothing else: no questions, no notifications, and don't show the result.
+Create a shortcut named "Save places". It can receive text from other shortcuts, and if it gets no input, it continues without asking. First get my current location, the battery level, whether the iPhone is connected to a charger, and the current Focus. Then make one line of text in exactly this form: the current date in ISO 8601 format with the time, " | ", the latitude, " | ", the longitude, " | ", the city, " | battery ", the battery level, " | charger ", whether it is connected to a charger, " | focus ", the name of the current Focus, " | event ", and the shortcut input. Append this line as a new line to the text file named "places-" followed by the current year and month as yyyy-MM and ".txt", such as "places-2026-12.txt", in the folder "Traces" in iCloud Drive, and create the file if it doesn't exist. Run it by itself, without asking and without a notification: every day at 9:00, 12:30, 15:00, 19:30 and 21:30; when my iPhone is connected to a charger and when it is disconnected; and when Do Not Disturb turns on and when it turns off. Do nothing else: no questions, no notifications, and don't show the result.
 ```
 
 Check that the month is written `yyyy-MM`, with a capital MM. A small mm means minutes and starts a new file every
 minute. The app's own guide builds a simpler Save places, with fewer details; the description here is the one in use.
 
+**To see whether it works on a locked iPhone,** lock the iPhone, plug it in, wait ten seconds and unplug it. The file of this month then ends
+with two lines from that minute. Without a charger, set one of its times to two minutes from now and lock the iPhone until then. If the lines
+are missing, look at the three switches in step 5 above.
+
 **Arrive and Leave, by hand.** Siri sets a place to wherever the phone is when the shortcut is made, so add them
 yourself: open Save places, tap **Edit**, then **Automation**, then **Arrive**, choose the place by its address, and
 set it to run without asking. Do the same with **Leave**. Add the places where weekly journeys start and end, such as
 home and work in both cities.
+
+Traces doesn't need to know which of the two it was. The first save at a place is when someone came, and the last one when they
+left. Leave can run a little late, though. Up to 200 meters away its save still counts as the place. Further off it shows as a place
+of its own, and giving that one the same name joins the two, up to 500 meters apart.
 
 **Events from other shortcuts.** Any other shortcut or automation can hand Save places a word, which lands after
 `event` in the line. For example, for a Bluetooth device:

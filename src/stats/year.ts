@@ -14,8 +14,14 @@ export interface Most { what: string; much: string; day: DayKey }
 /** The names of what a day can have the most of. */
 export const MOST = { steps: 'Most steps', photos: 'Most photos', far: 'Farthest from home', floors: 'Most floors' }
 
-/** A calendar year or month as one story. */
+/** What can be told as one story: a calendar year or month, or everything. */
+export type Told = Calendar | 'all'
+
+/** A calendar year or month as one story, or all of them. */
 export interface PeriodStory {
+  from: DayKey
+  /** The last day of the year or month, which can still lie ahead, or today for everything. */
+  end: DayKey
   /** Its days so far, whether anything is known about them or not. */
   length: number
   /** The days with a known place. */
@@ -35,7 +41,7 @@ export interface PeriodStory {
 }
 
 /** A year or a month as a title, such as "2025" or "Mar 2025", and in full, such as "March 2025". */
-export const sayPeriod = (range: Calendar) => (isMonth(range) ? formatDay(`${range}-01`, { month: 'short', year: 'numeric' }) : range)
+export const sayPeriod = (range: Told) => (range === 'all' ? 'All-time' : isMonth(range) ? formatDay(`${range}-01`, { month: 'short', year: 'numeric' }) : range)
 export const sayWhole = (range: Calendar) => (isMonth(range) ? formatDay(`${range}-01`, { month: 'long', year: 'numeric' }) : range)
 
 /** What a year or a month adds up to. */
@@ -98,12 +104,14 @@ export function compareYears({ data, areaOfSave, lastPlaceDay }: Pick<Model, 'da
   }).reverse()
 }
 
-/** Tells a calendar year or month. `diary` comes newest first, as the model gives it. */
-export function tellPeriod(model: Omit<Model, 'range' | 'period' | 'diary'>, range: Calendar, diary: DiaryDay[], today: DayKey): PeriodStory {
+/** Tells a calendar year or month, or everything. `diary` comes newest first, as the model gives it. */
+export function tellPeriod(model: Omit<Model, 'range' | 'period' | 'diary'>, range: Told, diary: DiaryDay[], today: DayKey): PeriodStory {
   const { areaOfDay, everydayOn, home, lastDay, lastPlaceDay } = model
-  const whole = period(range, lastDay, lastDay)
+  const isAll = range === 'all'
+  // A camera with a wrong clock dates photos years ahead.
+  const days = diary.filter(d => (isAll ? d.day <= today : d.day.startsWith(range))).reverse()
+  const whole = isAll ? { ...period(range, lastDay, days[0]?.day ?? lastDay), end: today } : period(range, lastDay, lastDay)
   const [from, end] = [whole.from, whole.end!]
-  const days = diary.filter(d => d.day.startsWith(range)).reverse()
   const trips = model.trips.filter(t => t.from <= end && t.to >= from)
 
   const most: Most[] = []
@@ -133,6 +141,7 @@ export function tellPeriod(model: Omit<Model, 'range' | 'period' | 'diary'>, ran
   // then the days since are missing, and not over.
   const newest = [addDays(today, -1), days.at(-1)?.day ?? from].sort().at(-1)!
   return {
+    from, end,
     length: daysBetween(from, newest < end ? newest : end) + 1,
     placed: daysFrom(from, until).filter(day => areaOfDay.has(day)).length,
     steps: totalOf(days, 'steps'),

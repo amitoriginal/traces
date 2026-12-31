@@ -54,7 +54,7 @@ const GUIDES: Guide[] = [
         </li>
       </>
     ),
-    run: <p>Time of Day, several times a day, such as 9:00, 15:00 and 21:00, and Charger, when it is connected and disconnected. Add Arrive and Leave for every home and workplace, also in a second city, so the app knows exactly when you travel. Do this one first, because missed saves cannot be filled in later.</p>,
+    run: <p>Time of Day, several times a day, such as 9:00, 12:30, 15:00, 19:30 and 21:30, and Charger, when it is connected and disconnected. Add Arrive and Leave for every home and workplace, also in a second city, so the app knows exactly when you travel. Do this one first, because missed saves cannot be filled in later.</p>,
     extra: (
       <>
         <p>Add weather, battery or the song that is playing to the end of the same line. Start each with its name:</p>

@@ -18,6 +18,7 @@ const C = {
 }
 const LOOKS: Record<DayLook, string> = { away: C.gold, coming: C.faint, unknown: C.mid, few: C.light, some: C.lighter, many: C.lightest }
 const GROUNDS: Record<RecapCard['kind'], { ground: string; ink: string; soft: string }> = {
+  years: { ground: C.green, ink: C.white, soft: C.gold },
   year: { ground: C.green, ink: C.white, soft: C.gold },
   trips: { ground: C.gold, ink: C.deep, soft: C.brown },
   walk: { ground: C.mint, ink: C.deep, soft: C.faint },
@@ -73,6 +74,27 @@ const drawYear: Picture<'year'> = ({ year, days }) => {
   return { shapes: cells.map(({ x, y }, i) => square(MARGIN + x * size, TOP + y * size, size, LOOKS[days[i]!])) }
 }
 
+/** So much room a year needs above its months for its name, and below and beside them, as shares of a square. */
+const ROOM = { above: 0.9, below: 0.55, beside: 0.7 }
+
+/** Every year as a block of its months, six in a row, or four where that makes the squares clearly larger. */
+const drawYears: Picture<'years'> = ({ years }) => {
+  const ways = years.flatMap((_, i) => [6, 4].map(wide => {
+    const [columns, rows] = [i + 1, Math.ceil(years.length / (i + 1))]
+    const high = 12 / wide + ROOM.above + ROOM.below
+    return { wide, columns, rows, high, size: Math.min(INNER / (columns * (wide + ROOM.beside) - ROOM.beside), (BOTTOM - TOP) / (rows * high - ROOM.below)) }
+  }))
+  const { wide, columns, rows, high, size } = ways.reduce((best, way) => (way.size > best.size * 1.05 ? way : best))
+  // The blocks reach from edge to edge, and lie in the middle between the head and the words.
+  const step = columns > 1 ? (INNER - wide * size) / (columns - 1) : 0
+  const top = TOP + (BOTTOM - TOP - (rows * high - ROOM.below) * size) / 2 + ROOM.above * size
+  const at = (i: number) => ({ x: MARGIN + (i % columns) * step, y: top + Math.floor(i / columns) * high * size })
+  return {
+    shapes: years.flatMap(({ months }, i) => months.map((look, k) => square(at(i).x + (k % wide) * size, at(i).y + Math.floor(k / wide) * size, size, LOOKS[look]))),
+    labels: years.map(({ year }, i) => ({ text: year, x: at(i).x + size * 0.05, y: at(i).y - size * 0.2, size: Math.min(56, size * 0.72), weight: 700, color: C.lightest, most: size * wide, late: true })),
+  }
+}
+
 interface Box { x: number; y: number; width: number; height: number }
 const meet = (a: Box, b: Box) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
 /** So many places have their name on the map, as far as there is room. */
@@ -111,7 +133,7 @@ const drawTrips: Picture<'trips'> = ({ places }, { measure, world }) => {
   return { shapes: [...land, ...boxes.map(b => ({ ...square(b.x, b.y, b.width, C.green, true, 0), round: 13 }))], labels }
 }
 
-const drawWalk: Picture<'walk'> = ({ km }) => {
+const drawWalk: Picture<'walk'> = ({ km, steps: walked }) => {
   const [number, unit] = km.split(' ') as [string, string]
   const [size, top] = [(INNER + 30) / SHOE[0]!.length, 660]
   const steps = Array.from({ length: 16 }, (_, i) => square(MARGIN + 10 + i * 58 + (i % 2) * 10, top + SHOE.length * size + 50 + (i % 2) * 46, 34, i > 12 ? C.gold : C.light))
@@ -120,6 +142,7 @@ const drawWalk: Picture<'walk'> = ({ km }) => {
     labels: [
       { text: number, x: MARGIN - 8, y: 470, size: 250, weight: 900, color: C.deep, most: INNER },
       { text: `${unit} on foot`, x: MARGIN, y: 550, size: 56, weight: 700, color: C.faint, most: INNER },
+      ...(walked ? [{ text: walked, x: MARGIN, y: 616, size: 46, weight: 600, color: C.faint, most: INNER }] : []),
     ],
   }
 }
@@ -162,7 +185,7 @@ const drawBest: Picture<'best'> = ({ month, date, where }) => {
   }
 }
 
-const drawAnimal: Picture<'animal'> = ({ animal }) => {
+const drawAnimal: Picture<'animal'> = ({ animal, others: not }) => {
   const face = FACES[animal]
   // All of them are as wide as the goat, or as high.
   const size = Math.min(1040 / face.length, 884 / face[0]!.length)
@@ -175,7 +198,7 @@ const drawAnimal: Picture<'animal'> = ({ animal }) => {
         return art(FACES[name], FUR[name], MARGIN + 330 + i * 200, 1540 - FACES[name].length * small, small, 0)
       }),
     ],
-    labels: [{ text: 'Not this year:', x: MARGIN, y: 1490, size: 38, weight: 600, color: C.lightest, most: 300 }],
+    labels: [{ text: not, x: MARGIN, y: 1490, size: 38, weight: 600, color: C.lightest, most: 300 }],
   }
 }
 
@@ -204,7 +227,7 @@ const drawMonth: Picture<'month'> = ({ title, startsOn, days, marks }) => {
   return { shapes: [...squares, ...stuck, ...marks.flatMap(({ sticker }, i) => art(STICKERS[sticker], key[sticker], MARGIN, below - 36 + i * 62, 6, 0))], labels }
 }
 
-const PICTURES: { [Kind in RecapCard['kind']]: Picture<Kind> } = { year: drawYear, trips: drawTrips, walk: drawWalk, climb: drawClimb, best: drawBest, animal: drawAnimal, month: drawMonth }
+const PICTURES: { [Kind in RecapCard['kind']]: Picture<Kind> } = { year: drawYear, years: drawYears, trips: drawTrips, walk: drawWalk, climb: drawClimb, best: drawBest, animal: drawAnimal, month: drawMonth }
 
 /** Breaks a text into two lines at most, after a sentence where that works. What is still too long gets smaller when it is drawn. */
 function inLines(text: string, fits: (line: string) => boolean) {
@@ -223,7 +246,8 @@ export function sceneOf(card: RecapCard, isSample: boolean, measure: Measure, wo
   const lines = inLines(card.small, line => measure(line, 46, 600) <= INNER)
   const all: Label[] = [
     { text: 'Traces', x: MARGIN + 116, y: 184, size: 50, weight: 700, color: ink, most: 200 },
-    { text: card.tag, x: CARD.width - MARGIN, y: 184, size: 44, weight: 600, color: card.kind === 'year' || card.kind === 'month' ? C.lightest : soft, align: 'right', most: 560 },
+    { text: card.tag, x: CARD.width - MARGIN, y: 184, size: 44, weight: 600, color: ground === C.green ? C.lightest : soft, align: 'right', most: 560 },
+    ...(card.span ? [{ text: card.span, x: CARD.width - MARGIN, y: 230, size: 34, weight: 600, color: ground === C.green ? C.lightest : soft, align: 'right' as const, most: 560 }] : []),
     ...labels,
     { text: card.big, x: MARGIN - 4, y: 1690, size: 92, weight: 900, color: ink, most: INNER },
     ...lines.map((text, i): Label => ({ text, x: MARGIN, y: 1768 + i * 58, size: 46, weight: 600, color: soft, most: INNER })),

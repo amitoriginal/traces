@@ -16,12 +16,14 @@ The app is called Traces and lives at https://amitoriginal.github.io/traces/, la
 - The blue-gray street map in dark mode, on 30 December 2026, and a whole year on the Map the day before.
 - Saving a backup of names and notes through the share menu to the folder in iCloud Drive.
 - **Run Save steps** in the Data tab starts the shortcut. Once the folder is loaded, the tab no longer asks for steps.
+- The recap cards, on 31 December 2026: all of them for 2025 and 2026, and two for the years of which only photos are saved.
+- **Save places works while the iPhone is locked,** on 31 December 2026. Its owner tried it and sent the shortcut, and every step in it is right.
 
 ## Not tried on the iPhone, the worst first
 
 What would hurt most if it didn't work stands at the top.
 
-1. **Save places while the iPhone is locked,** at its fixed times, with the charger, with Arrive and Leave, and in Airplane Mode.
+1. **Save places at every moment it should run:** each of its fixed times, the charger, Arrive and Leave, and in Airplane Mode.
    A place that isn't saved is missing until someone adds it on the Day tab.
 2. **Bringing names and notes back** from a backup, on a new phone or after deleting everything.
 3. **What runs by itself:** Save screen time at 11:00 while the phone is locked, and Save photo places on Sundays.
@@ -35,8 +37,8 @@ What would hurt most if it didn't work stands at the top.
 9. **Skipping the files that haven't changed** in a large folder. That needs Safari to give the moment of their last change. Without
    it, every file is read.
 10. **The diary with the real folder:** a trip's page and changing its days, moments, the stars, On this day, the years next to each
-    other, a year or a month on the Map with its short and full lists, and its recap: whether the squares fall smoothly, and whether a card goes
-    through the share menu to Photos or a friend. Also naming places one after the other. The words in the real places files haven't been
+    other, a year or a month on the Map with its short and full lists, the recap cards of all time, and whether a recap card
+    goes through the share menu to Photos or a friend. Also naming places one after the other. The words in the real places files haven't been
     seen, so some may show up that nobody planned.
 11. **The taller maps,** and scrolling on the Map tab, where a finger on the map moves the map. In Edge, a swipe that starts at the title, the
     box, the edge of the card or the tabs scrolls the page. A place there closes with another tap on its circle or with one beside it, and a
@@ -86,15 +88,14 @@ How to make each one is in [shortcuts.md](shortcuts.md), and what went wrong on 
 
 ## Next
 
-1. **Does Save places work while the iPhone is locked?** It takes a minute: lock the iPhone, plug it in, wait ten seconds, unplug it. In
-   Files, `places-2026-12.txt` has to end with two lines from that minute. If not, look at the three switches in
-   [shortcuts.md](shortcuts.md), under Making one with Siri.
+1. Add **Arrive and Leave** to Save places for the places of every week, by hand ([shortcuts.md](shortcuts.md), under Save places). The
+   shortcut its owner sent on 31 December 2026 has five fixed times, the charger and Do Not Disturb, but not these two.
 2. Check that the move to Traces left nothing behind on the iPhone: files that are still in the old folder belong into
-   Traces, Save places has to save there too, and names and notes from the old app come over with a backup.
+   Traces, and names and notes from the old app come over with a backup. Save places saves into Traces.
 3. Check that **Save screen time** runs by itself at 11:00 and saves the day before. If a day goes missing, the Data
    tab offers to save it.
 4. Run **Save steps year** for 2026, which fills this year's distance, then for 2024 and earlier, until a file comes
-   out empty. Delete Save steps history and its file, `health-history-2026-12-22.txt`.
+   out empty. Each of these years then has all its recap cards, and the steps of all time reach back as far. Delete Save steps history and its file, `health-history-2026-12-22.txt`.
 5. Build **Show photos**, then tap the number of photos on a day and on a trip.
 6. Make the two automations for the car, one for Connected and one for Disconnected ([shortcuts.md](shortcuts.md), under Save places).
    Then look at a day with the car, `sleep` or `wake up` on the Day tab, and see whether every word there makes sense. From
@@ -109,7 +110,7 @@ into web apps, apps that log a life by themselves, and travel and diary apps.
 
 **Looking back:**
 
-- **A trip as a recap card,** as a year and a month have since 31 December 2026.
+- **A trip as a recap card,** as a year, a month and all time have since 31 December 2026.
 
 **Easier to use:**
 

@@ -21,7 +21,7 @@ import { Stage } from '../ui/Stage'
 import { CardsPage } from './CardsPage'
 import type { ToName } from './NamePage'
 import { UnnamedCard } from './NamePlaces'
-import { Recap, RecapList } from './Recap'
+import { CardsRow, Recap, RecapList } from './Recap'
 
 const MOST_ROWS = 12
 
@@ -52,14 +52,16 @@ interface MapProps {
   notes?: ReactNode
 }
 
-/** All places on a map. A year or a month also has its numbers, trips and highlights, pages with all of them, and cards to share. */
+/** All places on a map. A year or a month also has its numbers, trips and highlights, pages with all of them, and cards to share. All time has the cards. */
 export function MapScreen(props: MapProps) {
   const { model, view, today, onOpen, onBack, onDay, onTrip } = props
   const { range } = model
-  const story = useMemo(() => (isCalendar(range) ? tellPeriod(model, range, model.diary(), today) : undefined), [model, range, today])
-  if (!view.list || !story || !isCalendar(range)) return <PlacesMap {...props} story={story} />
   const { layer, list, seen } = view
-  if (list === 'cards') return <CardsPage {...{ model, range, story, today, onBack }} />
+  // All time is only told for its cards, because the Map starts with it and shows none of its numbers.
+  const told = isCalendar(range) || (range === 'all' && list === 'cards') ? range : undefined
+  const story = useMemo(() => told && tellPeriod(model, told, model.diary(), today), [model, told, today])
+  if (list === 'cards' && story) return <CardsPage {...{ model, range: told!, story, today, onBack }} />
+  if (!list || list === 'cards' || !story || !isCalendar(range)) return <PlacesMap {...props} story={story} />
   const places = inSight(mapBubbles(model, layer, seen?.close ?? false), seen)
   return <RecapList {...{ list, model, range, story, places, today, onDay, onTrip, onBack }} {...ABOUT[layer]} onChoose={({ id, kind }) => onOpen({ layer, opened: range, pick: { id, kind } })} />
 }
@@ -151,6 +153,8 @@ function PlacesMap({ model, view, story, onRange, onView, onOpen, onBack, onDay,
       {story && isCalendar(range)
         ? <Recap {...{ model, range, story, onDay, onTrip }} {...about} places={here} onChoose={showOnMap} onList={list => onOpen({ ...view, list, seen })} />
         : bubbles.length > 0 && <Card title={about.title} note={about.note}><PlaceRows places={bubbles.slice(0, MOST_ROWS)} range={range} onChoose={showOnMap} /></Card>}
+      {/* Within a single year, this would be the recap of that one. */}
+      {range === 'all' && yearsOf(model.daysWithData).length > 1 && <CardsRow range={range} onOpen={() => onOpen({ ...view, list: 'cards', seen })} />}
       <UnnamedCard model={model} onNaming={onNaming} />
     </>
   )

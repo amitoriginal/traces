@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { expect, test } from './app'
+import { expect, test, withOldPhotos } from './app'
 
 test.beforeEach(async ({ app, page }) => {
   await app.open()
@@ -66,6 +66,45 @@ test('a year and a month become cards to swipe through', async ({ app, page }) =
   await app.button('Back').tap()
   await expect(app.title).toHaveText('Map')
   await expect(page.getByLabel('Month')).toHaveValue('2026-12')
+})
+
+test('a year without steps says what the other cards need', async ({ app, page }, info) => {
+  const hint = page.getByText('If Health has them for 2024, run Save steps year for that year')
+  await app.row('2026 recap').tap()
+  await expect(deck(page).getByRole('img')).toHaveCount(5)
+  await expect(page.getByText('Most cards need steps.')).toHaveCount(0)
+  await page.goBack()
+  await app.load(withOldPhotos(info.outputPath('Traces')))
+  await app.tab('Map')
+  await page.getByLabel('Period').selectOption('2024')
+  await app.row('2024 recap').tap()
+  await expect(card(page, /^Card 1 of 2\. My year\. /)).toBeVisible()
+  await expect(card(page, /^Card 2 of 2\. .* days? (away|on the run), \d+ photos?\. /)).toHaveCount(1)
+  await expect(hint).toBeVisible()
+  await page.goBack()
+  await page.getByLabel('Month').selectOption('2024-03')
+  // The row is where the one of the year was, and a second tap there this soon would not count.
+  await page.waitForTimeout(400)
+  await app.row('Mar 2024 recap').tap()
+  await expect(deck(page).getByRole('img').first()).toBeVisible()
+  await expect(page.getByText('Most cards need steps.')).toHaveCount(0)
+})
+
+test('all time has cards of its own, once there is more than one year', async ({ app, page }, info) => {
+  await page.getByLabel('Period').selectOption('all')
+  await expect(page.getByRole('heading', { name: 'Where you spent your days' })).toBeVisible()
+  // Within a single year, they would be the ones of that year.
+  await expect(app.row('All-time recap')).toHaveCount(0)
+  await app.load(withOldPhotos(info.outputPath('Traces')))
+  await app.tab('Map')
+  await expect(page.getByLabel('Period')).toHaveValue('all')
+  await app.row('All-time recap').tap()
+  await expect(card(page, /^Card 1 of \d\. All time\. 2018–2026\. Since 2018\. /)).toBeVisible()
+  await expect(page.getByRole('img', { name: /Amsterdam|Canal flat/ })).toHaveCount(0)
+  expect((await drawn(page, /^Card 1 /)).gold).toBeGreaterThan(6000)
+  await app.button('Back').tap()
+  await expect(app.title).toHaveText('Map')
+  await expect(page.getByLabel('Period')).toHaveValue('all')
 })
 
 test('a card shows where it leads, and fits on the screen', async ({ app, page }) => {

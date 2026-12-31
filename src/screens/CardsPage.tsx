@@ -3,12 +3,13 @@ import type { DayKey } from '../data/types'
 import { loadWorld } from '../map/world'
 import type { Model } from '../model'
 import { cardsOf, sayCard, type RecapCard } from '../stats/cards'
-import type { Calendar } from '../stats/daily'
-import { sayKnown, sayPlaced, type PeriodStory } from '../stats/year'
+import { isMonth } from '../stats/daily'
+import { sayKnown, sayPlaced, type PeriodStory, type Told } from '../stats/year'
 import { CARD, drawScene, measureWith, sceneOf, type Scene } from '../ui/drawCard'
 import { prefersStill } from '../ui/glide'
 import { Head, MAP_LISTS } from '../ui/parts'
 import { shareFile } from '../ui/shareFile'
+import { SAVE_STEPS_YEAR } from '../ui/shortcuts'
 
 /** So long the squares of a card fall, in milliseconds. */
 const FALL = 1600
@@ -75,15 +76,15 @@ function Falling({ scene, logo, isShown, onDone }: { scene: Scene; logo?: HTMLIm
   return <canvas ref={canvas} aria-hidden="true" />
 }
 
-/** A year or a month as cards, to look at and to share. They are made here, and leave the phone only through its share menu. */
-export function CardsPage({ model, range, story, today, onBack }: { model: Model; range: Calendar; story: PeriodStory; today: DayKey; onBack: () => void }) {
+/** A year, a month or all time as cards, to look at and to share. They are made here, and leave the phone only through its share menu. */
+export function CardsPage({ model, range, story, today, onBack }: { model: Model; range: Told; story: PeriodStory; today: DayKey; onBack: () => void }) {
   const cards = useMemo(() => cardsOf(model, model.diary(), range, story, today), [model, range, story, today])
   const { isSample } = model.data
   // Files can be loaded while this page is open. Other cards then get a new page, so nothing of the old ones can stay on it.
   return <Deck key={JSON.stringify([range, isSample, cards])} {...{ given: cards, range, story, isSample, onBack }} />
 }
 
-function Deck({ given, range, story, isSample, onBack }: { given: RecapCard[]; range: Calendar; story: PeriodStory; isSample: boolean; onBack: () => void }) {
+function Deck({ given, range, story, isSample, onBack }: { given: RecapCard[]; range: Told; story: PeriodStory; isSample: boolean; onBack: () => void }) {
   const [cards] = useState(given)
   const [ready, setReady] = useState<{ scenes: Scene[]; logo?: HTMLImageElement }>()
   // Made before anyone taps, because Safari opens the share menu only right after a tap.
@@ -102,7 +103,7 @@ function Deck({ given, range, story, isSample, onBack }: { given: RecapCard[]; r
       const scenes = cards.map(card => sceneOf(card, isSample, measure, world))
       setReady({ scenes, logo })
       for (const [i, scene] of scenes.entries()) {
-        const next = await make(scene, logo, `traces-${range}${scenes.length > 1 ? `-card-${i + 1}` : ''}.png`)
+        const next = await make(scene, logo, `traces-${range === 'all' ? 'all-time' : range}${scenes.length > 1 ? `-card-${i + 1}` : ''}.png`)
         if (isLeft) return
         setMade(before => [...before.slice(0, i), next])
       }
@@ -144,7 +145,10 @@ function Deck({ given, range, story, isSample, onBack }: { given: RecapCard[]; r
       </ul>
       {cards.length > 1 && <p className="deck-dots" aria-hidden="true">{cards.map((card, i) => <i key={card.kind} className={i === shown ? 'on' : undefined} />)}</p>}
       <p className="small on-page" role="status">{note}</p>
-      <p className="card-note on-page">{[sayKnown(story), sayPlaced(story)].filter(Boolean).join(' ')} The cards show the days you were away, and the names of your trips and of cities you visited, also those you chose. They don’t show home, work, exact places, notes or moods.</p>
+      {!story.steps && (range === 'all' || !isMonth(range)) && (
+        <p className="card-note on-page">Most cards need steps. If Health has them for {range === 'all' ? 'these years' : range}, run {SAVE_STEPS_YEAR} for {range === 'all' ? 'each' : 'that'} year and load your files again.</p>
+      )}
+      <p className="card-note on-page">{[sayKnown(story), sayPlaced(story)].filter(Boolean).join(' ')} The cards show the days you were away, and the names of your trips and of cities you visited, also those you chose. They don’t show home, work, exact places, notes or moods.{cards.some(c => c.kind === 'trips') && ' If you once lived in one of these cities, mark a place there as Home and the cards leave it out.'}</p>
     </>
   )
 }
