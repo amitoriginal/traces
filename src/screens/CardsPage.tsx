@@ -102,7 +102,7 @@ function Deck({ given, range, story, isSample, onBack }: { given: RecapCard[]; r
       const scenes = cards.map(card => sceneOf(card, isSample, measure, world))
       setReady({ scenes, logo })
       for (const [i, scene] of scenes.entries()) {
-        const next = await make(scene, logo, `Traces ${range}${scenes.length > 1 ? ` ${i + 1}` : ''}.png`)
+        const next = await make(scene, logo, `traces-${range}${scenes.length > 1 ? `-card-${i + 1}` : ''}.png`)
         if (isLeft) return
         setMade(before => [...before.slice(0, i), next])
       }

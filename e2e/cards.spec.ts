@@ -108,12 +108,12 @@ test('the share menu gets the card in the middle, as on an iPhone', async ({ app
   await app.row('2026 recap').tap()
   await app.button('Share').tap()
   const shared = () => page.evaluate(() => (window as { shared?: string }).shared)
-  await expect.poll(shared).toBe('Traces 2026 1.png, image/png, 1080')
+  await expect.poll(shared).toBe('traces-2026-card-1.png, image/png, 1080')
   await swipeTo(page, 2)
   await expect(page.locator('.deck-dots i').nth(2)).toHaveClass('on')
   await page.waitForTimeout(400)
   await app.button('Share').tap()
-  await expect.poll(shared).toBe('Traces 2026 3.png, image/png, 1080')
+  await expect.poll(shared).toBe('traces-2026-card-3.png, image/png, 1080')
   await expect.poll(() => page.evaluate(() => (window as { isSeen?: boolean }).isSeen)).toBe(true)
   // Whoever closes the menu again did nothing wrong, and whatever else goes wrong is said.
   const fail = (name: string) => page.evaluate(error => {
@@ -137,7 +137,7 @@ test('where the share menu takes no files, the card is downloaded', async ({ app
   const download = page.waitForEvent('download')
   await app.button('Share').tap()
   // Without a trip, a month has a single card, and nothing to count.
-  expect((await download).suggestedFilename()).toBe('Traces 2026-11.png')
+  expect((await download).suggestedFilename()).toBe('traces-2026-11.png')
   await expect(page.locator('.deck-dots')).toHaveCount(0)
   await expect(page.getByRole('status').filter({ hasText: 'The card is in Downloads.' })).toBeVisible()
 })

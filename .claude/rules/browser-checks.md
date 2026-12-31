@@ -37,6 +37,7 @@ Why they exist is in [docs/decisions.md](../../docs/decisions.md), under *What g
 - Contrast, sizes and what fits are looked at in one engine only (`e2e/looks.spec.ts`), because it makes no difference there. Axe says nothing
   about text on a see-through card or on the soft color of the page, so this check makes both solid, in the least favorable color.
   `tests/rules.test.ts` works out which one that is, and measures bars and dots on all of them.
+- Names of downloads have no spaces. On GitHub's Linux, Safari's engine turns each into an underscore, and a check of the name failed only there.
 - The two engines write a time in different ways, such as 15:00 and 3:00 PM, with a space that doesn't break. A check has to take both.
 - Safari's engine on Windows draws no blur behind glass, so its checks say nothing about words on glass. Edge does.
 - Leave the mouse alone while Safari's engine runs on Windows. Now and then a tap on the map did nothing there, at the moments
