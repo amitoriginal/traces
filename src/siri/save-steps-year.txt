@@ -1,0 +1,11 @@
+Create a shortcut named "Save steps year" with exactly these steps, in this order:
+1. Ask for text with the question "Which year? Such as 2025".
+2. Get the date from the text made of the provided input followed by "-01-01", such as 2025-01-01, and set a variable named "year start" to it.
+3. Add 1 year to "year start", and set a variable named "year end" to it.
+4. Find my Health samples of the type Steps with a start date between "year start" and "year end", grouped by day, without filling in missing days, with the unit set to count. Get the start dates of all these samples and format them as ISO 8601 with the time. Then get the values of all these samples.
+5. Do the same for Walking + Running Distance, with the unit set to km.
+6. Do the same for Flights Climbed, with the unit set to count.
+7. Format the current date as ISO 8601 with the time.
+8. Make one text, without any loop, with these lines in this order: "saved " and the formatted current date; "steps"; the formatted start dates of the steps; the values of the steps; "distance km"; the formatted start dates of the distance; the values of the distance; "floors"; the formatted start dates of the flights climbed; the values of the flights climbed.
+9. Save the text as a file named "health-", then the provided input from step 1, then ".txt", in the folder "Traces" in iCloud Drive, without asking where to save, and replace the file if it already exists.
+Don't add any automation: I will run it myself. Do nothing else: no other questions, no notifications, and don't show the result.

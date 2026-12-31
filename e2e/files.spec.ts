@@ -1,4 +1,4 @@
-import { cpSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, FOLDER, test } from './app'
 
@@ -122,6 +122,36 @@ test('a single file leaves the others in the list', async ({ app, page }) => {
   await (await picker).setFiles(join(FOLDER, 'places-2026-12.txt'))
   await expect(app.notice).toContainText(/Read 1 file:|Nothing new\./)
   await expect(page.getByRole('heading', { name: `${files} loaded files` })).toBeVisible()
+})
+
+test('loaded files stand by kind, with the day they go up to, and a tap unfolds them', async ({ app, page }, info) => {
+  const folder = info.outputPath('Traces')
+  cpSync(FOLDER, folder, { recursive: true })
+  // The clock of the camera was wrong for the second one.
+  writeFileSync(join(folder, 'photos-2026-12-17.txt'), ['2026-12-14', '2031-01-01'].map(day => `${day}T12:00:00 | 52.36800 | 4.90421`).join('\n'))
+  await app.open()
+  await app.load(folder)
+  await app.dataPage('Loaded files')
+  const kinds = page.locator('.kind')
+  await expect(kinds).toHaveText([/^Steps8 files, up to/, /^Places2 files, up to/, /^Photos2 files, up to (14 Dec|Dec 14)File/, /^Screen time21 files, up to (15 Dec|Dec 15)File/, /^Calendar1 file, up to/, /^Backups1 fileFile/])
+  await expect(page.locator('td:visible')).toHaveCount(0)
+  await kinds.nth(3).locator('summary').tap()
+  await expect(page.locator('td:visible')).toHaveCount(2 * 21)
+  await expect(page.locator('td:visible').first()).toHaveText('screentime-2026-12-15.txt')
+})
+
+test('a file without anything to use says nothing about days, as those on the screen are made up', async ({ app, page }, info) => {
+  const folder = info.outputPath('Traces')
+  mkdirSync(folder)
+  writeFileSync(join(folder, 'health-2026-12-09.txt'), 'steps\n')
+  await app.open()
+  await app.tab('Data')
+  const picker = page.waitForEvent('filechooser')
+  await app.button('Load Traces folder').tap()
+  await (await picker).setFiles(folder)
+  await expect(app.notice).toContainText('1 file had a problem')
+  await app.dataPage('Loaded files')
+  await expect(page.locator('.kind summary')).toHaveText('Steps1 file')
 })
 
 test('Safari is told that only the Home Screen keeps everything', async ({ app, page }) => {

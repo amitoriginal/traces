@@ -53,6 +53,20 @@ it('says in the Data tab when every shortcut runs, just as the notes and the gui
   expect(compared).toBeGreaterThan(2)
 })
 
+it('has a description for Siri of every shortcut in use, which the notes link to', () => {
+  const notes = read('docs/shortcuts.md')
+  const named = readdirSync(join(root, 'src/siri')).map(file => {
+    const text = read(`src/siri/${file}`)
+    const name = text.match(/^Create a shortcut named "([^"]+)"/)?.[1] ?? file
+    // The app finds the file by the name of the shortcut.
+    expect(file).toBe(`${name.toLowerCase().replaceAll(' ', '-')}.txt`)
+    expect(notes, name).toContain(`(../src/siri/${file})`)
+    return name
+  })
+  // Nobody has made Save calendar with Siri yet.
+  expect([...named, 'Save calendar'].sort()).toEqual(RUNS.flatMap(r => r.shortcuts.map(s => s.name)).sort())
+})
+
 it('links only to project files that exist', () => {
   const pages = ['README.md', 'CLAUDE.md', ...['docs', '.claude/rules'].flatMap(f => readdirSync(join(root, f)).filter(n => n.endsWith('.md')).map(n => `${f}/${n}`))]
   for (const page of pages) {

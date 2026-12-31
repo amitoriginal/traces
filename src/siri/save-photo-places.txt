@@ -1,0 +1,9 @@
+Create a shortcut named "Save photo places" with exactly these steps, in this order:
+1. Find all photos whose date taken is in the last 14 days and that are not screenshots, sorted by date taken with the oldest first, without a limit.
+2. Repeat with each of these photos. Inside the repeat, do exactly these two steps:
+   a. Get the location of the Repeat Item.
+   b. Make a text on one line: the date taken of the Repeat Item in ISO 8601 format with the time, " | ", the latitude of that location, " | ", the longitude of that location. This text is the last step inside the repeat.
+3. After the repeat, combine the Repeat Results with new lines.
+4. Format the current date as yyyy-MM-dd.
+5. Save the combined text as a file named "photos-", then the date from step 4, then ".txt", in the folder "Traces" in iCloud Drive, without asking where to save, and replace the file if it already exists.
+Run it by itself every Sunday at 11:30, without asking and without a notification, also when the iPhone is locked. Do nothing else: no other checks, no questions, no notifications, and don't show the result.

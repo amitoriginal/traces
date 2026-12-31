@@ -3483,6 +3483,42 @@ p:focus {
   transform: rotate(-135deg) translate(-2px, -2px);
 }
 
+/* Kinds of loaded files, one below the other, as in any other list. */
+.kind {
+  border-top: 1px solid var(--line);
+}
+
+.kind:first-of-type {
+  border-top: 0;
+}
+
+.kind > summary {
+  padding-block: 8px;
+  font-weight: 400;
+}
+
+.kind > .table-wrap {
+  margin-bottom: 12px;
+}
+
+/* The way with Siri, set apart from the steps by hand below it. */
+.siri {
+  margin-block: 8px 14px;
+}
+
+.siri .card-head {
+  flex-wrap: nowrap;
+  margin-bottom: 0;
+}
+
+.siri h3 {
+  margin-top: 0;
+}
+
+.siri .text-button {
+  flex: none;
+}
+
 .steps {
   display: grid;
   gap: 14px;
@@ -3504,6 +3540,7 @@ p:focus {
 }
 
 .steps pre,
+.siri > pre,
 .extra > pre {
   margin: 8px 0 0;
   padding: 10px 12px;
@@ -3576,7 +3613,8 @@ p:focus {
   color: var(--tint-on-glass);
 }
 
-.plain-row small {
+.plain-row small,
+.kind small {
   display: block;
 }
 

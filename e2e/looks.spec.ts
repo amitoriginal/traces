@@ -70,12 +70,23 @@ async function measuring(page: Page, size: number): Promise<Look> {
  * nearly twice as long, and a check ends after a minute. Only the page about a closed storage is missing.
  */
 const ROUNDS: Record<string, (app: App, page: Page, looksRight: Look) => Promise<void>> = {
-  'the Data tab and its pages': async (app, _, looksRight) => {
+  'the Data tab and its pages': async (app, page, looksRight) => {
     await looksRight('Data')
     for (const name of ['Shortcuts', 'Loaded files', 'Names and notes', 'Settings', 'About Traces'] as const) {
       await app.dataPage(name)
       await looksRight(name)
     }
+    await app.dataPage('Loaded files')
+    await page.locator('.kind summary').first().tap()
+    await looksRight('Loaded files, one kind unfolded')
+    await app.dataPage('Shortcuts')
+    await page.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new Error('refused')) })
+    // At the same spot, a tap this soon after the last one would still count as its second one.
+    await page.waitForTimeout(400)
+    await page.locator('.guide summary').filter({ hasText: 'Save steps' }).tap()
+    await app.button('Copy the description of Save steps year').tap()
+    await expect(page.getByText('This could not be copied.')).toBeVisible()
+    await looksRight('Shortcuts, a description that could not be copied')
   },
   'the Day tab and its pages': async (app, page, looksRight) => {
     await app.tab('Day')

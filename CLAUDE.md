@@ -12,7 +12,7 @@ turns the files into a day replay, a diary, a map and trends. There is no server
 | suggest another approach, library or service | [docs/decisions.md](docs/decisions.md): the reasons, and what was turned down |
 | rely on something iOS does | [docs/iphone.md](docs/iphone.md): facts with sources, and which ones were tested |
 | change a file format or a shortcut | [docs/files.md](docs/files.md): what the shortcuts write and the app reads |
-| make or fix a shortcut | [docs/shortcuts.md](docs/shortcuts.md): descriptions for Siri that work, and what to check |
+| make or fix a shortcut | [docs/shortcuts.md](docs/shortcuts.md): how to make one with Siri, and what to check. The descriptions are in `src/siri` |
 
 Details about one part of the code are in `.claude/rules/` and load when its files are opened.
 
@@ -32,6 +32,7 @@ A file from the folder is read in `src/data/parse.ts`, combined with the others 
 | `screens/` | One file for each tab and each page that is opened from one |
 | `ui/` | What screens share: buttons, forms, the way back, loading files, updates |
 | `map/`, `charts/` | Everything that deals with MapLibre and ECharts |
+| `siri/` | What Siri makes each shortcut from, as plain text that the app copies |
 
 The code has more words for places than the screen. A *point* is one line of a file with a position, and a *save* is a point in the
 order of time. A *stop* is the saves in a row at one place, a *spot* a single place, and an *area* a city with its
@@ -153,7 +154,7 @@ all of these pass there. So push only when the owner asks for it. It runs on the
 - Loading skips files that haven't changed. When reading or storing a file gives something different, raise `READER`
   in `src/data/parse.ts`, or phones keep what the old reader made of their unchanged files.
 - The app runs Save steps, Save steps year, Save screen time, Save photo places and Show photos by their names, and opens
-  Save places (`src/ui/shortcuts.ts`). The setup guide and the descriptions for Siri in `docs/shortcuts.md` must use exactly
+  Save places (`src/ui/shortcuts.ts`). The setup guide and the descriptions in `src/siri` must use exactly
   those names, or the buttons find nothing.
 - An area without a name of its own is called "Near Graz". In a sentence use `inSentence` from `src/stats/areas.ts`, and in
   a list `areaList`, or the app says "in Near Graz". Only the city itself goes into the search (`city`), because "30 km

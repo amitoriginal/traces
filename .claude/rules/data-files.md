@@ -2,6 +2,7 @@
 paths:
   - "src/data/**"
   - "src/screens/Shortcuts.tsx"
+  - "src/siri/**"
   - "docs/files.md"
   - "docs/shortcuts.md"
   - "test-data/**"
@@ -10,9 +11,13 @@ paths:
 # Reading and storing files
 
 - [docs/files.md](../../docs/files.md) is the agreement between the shortcuts and the app. A new format changes five
-  things together: the parser, the steps in `src/screens/Shortcuts.tsx`, the description for Siri in
-  [docs/shortcuts.md](../../docs/shortcuts.md), the examples in `docs/files.md` and the files in `test-data/Traces`.
+  things together: the parser, the steps in `src/screens/Shortcuts.tsx`, the description for Siri in `src/siri`,
+  the examples in `docs/files.md` and the files in `test-data/Traces`.
   `tests/docs.test.ts` reads the last two.
+- **A description for Siri stands once,** in `src/siri`, in a file named after its shortcut. The page Shortcuts copies it, and
+  [docs/shortcuts.md](../../docs/shortcuts.md) links to it. A file that is added shows up in the guide by itself.
+- **Loaded files stand by kind** (`KINDS` in `src/screens/DataPages.tsx`). The day they go up to comes from the loaded data and not
+  from the names of the files, because a file of a month or a year doesn't say it. A new kind of file needs a row there.
 - Keep reading older formats. Old files stay in the person's folder, and Read all files again reads them.
 - A steps file drops its oldest day in case it was cut short, except a file named after its year alone, such as
   `health-2025.txt` (`WHOLE_YEAR` in `parse.ts`), whose search starts at midnight on 1 January. An empty year file

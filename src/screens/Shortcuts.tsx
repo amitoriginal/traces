@@ -1,6 +1,10 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Card } from '../ui/parts'
-import { RUNS, SAVE_STEPS } from '../ui/shortcuts'
+import { RUNS, SAVE_PHOTOS_YEAR, SAVE_STEPS, SAVE_STEPS_YEAR } from '../ui/shortcuts'
+
+/** What Siri makes a shortcut from, one file for each. The notes link to the same files, so every description is written once. */
+const FOR_SIRI = import.meta.glob<string>('../siri/*.txt', { query: '?raw', import: 'default', eager: true })
+const descriptionOf = (shortcut: string) => FOR_SIRI[`../siri/${shortcut.toLowerCase().replaceAll(' ', '-')}.txt`]?.trim()
 
 /** Marks a value that is inserted in Shortcuts, as opposed to text that is typed. */
 const V = ({ children }: { children: ReactNode }) => <mark>{children}</mark>
@@ -28,7 +32,17 @@ const FORMAT_TODAY = (
   </li>
 )
 
-interface Guide { title: string; actions: ReactNode; run: ReactNode; history?: ReactNode; historyTitle?: string; extra?: ReactNode; check: ReactNode }
+interface Guide {
+  title: string
+  actions: ReactNode
+  run: ReactNode
+  history?: ReactNode
+  historyTitle?: string
+  /** The shortcut that `history` makes, if it is one of its own. */
+  historyShortcut?: string
+  extra?: ReactNode
+  check: ReactNode
+}
 
 const GUIDES: Guide[] = [
   {
@@ -95,6 +109,7 @@ const GUIDES: Guide[] = [
     ),
     run: <p>By hand. When your steps are behind, the Data tab says so, with a button that runs it by name, so name it exactly “Save steps”. Each run saves the last 60 days into a new file, so nothing is replaced. Do not give it a fixed time: an iPhone blocks Health while it is locked.</p>,
     historyTitle: 'Past years, and after a long break',
+    historyShortcut: SAVE_STEPS_YEAR,
     history: (
       <>
         <ol className="steps">
@@ -189,6 +204,7 @@ const GUIDES: Guide[] = [
     ),
     run: <p>Time of Day, every Sunday at 11:30 in the morning, or at another time when you normally use your iPhone. It looks back 14 days, so a missed week loses nothing. After a longer break, run Save photos year from the day of the last run. Only dates and positions are saved, not the pictures.</p>,
     historyTitle: 'Past years, and after a long break',
+    historyShortcut: SAVE_PHOTOS_YEAR,
     history: (
       <>
         <ol className="steps">
@@ -209,7 +225,7 @@ const GUIDES: Guide[] = [
           <li>Delete everything after the repeat. This way, each photo is saved at once.</li>
         </ol>
         <p>Try it with one day of last week first, typed for both questions, and see whether the file is right. Then type the first day of a year, such as 2026-01-01, and tap Done at the second question. For a part of a year, type its last day there. Many photos can take more than an hour. Plug in the iPhone, keep Shortcuts open, and set Auto-Lock to Never in Settings › Display & Brightness until it is done.</p>
-        <p>If it stops with an error, nothing is lost. Load the Traces folder, see under Loaded files up to which day it came, and run it again from that day. If it stops there again, the next picture in Photos may be the reason. Then go on from the day after that picture, which skips the rest of its day.</p>
+        <p>If it stops with an error, nothing is lost. Load the Traces folder, tap <b>Photos</b> in Loaded files, and see beside the file <Name>photos-from-<V>start</V>.txt</Name> up to which day it came. Run it again from that day. If it stops there again, the next picture in Photos may be the reason. Then go on from the day after that picture, which skips the rest of its day.</p>
       </>
     ),
     check: <p>The file should have one line for each photo: a date and two numbers. Photos without a location have only the date.</p>,
@@ -264,8 +280,40 @@ const GUIDES: Guide[] = [
   },
 ]
 
-/** Which shortcut to run when, and then how to make each of them. */
+/** Which shortcut to run when, and then how to make each of them: with a description for Siri, or by hand. */
 export function Shortcuts({ guides, onGuides }: { guides: string[]; onGuides: (open: string[]) => void }) {
+  const [copied, setCopied] = useState<{ shortcut: string; worked: boolean }>()
+
+  async function copy(shortcut: string, description: string) {
+    // Without a safe connection, as with `npm run phone`, there is no clipboard at all.
+    const worked = await Promise.resolve().then(() => navigator.clipboard.writeText(description)).then(() => true, () => false)
+    setCopied({ shortcut, worked })
+  }
+
+  /** The way with Siri, above the steps for making the same by hand. */
+  function withSiri(shortcut: string) {
+    const description = descriptionOf(shortcut)
+    if (!description) return null
+    const state = copied?.shortcut === shortcut ? copied : undefined
+    return (
+      <>
+        <div className="siri">
+          <div className="card-head">
+            <h3>Let Siri make {shortcut}</h3>
+            <button className="text-button" aria-label={`Copy the description of ${shortcut}`} onClick={() => copy(shortcut, description)}>Copy</button>
+          </div>
+          <p role="status">
+            {!state ? 'On iOS 27, Siri makes it from a description.'
+              : state.worked ? <><b>Copied.</b> In Shortcuts, tap +, and paste it where you describe the shortcut.</>
+              : 'This could not be copied. Touch and hold the text below, select all of it and choose Copy.'}
+          </p>
+          {state?.worked === false && <pre>{description}</pre>}
+        </div>
+        <p>Or make it by hand:</p>
+      </>
+    )
+  }
+
   return (
     <>
       <Card title="When each shortcut runs">
@@ -280,7 +328,7 @@ export function Shortcuts({ guides, onGuides }: { guides: string[]; onGuides: (o
 
       <section className="card guide">
         <h2>How to make them</h2>
-        <p className="small">Start with these three steps, then open the guide for each shortcut you want.</p>
+        <p className="small">Start with these three steps, then open the guide for each shortcut you want. If you replace an old one, rename that first, and delete it once the new one works.</p>
         <ol className="steps">
           <li>In the <b>Files</b> app, open iCloud Drive and make a folder named <b>Traces</b>.</li>
           <li>Touch and hold that folder and choose <b>Keep Downloaded</b>, so this app can always read it.</li>
@@ -293,10 +341,11 @@ export function Shortcuts({ guides, onGuides }: { guides: string[]; onGuides: (o
         <section key={guide.title} className="card guide">
           <details open={guides.includes(guide.title)}>
             <summary onClick={e => { e.preventDefault(); onGuides(guides.includes(guide.title) ? guides.filter(g => g !== guide.title) : [...guides, guide.title]) }}>{guide.title}</summary>
+            {withSiri(guide.title.replace(/^\d+\. /, ''))}
             <ol className="steps">{guide.actions}</ol>
             <h3>When it runs</h3>
             {guide.run}
-            {guide.history && <><h3>{guide.historyTitle ?? 'First time only'}</h3>{guide.history}</>}
+            {guide.history && <><h3>{guide.historyTitle ?? 'First time only'}</h3>{guide.historyShortcut && withSiri(guide.historyShortcut)}{guide.history}</>}
             {guide.extra && <div className="extra"><h3>More detail (optional)</h3>{guide.extra}</div>}
             <h3>Check it</h3>
             {guide.check}

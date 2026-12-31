@@ -1,6 +1,6 @@
 # Files the app reads
 
-The shortcuts write these files and the app reads them. The **Data** tab in the app has the steps for each shortcut, and [shortcuts.md](shortcuts.md) has descriptions for Siri.
+The shortcuts write these files and the app reads them. The page **Shortcuts** in the app has the steps for each shortcut and a description for Siri for all but Save calendar, and [shortcuts.md](shortcuts.md) says what to check.
 A file is recognized by how its name starts, and it must be a text file or `.geojson`. Everything else is ignored.
 Folders inside the chosen one are read too, so choose the Traces folder itself and not one around it.
 

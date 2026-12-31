@@ -17,6 +17,7 @@ The app is called Traces and lives at https://amitoriginal.github.io/traces/, la
 - Saving a backup of names and notes through the share menu to the folder in iCloud Drive.
 - **Run Save steps** in the Data tab starts the shortcut. Once the folder is loaded, the tab no longer asks for steps.
 - The recap cards, on 31 December 2026: all of them for 2025 and 2026, and two for the years of which only photos are saved.
+- The recap of a trip, and a tap on the dot of a photo that opens its place, on 31 December 2026 in version 2026.12.31.1735.
 - **Save places works while the iPhone is locked,** on 31 December 2026. Its owner tried it and sent the shortcut, and every step in it is right.
 
 ## Not tried on the iPhone, the worst first
@@ -37,13 +38,13 @@ What would hurt most if it didn't work stands at the top.
 9. **Skipping the files that haven't changed** in a large folder. That needs Safari to give the moment of their last change. Without
    it, every file is read.
 10. **The diary with the real folder:** a trip's page and changing its days, moments, the stars, On this day, the years next to each
-    other, a year or a month on the Map with its short and full lists, the recap cards of all time and of a trip, and whether a recap card
+    other, a year or a month on the Map with its short and full lists, the recap cards of all time, and whether a recap card
     goes through the share menu to Photos or a friend. Also naming places one after the other. The words in the real places files haven't been
     seen, so some may show up that nobody planned.
 11. **The taller maps,** and scrolling on the Map tab, where a finger on the map moves the map. In Edge, a swipe that starts at the title, the
     box, the edge of the card or the tabs scrolls the page. A place there closes with another tap on its circle or with one beside it, and a
     double tap beside it only zooms in.
-12. **A tap on a number or on the dot of a photo, on the map of a day or a trip,** which opens its place, and from there **Last here**, **See all days here** and the way back. Also the page
+12. **A tap on a number on the map of a day or a trip,** which opens its place, and from there **Last here**, **See all days here** and the way back. Also the page
     for a name behind its pencil: whether the keyboard comes up by itself, whether Save stays in sight above it, and whether Back leads to the
     same spot. Then a tap on a name in use, and Separate for two places that share a name by mistake.
 13. **The mood of a day:** the blank face, the five faces, a tap beside them that closes them, and opening today before its files are loaded.
@@ -55,7 +56,9 @@ What would hurt most if it didn't work stands at the top.
     under the heading: Safari's engine on Windows draws no blur, so no check here can tell.
 16. **VoiceOver,** the iPhone's own larger text, and Reduce Motion.
 17. **Photo files from a trip to another time zone.** That Shortcuts writes a photo's time in the phone's current zone is assumed.
-18. **The step-by-step guides** in the app. All that works was built from the descriptions for Siri.
+18. **The page Shortcuts:** whether **Copy** hands the whole description to the Shortcuts app, and the steps by hand. All that works was
+    built from the descriptions for Siri.
+19. **Loaded files by kind,** with a year of files behind a row.
 
 ## The shortcuts
 
@@ -96,23 +99,17 @@ How to make each one is in [shortcuts.md](shortcuts.md), and what went wrong on 
    tab offers to save it.
 4. Run **Save steps year** for 2026, which fills this year's distance, then for 2024 and earlier, until a file comes
    out empty. Each of these years then has all its recap cards, and the steps of all time reach back as far. Delete Save steps history and its file, `health-history-2026-12-22.txt`.
-5. Build **Show photos**, then tap the number of photos on a day and on a trip.
+5. Build **Show photos** with **Copy** on the page Shortcuts, then tap the number of photos on a day and on a trip.
 6. Make the two automations for the car, one for Connected and one for Disconnected ([shortcuts.md](shortcuts.md), under Save places).
    Then look at a day with the car, `sleep` or `wake up` on the Day tab, and see whether every word there makes sense. From
    February 2027 on, read the first stars about Sleep mode, the car and screen time, which need a month or two of saves.
-7. Take newer libraries once their releases are a week old: TypeScript 7.1 from 25 December, Oxlint 1.99 and MapLibre 6.23
-   from 28 December, and Vite 8.4.6 from 31 December 2026. In a copy, every check passed with them.
+7. Take newer libraries in the next round: Playwright 1.66.1, and Oxlint 1.100 from 4 January 2027. TypeScript 7.1, Oxlint 1.99,
+   MapLibre 6.23 and Vite 8.4.6 were taken on 31 December 2026.
 
 ## Ideas for later, best first
 
 Chosen because they need no daily effort and Apple doesn't offer them. The order comes from research on 23 December 2026
 into web apps, apps that log a life by themselves, and travel and diary apps.
-
-**Easier to use:**
-
-- **The descriptions for Siri in the app,** each with a button that copies it. All shortcuts that work were built from them, and they are
-  needed on the phone.
-- **Loaded files by kind,** such as "Screen time: 365 files, up to 21 Dec", with the single files behind it.
 
 **More to find out:**
 
@@ -128,7 +125,7 @@ into web apps, apps that log a life by themselves, and travel and diary apps.
 **For the project itself:**
 
 - **A small program of its own for offline use** in place of the tool that makes one now, which brings 311 libraries for it. In a copy, 64
-  lines did the same.
+  lines did the same. The security notices of npm all come from that tool ([decisions.md](decisions.md)).
 - **Someone who taps at random,** as a check. A script that did this found a card that stayed on top of every other tab, which no other
   check had seen.
 

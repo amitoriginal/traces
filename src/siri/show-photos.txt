@@ -1,0 +1,6 @@
+Create a shortcut named "Show photos" with exactly these steps, in this order:
+1. Receive text as input from a link. If there is no input, continue.
+2. Get the date from the input. The input is a date and time in ISO 8601 format, such as 2026-12-05T00:00:00+01:00.
+3. Find photos whose date taken is between that date and the current date, sorted by date taken with the oldest first, with a limit of 1 photo.
+4. Open that photo in the Photos app with the action "Open Photo".
+Don't add any automation: another app runs it with a link. Do nothing else: no questions, no notifications, and don't show the result.

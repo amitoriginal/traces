@@ -411,6 +411,11 @@ owner asked to arrange it by the latest guidelines. Read that day:
 
 - **Pages and not folds.** What unfolds in the middle of a long page pushes everything else away. A page has a title, room,
   and a way back that a swipe already knows.
+- **Loaded files unfold on their page.** One row for each kind says how many there are and up to which day they go, which is what
+  someone looks for among hundreds. A page for each kind would be a third level, and the open list scrolls in a box of its own, so it
+  pushes little away. Built on 31 December 2026.
+- **The descriptions for Siri are on the page Shortcuts, each behind a button that copies it.** They are needed on the phone, and every
+  shortcut that works was made from one. Before, they stood only in the notes of this project.
 - **One button to load.** Whoever can pick the folder never needs to choose single files, so that moved to Loaded files. An
   iPhone needs iOS 18.4 to hand over a folder.
 - **Safari is told about the Home Screen.** Only there does an iPhone keep everything. In Safari alone it goes after a week without a

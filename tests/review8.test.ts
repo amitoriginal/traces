@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto'
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { formatDay } from '../src/data/dates'
 import { db, deleteEverything, loadFiles, readStored } from '../src/data/db'
@@ -79,20 +79,21 @@ it('never calls home new, not even after a move', () => {
 
 describe('the guides in the app and the descriptions for Siri', () => {
   const guides = readFileSync(new URL('../src/screens/Shortcuts.tsx', import.meta.url), 'utf8')
-  const notes = readFileSync(new URL('../docs/shortcuts.md', import.meta.url), 'utf8')
+  const siri = new URL('../src/siri/', import.meta.url)
+  const forSiri = readdirSync(siri).map(file => readFileSync(new URL(file, siri), 'utf8'))
 
   it('save files under names that the app reads', () => {
     const inGuides = [...guides.matchAll(/([a-z]+(?:-[a-z]+)*-)<V>/g)].map(([, name]) => name)
-    const forSiri = [...notes.matchAll(/file named "([a-z-]+)"/g)].map(([, name]) => name)
+    const inDescriptions = [...forSiri.join('\n').matchAll(/file named "([a-z-]+)"/g)].map(([, name]) => name)
     expect(new Set(inGuides).size).toBeGreaterThan(5)
-    expect(new Set(forSiri).size).toBeGreaterThan(4)
-    for (const name of [...inGuides, ...forSiri]) expect(fileKind(`${name}2026-01-01.txt`), name).not.toBe('unknown')
+    expect(new Set(inDescriptions).size).toBeGreaterThan(4)
+    for (const name of [...inGuides, ...inDescriptions]) expect(fileKind(`${name}2026-01-01.txt`), name).not.toBe('unknown')
   })
 
   it('both make Save photos year so that it can go on after it stopped', () => {
     const guide = guides.slice(guides.indexOf("title: '4. Save photo places'"), guides.indexOf("title: '5. "))
     for (const part of ['Order: Oldest First', 'Such as 2026-01-01', 'add 1 year', 'Up to which day? Tap Done for a whole year.', 'set Default Answer to', 'add 1 day', 'Media Type is Image', 'Append to Text File', 'photos-from-', 'Make New Line: on', 'Delete everything after the repeat', '“Save photos year”']) expect(guide, part).toContain(part)
-    const description = notes.slice(notes.indexOf('Create a shortcut named "Save photos year"')).split('```')[0]
+    const description = forSiri.find(text => text.startsWith('Create a shortcut named "Save photos year"'))
     for (const part of ['Such as 2026-01-01', 'Add 1 year', 'Up to which day? Tap Done for a whole year.', 'as the default answer', 'add 1 day', 'media type is image', 'the oldest first', 'Append this text as a new line', '"photos-from-"', 'Nothing comes after the repeat']) expect(description, part).toContain(part)
   })
 })

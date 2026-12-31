@@ -1,0 +1,13 @@
+Create a shortcut named "Save screen time" with exactly these steps, in this order:
+1. Receive text as input, from other shortcuts or from a link. If there is no input, continue.
+2. If the input is a date written as yyyy-MM-dd, get the date from the input, then get the start of that day. Otherwise, subtract 1 day from the current date, then get the start of that day.
+3. Format the If result as yyyy-MM-dd.
+4. Make a text with the numbers 0 to 23, one per line, and split it by new lines.
+5. Repeat with each item in the split text. Inside the repeat, do these steps:
+   a. Add Repeat Item hours to the If result, and set a variable named "hour start" to it.
+   b. Add 1 hour to "hour start", and set a variable named "hour end" to it.
+   c. Get the App & Website Activity for apps only, between "hour start" and "hour end".
+   d. Make a text with "hour " and the Repeat Item on the first line, and that activity below it, one app per line. This text is the last step inside the repeat.
+6. After the repeat, combine the Repeat Results with new lines.
+7. Save the combined text as a file named "screentime-", then the formatted date from step 3, then ".txt", in the folder "Traces" in iCloud Drive, without asking where to save, and replace the file if it already exists.
+Run it by itself every day at 11:00, without asking and without a notification, also when the iPhone is locked. Do nothing else: no questions, no notifications, and don't show the result.

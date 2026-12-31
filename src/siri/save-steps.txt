@@ -1,0 +1,9 @@
+Create a shortcut named "Save steps" with exactly these steps, in this order:
+1. Find my Health samples of the type Steps with a start date in the last 60 days, grouped by day, without filling in missing days, with the unit set to count. Get the start dates of all these samples and format them as ISO 8601 with the time. Then get the values of all these samples.
+2. Do the same for Walking + Running Distance, with the unit set to km.
+3. Do the same for Flights Climbed, with the unit set to count.
+4. Format the current date as ISO 8601 with the time.
+5. Format the current date as yyyy-MM-dd.
+6. Make one text, without any loop, with these lines in this order: "saved " and the date from step 4; "steps"; the formatted start dates of the steps; the values of the steps; "distance km"; the formatted start dates of the distance; the values of the distance; "floors"; the formatted start dates of the flights climbed; the values of the flights climbed.
+7. Save the text as a file named "health-", then the date from step 5, then ".txt", in the folder "Traces" in iCloud Drive, without asking where to save, and replace the file if it already exists.
+Don't add any automation: I will run it myself. Do nothing else: no questions, no notifications, and don't show the result.

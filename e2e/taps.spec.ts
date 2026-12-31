@@ -395,3 +395,22 @@ test('the focus goes on from the card when the button that had it is gone', asyn
   await app.button('Save slowly').tap()
   await expect(page.getByRole('heading', { name: 'Slow' })).toBeFocused()
 })
+
+test('a description for Siri is copied whole, and shown where that is refused', async ({ app, page }) => {
+  await app.dataPage('Shortcuts')
+  await page.evaluate(() => { navigator.clipboard.writeText = text => { document.title = text; return Promise.resolve() } })
+  await page.locator('.guide summary').filter({ hasText: 'Save steps' }).tap()
+  const [steps, year] = [page.locator('.siri:visible').first(), page.locator('.siri:visible').last()]
+  await app.button('Copy the description of Save steps').tap()
+  await expect(steps.getByRole('status')).toContainText('Copied. In Shortcuts, tap +')
+  await expect(page).toHaveTitle(/^Create a shortcut named "Save steps" .* 7\. Save the text .* don't show the result\.$/)
+  // Only the last one is what comes out when pasting.
+  await app.button('Copy the description of Save steps year').tap()
+  await expect(year.getByRole('status')).toContainText('Copied.')
+  await expect(steps.getByRole('status')).toHaveText('On iOS 27, Siri makes it from a description.')
+  await expect(page).toHaveTitle(/^Create a shortcut named "Save steps year"/)
+  await page.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new Error('refused')) })
+  await app.button('Copy the description of Save steps').tap()
+  await expect(steps.getByRole('status')).toContainText('This could not be copied.')
+  await expect(steps.locator('pre')).toContainText('Create a shortcut named "Save steps" with exactly these steps')
+})

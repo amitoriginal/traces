@@ -1,11 +1,11 @@
-import { memo, useContext, useEffect, useRef, useState, type MouseEvent } from 'react'
+import { memo, useContext, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
 import { BUILT } from '../built'
 import { deleteEverything } from '../data/db'
 import { setSetting, useSetting } from '../data/settings'
-import type { FileNote } from '../data/types'
+import type { Dataset, DayKey, FileKind, FileNote, PlacePoint } from '../data/types'
 import { STREETS_NOTE } from '../map/MapFrame'
 import type { Model } from '../model'
-import { counted, formatMoment, formatVersion } from '../ui/format'
+import { counted, formatEarlier, formatMoment, formatVersion } from '../ui/format'
 import { glideTo } from '../ui/glide'
 import { LoadNotice, type FileLoader } from '../ui/loader'
 import { chooseLook, look, LOOKS, type Look } from '../ui/look'
@@ -15,6 +15,7 @@ import { useStore } from '../ui/store'
 import { StoredHere } from '../ui/stored'
 import { lookForUpdate, update, useUpdate, type UpdateState } from '../ui/update'
 import { useBackup } from '../ui/useBackup'
+import { useToday } from '../ui/useToday'
 import { Shortcuts } from './Shortcuts'
 
 /**
@@ -38,7 +39,7 @@ export function DataPages({ page, model, loader, guides, onGuides, onBack, onFil
       <Head title={DATA_PAGES[page]} onBack={onBack} />
       <LoadNotice loader={loader} onFiles={page === 'files' ? undefined : onFiles} />
       {page === 'shortcuts' && <Shortcuts guides={guides} onGuides={onGuides} />}
-      {page === 'files' && <LoadedFiles loader={loader} />}
+      {page === 'files' && <LoadedFiles data={model.data} loader={loader} />}
       {page === 'entries' && <NamesAndNotes model={model} />}
       {page === 'settings' && <Settings />}
       {page === 'about' && <About model={model} isReading={loader.state.status === 'reading'} onDeleted={onDeleted} />}
@@ -46,13 +47,27 @@ export function DataPages({ page, model, loader, guides, onGuides, onBack, onFil
   )
 }
 
+type Loaded = Pick<Dataset, 'days' | 'points' | 'screen' | 'events'>
+const pointsFrom = (source: PlacePoint['source']) => ({ points }: Loaded) => points.filter(p => p.source === source).map(p => p.day)
+
+/** Every kind of file in the order of the Data tab, with the days that such files brought, oldest first. */
+const KINDS: [Exclude<FileKind, 'unknown'>, string, (data: Loaded) => DayKey[]][] = [
+  ['health', 'Steps', data => data.days.map(d => d.date)],
+  ['location', 'Places', pointsFrom('log')],
+  ['track', 'Tracks from another app', pointsFrom('track')],
+  ['photos', 'Photos', pointsFrom('photo')],
+  ['screentime', 'Screen time', data => data.screen.map(r => r.date)],
+  ['calendar', 'Calendar', data => data.events.map(e => e.day)],
+  ['backup', 'Backups', () => []],
+]
+
 /**
- * The list of loaded files, which grows to hundreds of rows. It is drawn again only when the files change, and not each
- * time the page is, such as when a load starts.
+ * All files of one kind, which can be hundreds. They are drawn again only when the files change, and not each time the page is,
+ * such as when a load starts.
  */
-const FileTable = memo(function FileTable({ files }: { files: FileNote[] }) {
+const FileTable = memo(function FileTable({ kind, files }: { kind: string; files: FileNote[] }) {
   return (
-    <div className="table-wrap" role="region" aria-label="All loaded files" tabIndex={0}>
+    <div className="table-wrap" role="region" aria-label={`${kind}, all files`} tabIndex={0}>
       <table className="files">
         <thead><tr><th scope="col">File</th><th scope="col">Found</th></tr></thead>
         <tbody>{files.map(f => <tr key={f.name}><td>{f.name}</td><td>{f.found}</td></tr>)}</tbody>
@@ -61,8 +76,26 @@ const FileTable = memo(function FileTable({ files }: { files: FileNote[] }) {
   )
 })
 
-/** What went wrong comes first, then the rare ways to load, and last the list, because it is long. */
-function LoadedFiles({ loader }: { loader: FileLoader }) {
+/** One row for each kind of file: how many there are and up to which day they go. A tap unfolds the files themselves. */
+function FilesByKind({ files, data }: { files: FileNote[]; data: Dataset }) {
+  const today = useToday()
+  const byKind = useMemo(() => Map.groupBy(files, f => f.kind), [files])
+  return KINDS.map(([kind, name, daysIn]) => {
+    const all = byKind.get(kind)
+    if (!all) return null
+    // Files without anything to use can be here next to the sample data. And a day after today comes from a wrong clock.
+    const upTo = data.isSample ? undefined : daysIn(data).findLast(day => day <= today)
+    return (
+      <details key={kind} className="kind">
+        <summary><span><b>{name}</b><small className="small">{counted(all.length, 'file')}{upTo && `, up to ${formatEarlier(upTo, today)}`}</small></span></summary>
+        <FileTable kind={name} files={all} />
+      </details>
+    )
+  })
+}
+
+/** What went wrong comes first, then the rare ways to load, and last the files, because there are many. */
+function LoadedFiles({ data, loader }: { data: Dataset; loader: FileLoader }) {
   const { files } = useContext(StoredHere)
   const withProblems = files.filter(f => f.problems.length)
   const reading = loader.state.status === 'reading'
@@ -83,7 +116,7 @@ function LoadedFiles({ loader }: { loader: FileLoader }) {
         </div>
       </Card>
       <Card title={files.length ? counted(files.length, 'loaded file') : 'Nothing loaded yet'}>
-        {files.length > 0 ? <FileTable files={files} /> : <p className="small">Files show up here once you have loaded your Traces folder in the Data tab.</p>}
+        {files.length > 0 ? <FilesByKind files={files} data={data} /> : <p className="small">Files show up here once you have loaded your Traces folder in the Data tab.</p>}
       </Card>
     </>
   )

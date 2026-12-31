@@ -1,9 +1,12 @@
 # The shortcuts
 
 How the shortcuts are made, so any of them can be made again. What their files contain is in [files.md](files.md).
-The page **Shortcuts** behind the app's Data tab starts with **When each shortcut runs**, and then has step-by-step guides
-for building them by hand. That list is `RUNS` in `src/ui/shortcuts.ts`. A test compares it with the table below and with
-the guides, so change all three together.
+The page **Shortcuts** behind the app's Data tab starts with **When each shortcut runs**, and then has a guide for each of them:
+the steps for building it by hand and, for all but Save calendar, a button that copies its description for Siri. That list is `RUNS` in
+`src/ui/shortcuts.ts`. A test compares it with the table below and with the guides, so change all three together.
+
+The descriptions for Siri are files of their own in [src/siri](../src/siri), one for each shortcut except Save calendar and named after it. The app copies
+what stands in them, so there is no second copy to keep up to date.
 
 ## What each one does
 
@@ -26,7 +29,8 @@ places, so they must be named exactly as above.
 On iOS 27, Shortcuts makes a new shortcut from a description.
 
 1. If there is an old one of the same name, rename it, such as to "Save places old". It stays until the new one works.
-2. In Shortcuts, tap **+** and paste the description below into the field that asks what the shortcut should do.
+2. In Traces, open **Data › Shortcuts** and the guide of the shortcut, and tap **Copy**. In Shortcuts, tap **+** and paste it into the
+   field that asks what the shortcut should do.
 3. Check what Siri built (see below), or share the shortcut as a file and have it checked.
 4. Run it once by hand and choose **Always Allow** when asked. A shortcut that starts by itself can't ask.
 5. For one that runs by itself, tap the arrow next to when it runs. **Automation** has to be on, and **Confirm Before
@@ -38,7 +42,7 @@ original, so remove that until it takes its place. Nobody has tried this here ye
 
 ### What Siri got wrong before, and what to check
 
-These all happened on 22 and 24 December 2026, and the descriptions below are written to avoid them:
+These all happened on 22 and 24 December 2026, and the descriptions are written to avoid them:
 
 - **A Health search without a unit finds nothing.** Every Find Health Samples needs its unit: count for steps and
   stairs, km for distance.
@@ -71,9 +75,7 @@ These all happened on 22 and 24 December 2026, and the descriptions below are wr
 
 ## Save places
 
-```text
-Create a shortcut named "Save places". It can receive text from other shortcuts, and if it gets no input, it continues without asking. First get my current location, the battery level, whether the iPhone is connected to a charger, and the current Focus. Then make one line of text in exactly this form: the current date in ISO 8601 format with the time, " | ", the latitude, " | ", the longitude, " | ", the city, " | battery ", the battery level, " | charger ", whether it is connected to a charger, " | focus ", the name of the current Focus, " | event ", and the shortcut input. Append this line as a new line to the text file named "places-" followed by the current year and month as yyyy-MM and ".txt", such as "places-2026-12.txt", in the folder "Traces" in iCloud Drive, and create the file if it doesn't exist. Run it by itself, without asking and without a notification: every day at 9:00, 12:30, 15:00, 19:30 and 21:30; when my iPhone is connected to a charger and when it is disconnected; and when Do Not Disturb turns on and when it turns off. Do nothing else: no questions, no notifications, and don't show the result.
-```
+**[The description for Siri](../src/siri/save-places.txt)**
 
 Check that the month is written `yyyy-MM`, with a capital MM. A small mm means minutes and starts a new file every
 minute. The app's own guide builds a simpler Save places, with fewer details; the description here is the one in use.
@@ -122,21 +124,7 @@ up the city again.
 
 ## Save screen time
 
-```text
-Create a shortcut named "Save screen time" with exactly these steps, in this order:
-1. Receive text as input, from other shortcuts or from a link. If there is no input, continue.
-2. If the input is a date written as yyyy-MM-dd, get the date from the input, then get the start of that day. Otherwise, subtract 1 day from the current date, then get the start of that day.
-3. Format the If result as yyyy-MM-dd.
-4. Make a text with the numbers 0 to 23, one per line, and split it by new lines.
-5. Repeat with each item in the split text. Inside the repeat, do these steps:
-   a. Add Repeat Item hours to the If result, and set a variable named "hour start" to it.
-   b. Add 1 hour to "hour start", and set a variable named "hour end" to it.
-   c. Get the App & Website Activity for apps only, between "hour start" and "hour end".
-   d. Make a text with "hour " and the Repeat Item on the first line, and that activity below it, one app per line. This text is the last step inside the repeat.
-6. After the repeat, combine the Repeat Results with new lines.
-7. Save the combined text as a file named "screentime-", then the formatted date from step 3, then ".txt", in the folder "Traces" in iCloud Drive, without asking where to save, and replace the file if it already exists.
-Run it by itself every day at 11:00, without asking and without a notification, also when the iPhone is locked. Do nothing else: no questions, no notifications, and don't show the result.
-```
+**[The description for Siri](../src/siri/save-screen-time.txt)**
 
 Check that the automation repeats every day, and that the file lists `hour 0` to `hour 23`.
 
@@ -147,17 +135,7 @@ its own, or replaces the file of the same year, so no run loses days that only a
 
 **Save steps**, the last 60 days. Run it whenever the Data tab says your steps are behind.
 
-```text
-Create a shortcut named "Save steps" with exactly these steps, in this order:
-1. Find my Health samples of the type Steps with a start date in the last 60 days, grouped by day, without filling in missing days, with the unit set to count. Get the start dates of all these samples and format them as ISO 8601 with the time. Then get the values of all these samples.
-2. Do the same for Walking + Running Distance, with the unit set to km.
-3. Do the same for Flights Climbed, with the unit set to count.
-4. Format the current date as ISO 8601 with the time.
-5. Format the current date as yyyy-MM-dd.
-6. Make one text, without any loop, with these lines in this order: "saved " and the date from step 4; "steps"; the formatted start dates of the steps; the values of the steps; "distance km"; the formatted start dates of the distance; the values of the distance; "floors"; the formatted start dates of the flights climbed; the values of the flights climbed.
-7. Save the text as a file named "health-", then the date from step 5, then ".txt", in the folder "Traces" in iCloud Drive, without asking where to save, and replace the file if it already exists.
-Don't add any automation: I will run it myself. Do nothing else: no questions, no notifications, and don't show the result.
-```
+**[The description for Siri](../src/siri/save-steps.txt)**
 
 **Save steps year**, one calendar year at a time. It asks which year, then saves it from 1 January to 1 January of
 the next year as `health-2025.txt` and so on. Run it once for each year, newest first, until a file comes out empty.
@@ -167,19 +145,7 @@ last year.
 A file named after its year alone keeps its first day, because its search starts at midnight on 1 January. It asks
 for text rather than a number, so the name never becomes `health-2,025.txt`. Spaces around the year are fine.
 
-```text
-Create a shortcut named "Save steps year" with exactly these steps, in this order:
-1. Ask for text with the question "Which year? Such as 2025".
-2. Get the date from the text made of the provided input followed by "-01-01", such as 2025-01-01, and set a variable named "year start" to it.
-3. Add 1 year to "year start", and set a variable named "year end" to it.
-4. Find my Health samples of the type Steps with a start date between "year start" and "year end", grouped by day, without filling in missing days, with the unit set to count. Get the start dates of all these samples and format them as ISO 8601 with the time. Then get the values of all these samples.
-5. Do the same for Walking + Running Distance, with the unit set to km.
-6. Do the same for Flights Climbed, with the unit set to count.
-7. Format the current date as ISO 8601 with the time.
-8. Make one text, without any loop, with these lines in this order: "saved " and the formatted current date; "steps"; the formatted start dates of the steps; the values of the steps; "distance km"; the formatted start dates of the distance; the values of the distance; "floors"; the formatted start dates of the flights climbed; the values of the flights climbed.
-9. Save the text as a file named "health-", then the provided input from step 1, then ".txt", in the folder "Traces" in iCloud Drive, without asking where to save, and replace the file if it already exists.
-Don't add any automation: I will run it myself. Do nothing else: no other questions, no notifications, and don't show the result.
-```
+**[The description for Siri](../src/siri/save-steps-year.txt)**
 
 Check that each of the three searches shows its unit: count, km and count, and that Save steps year searches
 between year start and year end. If a run stops because of the amount of data, turn on **Settings › Apps › Shortcuts ›
@@ -190,17 +156,7 @@ Advanced › Allow Sharing Large Amounts of Data**.
 When and where photos were taken, never the pictures. On days without a saved place, Traces takes a photo's place
 instead, so this also fills in the past. It looks back 14 days every week, so one missed run loses nothing.
 
-```text
-Create a shortcut named "Save photo places" with exactly these steps, in this order:
-1. Find all photos whose date taken is in the last 14 days and that are not screenshots, sorted by date taken with the oldest first, without a limit.
-2. Repeat with each of these photos. Inside the repeat, do exactly these two steps:
-   a. Get the location of the Repeat Item.
-   b. Make a text on one line: the date taken of the Repeat Item in ISO 8601 format with the time, " | ", the latitude of that location, " | ", the longitude of that location. This text is the last step inside the repeat.
-3. After the repeat, combine the Repeat Results with new lines.
-4. Format the current date as yyyy-MM-dd.
-5. Save the combined text as a file named "photos-", then the date from step 4, then ".txt", in the folder "Traces" in iCloud Drive, without asking where to save, and replace the file if it already exists.
-Run it by itself every Sunday at 11:30, without asking and without a notification, also when the iPhone is locked. Do nothing else: no other checks, no questions, no notifications, and don't show the result.
-```
+**[The description for Siri](../src/siri/save-photo-places.txt)**
 
 It has no If for photos without a location, because extra steps are where Siri went wrong before. Those lines come out
 with an empty position, which Traces takes as normal. Check that the search says **the last 14 days** and has no limit,
@@ -247,20 +203,7 @@ It asks for the first day and for the last one, and offers the day one year
 later as the answer to the second question, so a tap on Done covers a whole year. It saves each photo at once, so nothing is
 lost when it stops, and it leaves out videos, which may be what takes long.
 
-```text
-Create a shortcut named "Save photos year" with exactly these steps, in this order:
-1. Ask for text with the question "From which day? Such as 2026-01-01", and set a variable named "start" to the provided input.
-2. Get the date from the variable "start", and set a variable named "first day" to it.
-3. Add 1 year to "first day", and format the result as yyyy-MM-dd.
-4. Ask for text with the question "Up to which day? Tap Done for a whole year.", with the formatted date from step 3 as the default answer.
-5. Get the date from the provided input of step 4, add 1 day to it, and set a variable named "last day" to the result.
-6. Find all photos whose media type is image, whose date taken is between "first day" and "last day", and that are not screenshots, sorted by date taken with the oldest first, without a limit.
-7. Repeat with each of these photos. Inside the repeat, do exactly these three steps:
-   a. Get the location of the Repeat Item.
-   b. Make a text on one line: the date taken of the Repeat Item in ISO 8601 format with the time, " | ", the latitude of that location, " | ", the longitude of that location.
-   c. Append this text as a new line to the text file named "photos-from-", then the value of the variable "start", then ".txt", in the folder "Traces" in iCloud Drive, and create the file if it doesn't exist.
-Nothing comes after the repeat. Don't add any automation: I will run it myself. Do nothing else: no other checks, no other questions, no notifications, and don't show the result.
-```
+**[The description for Siri](../src/siri/save-photos-year.txt)**
 
 Check that the second question has the formatted date as its **Default Answer** (tap Show More), and that 1 day is added to
 what it returns, so that the last day is included. Check that the search has Media Type is Image, sorts by Date Taken with
@@ -275,8 +218,8 @@ To run it:
    location of each photo one by one, so a year with many photos can take more than an hour.
 3. Type the first day, such as 2026-01-01. For a whole year, tap Done at the second question. For a part of it, such as two
    or three months, type its last day there. Then keep Shortcuts open.
-4. If it stops with an error, load the Traces folder. **Loaded files** has the file at the top and says up to which day it
-   goes. Without a day, its photos aren't in order. Run it again from that day. A photo that is saved twice counts once.
+4. If it stops with an error, load the Traces folder. In **Loaded files**, tap **Photos** and look beside the file that begins with `photos-from-`: it
+   says up to which day the file goes. The day in the row **Photos** itself is the newest one of all photo files. Without a day beside the file, its photos aren't in order. Run it again from that day. A photo that is saved twice counts once.
 5. If it stops there again, the next picture in Photos may be the reason. Go on from the day after that picture, which skips
    the rest of its day.
 
@@ -293,14 +236,7 @@ The way from a day in Traces to its pictures. The Day tab and a trip's page hand
 time zone, such as `2026-12-05T00:00:00+01:00`. It opens the Photos app at the first picture from then on. It saves
 nothing, and no picture comes into Traces.
 
-```text
-Create a shortcut named "Show photos" with exactly these steps, in this order:
-1. Receive text as input from a link. If there is no input, continue.
-2. Get the date from the input. The input is a date and time in ISO 8601 format, such as 2026-12-05T00:00:00+01:00.
-3. Find photos whose date taken is between that date and the current date, sorted by date taken with the oldest first, with a limit of 1 photo.
-4. Open that photo in the Photos app with the action "Open Photo".
-Don't add any automation: another app runs it with a link. Do nothing else: no questions, no notifications, and don't show the result.
-```
+**[The description for Siri](../src/siri/show-photos.txt)**
 
 Check that the search uses the date from step 2 and has a limit of 1 with the oldest first, and that the last action is
 **Open Photo**, which is new in iOS 27. Then open a day with photos in the Day tab and tap the number of photos.

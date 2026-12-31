@@ -27,7 +27,7 @@ test('a new version waits until someone taps Update, and keeps everything', asyn
   await expect(app.title).toHaveText('Day')
   await expect(page.locator('.day-note')).toHaveText('Before the update')
   await app.dataPage('Loaded files')
-  await expect(page.locator('tbody tr').first()).toBeVisible()
+  await expect(page.locator('.kind').first()).toBeVisible()
 })
 
 test('a note and a name that are still open are kept when another window switches to the new version', async ({ app, page }) => {
