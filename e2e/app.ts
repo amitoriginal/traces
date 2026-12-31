@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { cpSync, readFileSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
@@ -26,22 +27,32 @@ const TYPES: Record<string, string> = { '.html': 'text/html', '.js': 'text/javas
 
 export type Website = Awaited<ReturnType<typeof makeWebsite>>
 
+const checksum = (text: string) => createHash('sha256').update(text).digest('base64')
+
 /** The website with the built app. It can have a newer version, and it can be out of reach, as without a connection. */
 async function makeWebsite() {
+  const PAGE = readFileSync('dist/index.html', 'utf8')
+  const NEWER_PAGE = `${PAGE}<!-- newer -->`
+  const { built } = JSON.parse(readFileSync('dist/version.json', 'utf8')) as { built: string }
+  const LATER = '2030-01-01T12:00:00.000Z'
   let newer = false
   let half = false
+  let again = false
   let looks = 0
   const server = createServer((request, response) => {
     const path = new URL(request.url ?? '/', 'http://localhost').pathname
     const name = path.endsWith('/') ? `${path}index.html` : path
     if (name === '/sw.js') looks++
+    if (again && name !== '/sw.js') return request.socket.destroy()
     try {
       let body: string | Buffer = readFileSync(join('dist', decodeURIComponent(name)))
-      // A new version differs in the moment it was built and in the list of its files, where the page counts as a new one.
-      if (newer && name === '/version.json') body = JSON.stringify({ built: '2030-01-01T12:00:00.000Z' })
-      if (newer && name === '/sw.js') body = `${body.toString().replace('url:"index.html",revision:"', '$&newer-')}\n// newer`
+      // A new version differs in the moment it was built, in the page, and so in the list of its files.
+      if (newer && name === '/version.json') body = JSON.stringify({ built: LATER })
+      if (newer && name === '/sw.js') body = body.toString().replace(built, LATER).replace(checksum(PAGE), checksum(NEWER_PAGE))
+      // No engine on a computer looks at certificates, as Safari on an iPhone does. One more word makes it take the program for a new one.
+      if (again && name === '/sw.js') body = `${body.toString()}\n// again`
       // In the middle of a publish, the list of files is new and the page itself can still be the one from before.
-      if (half && name === '/index.html') body = `${body.toString()}\n<!-- from before -->`
+      if (newer && !half && name === '/index.html') body = NEWER_PAGE
       response.writeHead(200, { 'content-type': TYPES[extname(name)] ?? 'application/octet-stream', 'cache-control': 'no-cache' }).end(body)
     } catch {
       response.writeHead(404).end()
@@ -61,6 +72,8 @@ async function makeWebsite() {
     looks: () => looks,
     publishNewer: () => { [newer, half] = [true, false] },
     publishHalf: () => { [newer, half] = [true, true] },
+    /** The same version as before, but the browser installs it once more, and the connection breaks right after. */
+    publishAgain: () => { again = true },
     goAway: () => {
       server.close()
       server.closeAllConnections()

@@ -8,7 +8,7 @@ const LOOK_AGAIN = 15 * 60 * 1000
 const TAKES_OVER = 4000
 
 /**
- * The published app runs from a copy on the phone, so it works without internet. A new version is downloaded next to that
+ * The published app runs from a copy on the phone (`src/sw.js`), so it works without internet. A new version is downloaded next to that
  * copy and waits, because two versions must not run at once. In Safari it takes over when the page was closed. An app on
  * the Home Screen has no reload button and is hardly ever closed, so it needs a button of its own.
  *
@@ -66,7 +66,10 @@ async function loadAgain() {
 /** Starts to watch for new versions. Called once, before the app is drawn. */
 export function watchForUpdates() {
   const workers = navigator.serviceWorker
-  if (!workers) return
+  // Only the published app has a copy (src/sw.js), and only over a safe connection or on the computer itself.
+  if (!workers || import.meta.env.DEV) return
+  // The app itself comes first. Where the phone refuses, as when it is full, the app still runs from the network.
+  addEventListener('load', () => { workers.register('./sw.js').catch(() => {}) })
   void workers.ready.then(found => {
     registration = found
     lookedAt = Date.now()

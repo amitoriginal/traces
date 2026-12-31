@@ -145,7 +145,7 @@ all of these pass there. So push only when the owner asks for it. It runs on the
   read such words through `plain` in `tests/madeUp.ts`.
 - The newest day is usually unfinished. Averages end at `lastDay`, and places run on to `lastPlaceDay`.
 - After publishing, an open app keeps running the old version, even after a reload. The new one is downloaded next to it
-  and starts with a tap on **Update**, or once the app was closed completely (`src/ui/update.ts`). To test that, serve one
+  and starts with a tap on **Update**, or once the app was closed completely (`src/ui/update.ts`, `src/sw.js`). To test that, serve one
   build and then another from the same address. The version in the last row of the Data tab, or on About Traces while an update waits, is the time the running copy was built, in the
   phone's own time, such as `2026.12.22.1012`.
 - Each build carries its own time, so a local build never has the same file names as the published one. To check

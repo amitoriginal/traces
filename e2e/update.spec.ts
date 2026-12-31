@@ -30,6 +30,32 @@ test('a new version waits until someone taps Update, and keeps everything', asyn
   await expect(page.locator('.kind').first()).toBeVisible()
 })
 
+test('opens without a connection after the same version was installed again, as Safari does after a new certificate', async ({ app, page, website }) => {
+  await app.open()
+  await app.keptOffline()
+  website.publishAgain()
+  const states = await page.evaluate(async () => {
+    const registration = await navigator.serviceWorker.ready
+    const states: string[] = []
+    await new Promise<void>(done => {
+      registration.addEventListener('updatefound', () => {
+        const next = registration.installing!
+        next.addEventListener('statechange', () => {
+          states.push(next.state)
+          done()
+        })
+      })
+      void registration.update().catch(() => done())
+    })
+    return states
+  })
+  // It is there although nothing could be downloaded, because all of it was there before.
+  expect(states).toEqual(['installed'])
+  website.goAway()
+  await page.reload()
+  for (const tab of ['Diary', 'Map', 'Trends', 'Data'] as const) await app.tab(tab)
+})
+
 test('a note and a name that are still open are kept when another window switches to the new version', async ({ app, page }) => {
   await app.open()
   await app.keptOffline()
@@ -54,7 +80,7 @@ test('a note and a name that are still open are kept when another window switche
   await expect(page.locator('.story')).toContainText('Harbor flat')
 })
 
-test('a version that is only half published is not offered until all of it is there', async ({ app, page, website }) => {
+test('a version that is only half published is not offered until all of it is there, also without a connection', async ({ app, page, website }) => {
   await app.open()
   await app.keptOffline()
   website.publishHalf()
@@ -64,6 +90,19 @@ test('a version that is only half published is not offered until all of it is th
   website.publishNewer()
   await app.button('Check for updates').tap()
   await expect(app.button('Update').first()).toBeVisible()
+  const loadedAgain = page.waitForEvent('load')
+  await app.button('Update').first().tap()
+  await loadedAgain
+  // The first try broke off. In Safari's engine, what it had stored was missing after the second one, and nothing said so.
+  await expect(app.title).toHaveText('About Traces')
+  website.goAway()
+  await page.reload()
+  for (const tab of ['Diary', 'Map', 'Trends', 'Data'] as const) await app.tab(tab)
+  // Only the newer version is kept now.
+  expect(await page.evaluate(async () => {
+    const copies = await caches.keys()
+    return { copies: copies.length, newer: (await (await caches.match(`${location.origin}/index.html`, { ignoreSearch: true }))?.text())?.endsWith('<!-- newer -->') }
+  })).toEqual({ copies: 1, newer: true })
 })
 
 test('Update waits until the files that are being read are stored', async ({ app, page, website }) => {

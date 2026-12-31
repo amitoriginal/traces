@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto'
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 import react from '@vitejs/plugin-react'
 import { defineConfig, type Plugin } from 'vite'
-import { VitePWA } from 'vite-plugin-pwa'
 
 const POLICY = [
   "default-src 'none'",
@@ -62,6 +62,25 @@ function versionFile(): Plugin {
   }
 }
 
+/** Writes the program that keeps a copy of the app on the phone (src/sw.js), with the checksum of every file that was built. */
+function offlineCopy(): Plugin {
+  return {
+    name: 'offline-copy',
+    apply: 'build',
+    writeBundle({ dir = 'dist' }) {
+      const names = readdirSync(dir, { recursive: true, withFileTypes: true })
+        .filter(entry => entry.isFile())
+        .map(entry => join(entry.parentPath, entry.name).slice(join(dir, '/').length).replaceAll('\\', '/'))
+        // The version must always come from the network, or it would say what the copy on the phone says.
+        .filter(name => !['version.json', 'sw.js'].includes(name))
+        .sort()
+      const files = names.map(name => [name, `sha256-${createHash('sha256').update(readFileSync(join(dir, name))).digest('base64')}`])
+      const program = readFileSync(join(import.meta.dirname, 'src/sw.js'), 'utf8')
+      writeFileSync(join(dir, 'sw.js'), `const VERSION = '${BUILT}'\nconst FILES = new Map(${JSON.stringify(files, null, 1)})\n\n${program}`)
+    },
+  }
+}
+
 export default defineConfig({
   // Relative paths, so the app works at any address, including a GitHub Pages project page.
   base: './',
@@ -71,35 +90,7 @@ export default defineConfig({
     localOnly(),
     noFlash(),
     versionFile(),
-    VitePWA({
-      // A new version waits until the app says so (src/ui/update.ts).
-      registerType: 'prompt',
-      injectRegister: 'script-defer',
-      manifest: {
-        name: 'Traces',
-        short_name: 'Traces',
-        description: 'Where the days go. Your own iPhone data, kept on your iPhone.',
-        display: 'standalone',
-        start_url: '.',
-        scope: '.',
-        background_color: '#f2f2f7',
-        theme_color: '#f2f2f7',
-        icons: [
-          { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
-          { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },
-          // Android may cut a circle out of this one, so its drawing is smaller.
-          { src: 'icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
-        ],
-      },
-      workbox: {
-        globPatterns: ['**/*.{js,css,html,png,svg,json}'],
-        // Must always come from the network, or it would say what the copy on the phone says.
-        globIgnores: ['**/version.json'],
-        // Every part of the app with its checksum. While a new version is being published, the website can still give out an old file,
-        // and a phone that kept such a mix would show an empty page until the version after that.
-        manifestTransforms: [entries => ({ manifest: entries.map(entry => ({ ...entry, integrity: `sha256-${createHash('sha256').update(readFileSync(`dist/${entry.url}`)).digest('base64')}` })) })],
-      },
-    }),
+    offlineCopy(),
   ],
   build: { chunkSizeWarningLimit: 1400 },
 })

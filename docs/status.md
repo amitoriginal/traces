@@ -103,8 +103,11 @@ How to make each one is in [shortcuts.md](shortcuts.md), and what went wrong on 
 6. Make the two automations for the car, one for Connected and one for Disconnected ([shortcuts.md](shortcuts.md), under Save places).
    Then look at a day with the car, `sleep` or `wake up` on the Day tab, and see whether every word there makes sense. From
    February 2027 on, read the first stars about Sleep mode, the car and screen time, which need a month or two of saves.
-7. Take newer libraries in the next round: Playwright 1.66.1, and Oxlint 1.100 from 4 January 2027. TypeScript 7.1, Oxlint 1.99,
-   MapLibre 6.23 and Vite 8.4.6 were taken on 31 December 2026.
+7. Take newer libraries in the next round: Playwright 1.66.1, version 6.4 of the React plugin for Vite, and Oxlint 1.100 from 4 January 2027.
+   TypeScript 7.1, Oxlint 1.99, MapLibre 6.23 and Vite 8.4.6 were taken on 31 December 2026.
+8. **After the version with the program of its own for offline use:** a backup before it, then **Update**, and Traces once in Airplane Mode with
+   every tab. If anything looks wrong, leave Traces on the Home Screen. Deleting it there deletes the names and notes since the last backup.
+   The way back is to publish the version before it again.
 
 ## Ideas for later, best first
 
@@ -124,8 +127,6 @@ into web apps, apps that log a life by themselves, and travel and diary apps.
 
 **For the project itself:**
 
-- **A small program of its own for offline use** in place of the tool that makes one now, which brings 311 libraries for it. In a copy, 64
-  lines did the same. The security notices of npm all come from that tool ([decisions.md](decisions.md)).
 - **Someone who taps at random,** as a check. A script that did this found a card that stayed on top of every other tab, which no other
   check had seen.
 
@@ -155,8 +156,8 @@ all day. Research and reviews of other apps speak against each of them.
 - The diary's search finds a single place only once it has a name, or by its town.
 - In the first seconds of a very first visit, a tab that wasn't opened yet can't be shown when the connection goes. The app then says
   so and offers to open again.
-- In Safari's engine on a laptop, a new version took over by itself right after a page load, in one of eight tries, instead
-  of waiting for a tap on Update. The page loaded again and showed the new version. A note that was open is kept.
+- On a laptop, a new version sometimes took over by itself right after a page load instead of waiting for a tap on Update: in one of eight
+  tries in Safari's engine, and in Edge when it had just been started again. The page loaded again and showed the new version. A note that was open is kept.
 - After the app was closed or updated, a swipe back does nothing on a page that was open before. Its Back button works.
 - What made a day different only knows the days in Traces. A return is "last on" the last day with a save or a photo there,
   so a visit without either is missed.

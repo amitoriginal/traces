@@ -27,8 +27,8 @@ come next, and the step charts sit under Trends. Before adding a chart, check wh
 
 ## React, ECharts, MapLibre and Dexie
 
-- **React** instead of Angular. The charts and maps would look the same, but React has more examples for both, and its
-  offline tool is still being developed. Angular's only gets security fixes
+- **React** instead of Angular. The charts and maps would look the same, but React has more examples for both. Angular's
+  offline tool only gets security fixes, and React needs none
   ([Angular](https://angular.dev/ecosystem/service-workers)).
 - **ECharts** for charts, **MapLibre** for maps, and **Dexie** to store data in the browser's own database. None of
   them needs an account or a server.
@@ -317,6 +317,30 @@ hardly ever happens, and there is no reload button. The owner missed it on 23 De
   new ones. A phone that kept such a mix opened on a white page until the version after that. So the list of files has a
   checksum for every part of the app (`vite.config.ts`). What doesn't fit is thrown away, and the app tries again later. Until
   then, About Traces says that the new version could not be downloaded completely.
+
+## A program of its own keeps the copy
+
+Until 31 December 2026, a library made the program that keeps the copy for offline use (vite-plugin-pwa with Workbox). It brought 342 of
+the project's 496 packages, all four security notices of npm came from it, and it held back a newer version of Vite's React plugin. The
+app needs very little of what it can do, so its own program is about 60 lines (`src/sw.js`), and the build adds the list of files.
+
+- **One rule for every file:** give out the copy, and without one download the file, check it and keep it. So the app repairs itself when
+  the phone throws something away, and opens from the network when its storage fails.
+- **Each version has a copy of its own,** and the older ones go once the new one runs. What hasn't changed is taken over from the copy before.
+- **A try after a broken one starts anew, and the copy is counted before the version counts as ready.** The first design went on from where a broken download
+  had stopped. In Safari's engine, the files of the broken try were then missing, although the engine had said that they were stored: the
+  app offered the new version, and without a connection its tabs stayed empty. The library hides such things, and a program of our own has to
+  be tested for them.
+- **A copy that is complete is never touched again.** Safari installs the same version once more when only the certificate of the website has
+  changed, which GitHub's does every few months. The review before publishing found that this emptied the copy in use first, so a
+  connection that broke then would have left Traces without its offline copy.
+- **The address stays the same** (`sw.js`), and so does the word that lets a new version take over. That is what makes the way from
+  the library to the own program an update like any other, and the way back too.
+
+Tested on that day in the engines of Safari and Edge, from the very files that were published to the new ones, with loaded files, a name
+and a note: the switch, the next version after it, a connection that breaks, a version that is only half published, one that doesn't open at all, and
+the way back to the library. Each time, everything stored was still there and every tab opened without a connection. After a version that
+doesn't open, the repaired one is there once the app was closed completely and opened twice.
 
 ## Steps by hand, screen time at 11:00
 
@@ -1007,12 +1031,9 @@ Turned down for now:
 - **React's compiler.** It is optional, opening the app was no faster with it, and the app got 6% larger.
 - **Temporal,** the new way to handle dates. iPhones have it only since iOS 27.3 of 14 December 2026, and on an older one the
   app wouldn't open. Nearly all of our own date handling is in `src/data/dates.ts`, so it can change there one day.
-- **Version 6.4 of the React plugin for Vite.** It clashes with the tool that makes the copy for offline use, and it brings
-  nothing the app needs. `package.json` holds it at 6.3.
 
-npm names four moderate security notices, all in the tool that makes the copy for offline use. It only ever handles our own
-files, and nothing of it is in the app. An older version of the tool would silence them, but the newest one has to wait for
-its makers.
+Version 6.4 of the React plugin for Vite had to wait for the library that made the copy for offline use. Without that one, it can come with the
+next round. npm names no security notices any more.
 
 ## Days can't be marked any more
 
